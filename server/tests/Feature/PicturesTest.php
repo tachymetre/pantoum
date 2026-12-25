@@ -119,6 +119,14 @@ class PicturesTest extends TestCase
         $this->assertSame([1, 1, 'image/webp'], $this->sizeOf($folder.'/still.webp'));
     }
 
+    public function test_a_gif_that_does_not_move_is_a_picture_like_any_other(): void
+    {
+        $this->upload(UploadedFile::fake()->image('drawing.gif', 500, 100))
+            ->assertCreated()
+            ->assertJsonMissingPath('still')
+            ->assertJsonPath('srcset', fn (string $srcset) => str_contains($srcset, '/480.webp 480w'));
+    }
+
     public function test_other_files_are_refused(): void
     {
         $files = [
