@@ -1,4 +1,4 @@
-import { expect, logIn, publish, signUp, test, unique } from './fixtures';
+import { expect, logIn, publish, signUp, story, test, unique } from './fixtures';
 
 test.describe('writing', () => {
   test('sends guests to the login page first', async ({ page }) => {
@@ -12,7 +12,10 @@ test.describe('writing', () => {
     const title = unique('Hello');
     await page.goto('/write');
     await page.getByLabel('Title').fill(title);
-    await page.getByLabel('Story').fill('First paragraph.\n\nSecond paragraph.');
+    await page.getByLabel('Title').press('Enter');
+    await page.keyboard.type('First paragraph.');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Second paragraph.');
     await page.getByLabel('Topics').fill('travel, Đà Nẵng');
     await page.getByRole('button', { name: 'Publish' }).click();
 
@@ -43,7 +46,6 @@ test.describe('writing', () => {
     await page.goto('/write');
     await page.getByRole('button', { name: 'Publish' }).click();
     await expect(page.getByText('Your story needs a title.')).toBeVisible();
-    await expect(page.getByText('There is nothing to read yet.')).toBeVisible();
     await expect(page.getByLabel('Title')).toBeFocused();
   });
 
@@ -54,7 +56,8 @@ test.describe('writing', () => {
     await page.getByRole('link', { name: 'Write a story' }).first().click();
     const title = unique('Breaking news');
     await page.getByLabel('Title').fill(title);
-    await page.getByLabel('Story').fill('Read all about it.');
+    await page.getByLabel('Title').press('Enter');
+    await page.keyboard.type('Read all about it.');
     await page.getByRole('button', { name: 'Publish' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
     await page.getByRole('link', { name: 'Pantoum' }).click();
@@ -74,7 +77,7 @@ test.describe('writing', () => {
   test('shows text as text', async ({ page }) => {
     await signUp(page);
     const nasty = `<img src=x onerror="document.title='hacked'"><script>document.title='hacked'</script>`;
-    const { id } = await publish(page, unique('Nasty'), nasty);
+    const { id } = await publish(page, unique('Nasty'), story(nasty));
     await page.goto(`/post/${id}`);
     await expect(page.getByText(nasty)).toBeVisible();
     await expect(page).toHaveTitle(/^Nasty/);

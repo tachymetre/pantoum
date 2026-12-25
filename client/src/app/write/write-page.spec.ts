@@ -1,11 +1,34 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { answer, fill, find, logIn, provideApp, visit } from '../../testing/app';
-import { aPost, SANDRA } from '../../testing/data';
+import { aPost, aStory, SANDRA } from '../../testing/data';
+import { Drafts } from './drafts';
 
 describe('the page to write', () => {
-  beforeEach(() => TestBed.configureTestingModule({ providers: provideApp() }));
+  beforeEach(() => {
+    localStorage.clear();
+    // jsdom has no layout, but the editor wants to scroll to the cursor.
+    Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+    Range.prototype.getBoundingClientRect = () => new DOMRect();
+    TestBed.configureTestingModule({ providers: provideApp() });
+  });
   afterEach(() => TestBed.inject(HttpTestingController).verify());
+
+  async function open(url = '/write', answers = {}) {
+    await logIn(SANDRA);
+    const { page, router, settle } = await visit(url, answers);
+    const story = await vi.waitFor(() => find(page, '[role=textbox]'));
+    await settle();
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    /** Pasting works in jsdom, typing does not. */
+    const write = (text: string) => {
+      const event = new Event('paste', { bubbles: true, cancelable: true });
+      const getData = (type: string) => (type === 'text/plain' ? text : '');
+      Object.assign(event, { clipboardData: { getData, files: [] } });
+      story.dispatchEvent(event);
+    };
+    return { page, story, navigate, settle, write };
+  }
 
   it('is for people who are logged in', async () => {
     const { router } = await visit('/write');
@@ -13,17 +36,15 @@ describe('the page to write', () => {
   });
 
   it('publishes a story and shows it', async () => {
-    await logIn(SANDRA);
-    const { page, router } = await visit('/write');
-    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
-    fill(page, '#title', 'Hello');
-    fill(page, '#body', 'World');
+    const { page, navigate, write } = await open();
+    fill(page, '#title', ' Hello ');
     fill(page, '#tags', ' travel, ,Đà Nẵng,');
-    find<HTMLButtonElement>(page, 'button', 'Publish').click();
+    write('World');
+    find(page, 'button', 'Publish').click();
     const sent = await answer('POST posts', aPost({ id: 8 }), 201);
     expect(sent.request.body).toEqual({
       title: 'Hello',
-      body: 'World',
+      body: aStory('World'),
       tags: ['travel', 'Đà Nẵng'],
     });
     await vi.waitFor(() =>
@@ -32,27 +53,113 @@ describe('the page to write', () => {
   });
 
   it('changes a story', async () => {
-    await logIn(SANDRA);
-    const { page, router } = await visit('/post/7/edit', { 'GET posts/7': aPost({ mine: true }) });
-    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const { page, story, navigate } = await open('/post/7/edit', {
+      'GET posts/7': aPost({ mine: true }),
+    });
     expect(find(page, 'h1').textContent).toBe('Edit your story');
-    expect(find<HTMLInputElement>(page, '#title').value).toBe('A week in Lisbon');
+    expect(find<HTMLTextAreaElement>(page, '#title').value).toBe('A week in Lisbon');
+    expect(story.innerHTML).toBe('<p>It rained every single day. We loved it.</p>');
     fill(page, '#title', 'Two weeks in Lisbon');
-    find<HTMLButtonElement>(page, 'button', 'Save the changes').click();
+    find(page, 'button', 'Save the changes').click();
     const sent = await answer('PUT posts/7', aPost());
-    expect(sent.request.body).toMatchObject({ title: 'Two weeks in Lisbon', tags: ['travel'] });
+    expect(sent.request.body).toEqual({
+      title: 'Two weeks in Lisbon',
+      body: aPost().body,
+      tags: ['travel'],
+    });
     await vi.waitFor(() => expect(navigate).toHaveBeenCalled());
   });
 
-  it('shows what the server does not like about a tag', async () => {
-    await logIn(SANDRA);
-    const { page } = await visit('/write');
+  it('needs a title', async () => {
+    const { page, write, settle } = await open();
+    write('World');
+    find(page, 'button', 'Publish').click();
+    await settle();
+    expect(find(page, '#title-error').textContent).toBe('Your story needs a title.');
+    expect(document.activeElement?.id).toBe('title');
+  });
+
+  it('shows what the server does not like', async () => {
+    const { page } = await open();
     fill(page, '#title', 'Hello');
-    fill(page, '#body', 'World');
     fill(page, '#tags', 'a, b');
-    find<HTMLButtonElement>(page, 'button', 'Publish').click();
-    await answer('POST posts', { errors: { 'tags.1': ['This tag is odd.'] } }, 422);
+    find(page, 'button', 'Publish').click();
+    await answer(
+      'POST posts',
+      { errors: { 'tags.1': ['This tag is odd.'], body: ['There is nothing to read yet.'] } },
+      422,
+    );
     await vi.waitFor(() => expect(find(page, '#tags-error').textContent).toBe('This tag is odd.'));
-    expect(find<HTMLInputElement>(page, '#title').value).toBe('Hello');
+    expect(find(page, '[role=alert]').textContent).toBe('There is nothing to read yet.');
+    expect(find<HTMLTextAreaElement>(page, '#title').value).toBe('Hello');
+  });
+
+  it('has buttons for the text with the cursor', async () => {
+    const { page, story, write, settle } = await open();
+    find(page, '[aria-label^=Bold]').click();
+    await settle();
+    expect(find(page, '[aria-label^=Bold]').getAttribute('aria-pressed')).toBe('true');
+    write('World');
+    await settle();
+    expect(story.innerHTML).toContain('World');
+    find(page, '[aria-label="List"]').click();
+    await settle();
+    expect(find(story, 'ul li').textContent).toBe('World');
+    find(page, '[aria-label^=Undo]').click();
+    await settle();
+    expect(story.querySelector('ul')).toBeNull();
+  });
+
+  describe('keeps drafts', () => {
+    const draft = { title: 'Unfinished', body: aStory('So I was'), tags: 'x' };
+
+    it('and saves them when somebody pauses', async () => {
+      const { page, write, settle } = await open();
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      fill(page, '#title', 'Unfinished');
+      write('So I was');
+      fill(page, '#tags', 'x');
+      expect(TestBed.inject(Drafts).read()).toBeNull();
+      vi.advanceTimersByTime(800);
+      vi.useRealTimers();
+      expect(TestBed.inject(Drafts).read()).toMatchObject(draft);
+      await settle();
+      expect(find(page, '.status').textContent).toBe('Draft saved on this computer');
+    });
+
+    it('and saves them when the window is closed', async () => {
+      const { page, write } = await open();
+      fill(page, '#title', 'Unfinished');
+      write('So I was');
+      window.dispatchEvent(new Event('pagehide'));
+      expect(TestBed.inject(Drafts).read()).toMatchObject({ title: 'Unfinished' });
+    });
+
+    it('and goes on with them, or starts over', async () => {
+      await logIn(SANDRA);
+      TestBed.inject(Drafts).save(draft);
+      const { page, story, settle } = await open();
+      expect(find<HTMLTextAreaElement>(page, '#title').value).toBe('Unfinished');
+      expect(find<HTMLInputElement>(page, '#tags').value).toBe('x');
+      expect(story.textContent).toBe('So I was');
+      expect(find(page, '.draft').textContent).toContain('This is your draft from just now.');
+
+      find(page, 'button', 'Start over').click();
+      await settle();
+      expect(find<HTMLTextAreaElement>(page, '#title').value).toBe('');
+      expect(story.textContent).toBe('');
+      expect(page.querySelector('.draft')).toBeNull();
+      expect(TestBed.inject(Drafts).read()).toBeNull();
+    });
+
+    it('until they are published', async () => {
+      await logIn(SANDRA);
+      TestBed.inject(Drafts).save(draft);
+      const { page, navigate } = await open();
+      find(page, 'button', 'Publish').click();
+      await answer('POST posts', aPost({ id: 8 }), 201);
+      await vi.waitFor(() => expect(navigate).toHaveBeenCalled());
+      expect(TestBed.inject(Drafts).read()).toBeNull();
+    });
   });
 });

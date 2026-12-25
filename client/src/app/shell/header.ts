@@ -39,8 +39,10 @@ export class Header {
   /** What the field and the address bar have last agreed on. */
   private searched = '';
 
-  /** The home page has a sidebar that shows the brand already. */
+  /** The home page has a sidebar with the brand and the way to the editor. */
   readonly isHome = input(false);
+  /** Whoever is writing already does not need the way there. */
+  readonly isEditor = input(false);
 
   protected readonly icons = icons;
   protected readonly user = this.session.user;

@@ -1,4 +1,16 @@
 import type { Author, Post, PostSummary } from '../app/api/types';
+import type { StoryDocument } from '../app/document/document';
+
+/** Every text is a paragraph. */
+export function aStory(...paragraphs: string[]): StoryDocument {
+  return {
+    type: 'doc',
+    content: paragraphs.map((text) => ({
+      type: 'paragraph',
+      content: [{ type: 'text', text }],
+    })),
+  };
+}
 
 export const SANDRA: Author = {
   name: 'Sandra Dang',
@@ -30,7 +42,7 @@ export function aSummary(changes: Partial<PostSummary> = {}): PostSummary {
 export function aPost(changes: Partial<Post> = {}): Post {
   return {
     ...aSummary(),
-    body: 'It rained every single day. We loved it.',
+    body: aStory('It rained every single day. We loved it.'),
     mine: false,
     older: null,
     newer: null,

@@ -129,6 +129,7 @@ test.describe('reading', () => {
 
     await page.getByTestId('post-title').first().click();
     await expect(page).toHaveURL(/\/post\/\d+$/);
+    await expect(page.locator('app-story')).toContainText('Alice');
     await context.close();
   });
 });

@@ -1,0 +1,304 @@
+/* What authors can make of their text. Colors come in pairs, for light and dark paper, so they can always be read. */
+
+.story {
+  display: block;
+  font-size: 1.125rem;
+  line-height: 1.7;
+  overflow-wrap: break-word;
+}
+
+.story > * + * {
+  margin-block-start: 1.1em;
+}
+
+/* As in the editor: several spaces are several spaces, and an empty paragraph is an empty line. */
+.story :is(p, h2, h3, blockquote) {
+  white-space: pre-wrap;
+}
+
+.story :is(p, h2, h3, blockquote):empty::before {
+  content: '\200b';
+}
+
+.story p,
+.story h2,
+.story h3,
+.story blockquote,
+.story ul,
+.story ol {
+  margin-block-end: 0;
+}
+
+.story h2 {
+  font-size: 1.625em;
+}
+
+.story h3 {
+  font-size: 1.25em;
+}
+
+.story > * + :is(h2, h3) {
+  margin-block-start: 1.6em;
+}
+
+.story .center {
+  text-align: center;
+}
+
+.story .right {
+  text-align: right;
+}
+
+.story :is(ul, ol) {
+  padding-inline-start: 1.5em;
+}
+
+.story ul {
+  list-style: disc;
+}
+
+.story li + li,
+.story li > * + * {
+  margin-block-start: 0.35em;
+}
+
+.story li::marker {
+  color: var(--accent);
+}
+
+.story blockquote {
+  margin-inline: 0;
+  padding: 0.25em 0 0.25em 1.25em;
+  border-inline-start: 4px solid var(--accent);
+  font-size: 1.15em;
+  font-style: italic;
+}
+
+.story blockquote.center {
+  padding: 0.5em 1em;
+  border: 0;
+  border-block: 2px solid var(--accent);
+}
+
+.story blockquote.right {
+  padding-inline: 0 1.25em;
+  border-inline-width: 0 4px;
+  border-inline-end-style: solid;
+  border-inline-end-color: var(--accent);
+}
+
+.story a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+/* Dividers */
+
+.story hr {
+  height: 1.5em;
+  margin-block-end: 0;
+  border: 0;
+  background: linear-gradient(currentColor, currentColor) center / 40% 1px no-repeat;
+  color: var(--accent);
+  text-align: center;
+}
+
+.story hr:is(.stars, .hearts, .flowers) {
+  background: none;
+  letter-spacing: 1em;
+  line-height: 1.5;
+  text-indent: 1em;
+}
+
+.story hr.stars::before {
+  content: '★★★';
+}
+
+.story hr.hearts::before {
+  content: '♥♥♥';
+}
+
+.story hr.flowers::before {
+  content: '✿✿✿';
+}
+
+.story hr.dots {
+  background: radial-gradient(circle, currentColor 0.15em, transparent 0.17em) center / 1em 1em
+    round space;
+}
+
+.story hr.wave {
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='12' fill='none' stroke='%23000' stroke-width='2.5'%3E%3Cpath d='M0 6q10-9 20 0t20 0'/%3E%3C/svg%3E")
+    center / 40px 12px repeat-x;
+}
+
+/* Formats of text. The toolbar shows samples of them. */
+
+:is(.story, .sample) .small {
+  font-size: 0.8em;
+}
+
+:is(.story, .sample) .large {
+  font-size: 1.4em;
+  line-height: 1.4;
+}
+
+:is(.story, .sample) .huge {
+  font-size: 2.1em;
+  line-height: 1.2;
+}
+
+/* `--ink-of` is for letters and lines, `--wash-of` for what is behind the letters. */
+
+:is(.story, .sample) .red {
+  --ink-of: light-dark(#c92a2a, #ff8f8f);
+  --wash-of: light-dark(#ffc4c4, #7a2230);
+}
+
+:is(.story, .sample) .orange {
+  --ink-of: light-dark(#b34700, #ffab66);
+  --wash-of: light-dark(#ffd3ab, #75400f);
+}
+
+:is(.story, .sample) .yellow {
+  --ink-of: light-dark(#8a6100, #ffd84d);
+  --wash-of: light-dark(#fff07a, #675600);
+}
+
+:is(.story, .sample) .green {
+  --ink-of: light-dark(#257a33, #7ddc8b);
+  --wash-of: light-dark(#bdf2c3, #1f5a31);
+}
+
+:is(.story, .sample) .teal {
+  --ink-of: light-dark(#0b7480, #5fd6df);
+  --wash-of: light-dark(#b2f0ee, #0f5560);
+}
+
+:is(.story, .sample) .blue {
+  --ink-of: light-dark(#1b63bd, #82bcff);
+  --wash-of: light-dark(#c3e0ff, #1f4a80);
+}
+
+:is(.story, .sample) .purple {
+  --ink-of: light-dark(#7b3fc4, #cba3ff);
+  --wash-of: light-dark(#e4d1ff, #512f80);
+}
+
+:is(.story, .sample) .pink {
+  --ink-of: light-dark(#c2226f, #ff94c8);
+  --wash-of: light-dark(#ffcbe4, #7a2355);
+}
+
+:is(.story, .sample) .gray {
+  --ink-of: light-dark(#63656f, #b4b6c4);
+  --wash-of: light-dark(#e3e4ea, #45485c);
+}
+
+:is(.story, .sample) .ink {
+  color: var(--ink-of);
+}
+
+:is(.story, .sample) mark {
+  background: none;
+  color: inherit;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* A felt-tip pen that starts and ends a little darker. */
+:is(.story, .sample) mark.marker {
+  margin-inline: -0.15em;
+  padding: 0.1em 0.2em;
+  border-radius: 0.6em 0.25em 0.5em 0.3em / 0.4em 0.6em 0.3em 0.5em;
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--wash-of) 45%, transparent),
+    var(--wash-of) 4%,
+    color-mix(in srgb, var(--wash-of) 78%, transparent) 14% 88%,
+    var(--wash-of) 97%,
+    color-mix(in srgb, var(--wash-of) 45%, transparent)
+  );
+}
+
+:is(.story, .sample) mark.box {
+  padding: 0.1em 0.35em;
+  border-radius: 0.3em;
+  background: var(--wash-of);
+}
+
+:is(.story, .sample) mark.line {
+  background: linear-gradient(var(--wash-of), var(--wash-of)) 0 92% / 100% 0.4em no-repeat;
+}
+
+:is(.story, .sample) mark.wavy {
+  text-decoration: underline wavy var(--ink-of) 0.12em;
+  text-underline-offset: 0.2em;
+}
+
+:is(.story, .sample) mark.circle {
+  padding: 0.05em 0.4em;
+  border: 0.13em solid var(--ink-of);
+  border-radius: 55% 45% 60% 40% / 60% 50% 50% 40%;
+}
+
+:is(.story, .sample) .rainbow {
+  background: linear-gradient(
+      90deg,
+      light-dark(#d6213c, #ff8a8a),
+      light-dark(#b85600, #ffc46b),
+      light-dark(#2a7d2e, #8be58b),
+      light-dark(#1769c4, #8cc4ff),
+      light-dark(#8a3fc7, #dba8ff)
+    )
+    text;
+  color: transparent;
+}
+
+:is(.story, .sample) .rainbow .ink {
+  color: inherit;
+}
+
+:is(.story, .sample) .glow {
+  text-shadow:
+    0 0 0.15em var(--glow, light-dark(#ffb700, #ffe27a)),
+    0 0 0.45em var(--glow, light-dark(#ffb700, #ffb700)),
+    0 0 0.9em var(--glow, light-dark(#ff8c00, #ff8c00));
+}
+
+:is(.story, .sample) .shadow {
+  font-weight: 700;
+  text-shadow:
+    0.05em 0.05em var(--paper, var(--surface)),
+    0.11em 0.11em color-mix(in srgb, currentColor 45%, var(--paper, var(--surface)));
+}
+
+:is(.story, .sample) .outline {
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  -webkit-text-stroke: 0.13em currentColor;
+  -webkit-text-fill-color: var(--paper, var(--surface));
+  paint-order: stroke fill;
+}
+
+:is(.story, .sample) .bounce {
+  display: inline-block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.story, .sample) .bounce {
+    animation: story-bounce 900ms cubic-bezier(0.3, 0, 0.4, 1) infinite alternate;
+  }
+
+  @keyframes story-bounce {
+    from {
+      transform: translateY(0.06em);
+    }
+
+    to {
+      transform: translateY(-0.22em) rotate(-1.5deg);
+    }
+  }
+}

@@ -1,0 +1,178 @@
+.composer {
+  display: block;
+}
+
+.composer .area {
+  position: relative;
+  anchor-scope: --handle;
+}
+
+.composer .story {
+  position: relative;
+  min-height: 14rem;
+  outline: none;
+  font-variant-ligatures: none;
+  white-space: pre-wrap;
+}
+
+.composer .story ::selection {
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.composer .is-blank::before {
+  float: left;
+  height: 0;
+  color: var(--ink-soft);
+  content: attr(data-placeholder);
+  pointer-events: none;
+}
+
+.composer .is-lifted {
+  opacity: 0.25;
+}
+
+.composer .ProseMirror-selectednode {
+  border-radius: 0.25rem;
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.composer .ProseMirror-hideselection {
+  caret-color: transparent;
+}
+
+.composer .ProseMirror-hideselection *::selection {
+  background: transparent;
+}
+
+/* A place between two blocks where the cursor could not go otherwise */
+.composer .ProseMirror-gapcursor {
+  position: absolute;
+  display: none;
+  pointer-events: none;
+}
+
+.composer .ProseMirror-gapcursor::after {
+  position: absolute;
+  top: -2px;
+  width: 1.25rem;
+  border-top: 2px solid var(--ink);
+  content: '';
+}
+
+.composer .ProseMirror-focused .ProseMirror-gapcursor {
+  display: block;
+}
+
+.drop-cursor {
+  background: var(--accent);
+}
+
+/* The handle to move blocks */
+
+.composer .handle {
+  position: absolute;
+  top: 0;
+  left: clamp(-3rem, -5vw, -1.25rem);
+  z-index: 1;
+}
+
+.composer .handle button {
+  display: grid;
+  width: 1.75rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.375rem;
+  background: none;
+  color: var(--ink-soft);
+  cursor: grab;
+  place-items: center;
+  touch-action: none;
+  anchor-name: --handle;
+}
+
+.composer .handle button:hover {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+.composer .handle button:active {
+  cursor: grabbing;
+}
+
+.composer .drop-line {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--accent);
+  pointer-events: none;
+  translate: 0 -50%;
+}
+
+.composer .ghost {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 2;
+  min-height: 0;
+  padding: 0.5rem 1rem;
+  margin: -0.5rem -1rem;
+  border-radius: 0.5rem;
+  background: var(--paper, var(--surface));
+  box-shadow: var(--shadow-raised);
+  opacity: 0.92;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.composer .ghost > * {
+  margin: 0;
+}
+
+.block-menu {
+  min-width: 11rem;
+  padding: 0.375rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+  color: var(--ink);
+}
+
+@supports (position-area: bottom) {
+  .block-menu {
+    position-anchor: --handle;
+    position-area: bottom span-right;
+    position-try-fallbacks: flip-block;
+    inset: auto;
+    margin: 0.25rem 0;
+  }
+}
+
+.block-menu button {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  color: inherit;
+}
+
+.block-menu button:enabled:hover {
+  background: var(--surface-hover);
+}
+
+.block-menu button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.block-menu .remove {
+  color: var(--negative);
+}

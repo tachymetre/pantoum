@@ -1,0 +1,38 @@
+<div #area class="area" (pointermove)="follow($event)" (pointerleave)="leave()">
+  <div #story class="story"></div>
+  @if (editor()) {
+    <div #handle class="handle">
+      <button
+        type="button"
+        popovertarget="block-menu"
+        aria-label="Move or change this block"
+        title="Drag to move, click for more"
+        (pointerdown)="grab($event)"
+        (keydown.arrowUp)="moveBy(-1, $event)"
+        (keydown.arrowDown)="moveBy(1, $event)"
+      >
+        <app-icon [path]="icons.grip" />
+      </button>
+    </div>
+    @if (line() !== null) {
+      <div class="drop-line" [style.top.px]="line()"></div>
+    }
+    <!-- This is about the clicks on what is inside, and the keyboard clicks there, too. -->
+    <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+    <div #menu id="block-menu" class="block-menu" popover (click)="menu.hidePopover()">
+      <button type="button" [disabled]="block() === 0" (click)="moveBy(-1)">
+        <app-icon [path]="icons.up" /> Move up
+      </button>
+      <button type="button" [disabled]="block() + 1 === blocks()?.count" (click)="moveBy(1)">
+        <app-icon [path]="icons.down" /> Move down
+      </button>
+      <button type="button" (click)="duplicate()">
+        <app-icon [path]="icons.copy" /> Duplicate
+      </button>
+      <button type="button" class="remove" (click)="remove()">
+        <app-icon [path]="icons.trash" /> Delete
+      </button>
+    </div>
+  }
+  <p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
+</div>

@@ -13,6 +13,7 @@ import { firstValueFrom } from 'rxjs';
 import { messageOf } from '../api/errors';
 import { PostsApi } from '../api/posts-api';
 import type { Post } from '../api/types';
+import { Story } from '../document/story';
 import { Header } from '../shell/header';
 import { Icon } from '../ui/icon';
 import { icons } from '../ui/icons';
@@ -24,7 +25,7 @@ import { TagList } from './tag-list';
 
 @Component({
   selector: 'app-post-page',
-  imports: [Byline, Header, Icon, LikeButton, RouterLink, TagList],
+  imports: [Byline, Header, Icon, LikeButton, RouterLink, Story, TagList],
   templateUrl: './post-page.html',
   styleUrl: './post-page.css',
 })

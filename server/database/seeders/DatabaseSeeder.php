@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Post;
 use App\Models\User;
+use App\Support\Document;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
@@ -40,7 +41,9 @@ class DatabaseSeeder extends Seeder
                 ->likedBy($people->random(mt_rand(0, 5)))
                 ->create([
                     'title' => rtrim(fake()->realTextBetween(20, 50), '.,;:-!?'),
-                    'body' => implode("\n\n", array_map(fn () => fake()->realTextBetween(200, 600), range(1, mt_rand(2, 6)))),
+                    'body' => Document::fromText(
+                        implode("\n\n", array_map(fn () => fake()->realTextBetween(200, 600), range(1, mt_rand(2, 6)))),
+                    ),
                     'created_at' => $now->subHours((45 - $n) * 7 + mt_rand(0, 5)),
                 ]);
         }

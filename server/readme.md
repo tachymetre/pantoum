@@ -38,11 +38,14 @@ All addresses start with `/api/v1`. Everything is JSON.
 | `POST /users`                | Creates an account with `name`, `email` and `password`                  | everybody        |
 | `GET /posts`                 | Lists posts, ten at a time: `?before=`, `?search=`, `?tag=`, `?author=` | everybody        |
 | `GET /posts/{id}`            | A post with its text and neighbours                                     | everybody        |
-| `POST /posts`                | Publishes a post with `title`, `body` and `tags`                        | logged-in users  |
+| `POST /posts`                | Publishes a post with `title`, `body` (a document) and `tags`           | logged-in users  |
 | `PUT /posts/{id}`            | Changes a post                                                          | its author       |
 | `DELETE /posts/{id}`         | Deletes a post                                                          | its author       |
 | `PUT /posts/{id}/like`       | Likes a post                                                            | logged-in users  |
 | `DELETE /posts/{id}/like`    | Takes the like back                                                     | logged-in users  |
 | `GET /highlights`            | The most used tags and the most liked posts                             | everybody        |
+
+The text of a post is a document: a tree of blocks and formatted text, as the editor of the client makes it.
+`app/Support/Document.php` has the list of everything that can be in it, and refuses the rest.
 
 Users are recognised by Laravel's session cookie. Scripts cannot read it, and guests who only read do not get one.

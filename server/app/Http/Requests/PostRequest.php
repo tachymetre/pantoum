@@ -2,21 +2,31 @@
 
 namespace App\Http\Requests;
 
+use App\Support\Document;
+use App\Support\MalformedDocument;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
 class PostRequest extends FormRequest
 {
+    private Document $document;
+
     /**
-     * @return array<string, list<string>>
+     * @return array<string, list<string|Closure>>
      */
     public function rules(): array
     {
         return [
             'title' => ['required', 'string', 'max:120'],
-            'body' => ['required', 'string', 'max:100000'],
+            'body' => ['required', $this->checkDocument(...)],
             'tags' => ['array', 'max:5'],
             'tags.*' => ['required', 'string', 'max:30'],
         ];
+    }
+
+    public function document(): Document
+    {
+        return $this->document;
     }
 
     /**
@@ -33,5 +43,20 @@ class PostRequest extends FormRequest
     public function attributes(): array
     {
         return ['body' => 'text', 'tags.*' => 'tag'];
+    }
+
+    private function checkDocument(string $attribute, mixed $value, Closure $fail): void
+    {
+        try {
+            $this->document = Document::from($value);
+        } catch (MalformedDocument $e) {
+            $fail($e->getMessage());
+
+            return;
+        }
+
+        if ($this->document->isBlank()) {
+            $fail('There is nothing to read yet.');
+        }
     }
 }

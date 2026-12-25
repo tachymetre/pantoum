@@ -14,7 +14,15 @@ class PostsTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const array STORY = ['title' => 'A day at the sea', 'body' => 'We left early.', 'tags' => ['Travel', '#family']];
+    private const array BODY = ['type' => 'doc', 'content' => [
+        ['type' => 'paragraph', 'content' => [
+            ['type' => 'text', 'text' => 'We left '],
+            ['type' => 'text', 'text' => 'early', 'marks' => [['type' => 'bold']]],
+            ['type' => 'text', 'text' => '.'],
+        ]],
+    ]];
+
+    private const array STORY = ['title' => 'A day at the sea', 'body' => self::BODY, 'tags' => ['Travel', '#family']];
 
     public function test_guests_read_posts_from_new_to_old(): void
     {
@@ -31,7 +39,7 @@ class PostsTest extends TestCase
         $this->travelTo('2026-12-24 18:30:00');
         $author = User::factory()->create(['name' => 'Kate Hill', 'avatar_emoji' => '🦋', 'avatar_color' => '#a0c4ff']);
         $post = Post::factory()->for($author, 'author')->tagged('Slow food', 'Đà Lạt')->likedBy(User::factory(2)->create())
-            ->create(['title' => 'Dinner', 'body' => str_repeat('seven words are in this short sentence ', 100)]);
+            ->saying(str_repeat('seven words are in this short sentence ', 100))->create(['title' => 'Dinner']);
 
         $response = $this->getJson(self::API.'/posts')->assertOk();
 
@@ -100,9 +108,9 @@ class PostsTest extends TestCase
     #[TestWith(['   ', ['100% cotton', 'Đà Lạt in the rain', 'A day at the sea']])]
     public function test_search_finds_posts_that_contain_every_word(string $search, array $titles): void
     {
-        Post::factory()->tagged('travel')->create(['title' => 'A day at the sea', 'body' => 'We left early.']);
-        Post::factory()->tagged('travel')->create(['title' => 'Đà Lạt in the rain', 'body' => 'Coffee.']);
-        Post::factory()->create(['title' => '100% cotton', 'body' => 'Shirts.']);
+        Post::factory()->tagged('travel')->saying('We left early.')->create(['title' => 'A day at the sea']);
+        Post::factory()->tagged('travel')->saying('Coffee.')->create(['title' => 'Đà Lạt in the rain']);
+        Post::factory()->saying('Shirts.')->create(['title' => '100% cotton']);
 
         $this->getJson(self::API.'/posts?'.http_build_query(['search' => $search]))
             ->assertOk()
@@ -140,7 +148,7 @@ class PostsTest extends TestCase
         $this->getJson(self::API.'/posts/'.$post->id)
             ->assertOk()
             ->assertJsonPath('id', $post->id)
-            ->assertJsonPath('body', $post->body)
+            ->assertJsonPath('body', $post->body->jsonSerialize())
             ->assertJsonPath('mine', false)
             ->assertJsonPath('older', ['id' => $older->id, 'title' => $older->title])
             ->assertJsonPath('newer', ['id' => $newer->id, 'title' => $newer->title]);
@@ -157,12 +165,25 @@ class PostsTest extends TestCase
         $response = $this->actingAs($author)->postJson(self::API.'/posts', [...self::STORY, 'user_id' => 999, 'likes' => 999])
             ->assertCreated()
             ->assertJsonPath('title', 'A day at the sea')
-            ->assertJsonPath('body', 'We left early.')
+            ->assertJsonPath('body', self::BODY)
             ->assertJsonPath('tags.*.slug', ['travel', 'family'])
             ->assertJsonPath('likes', 0)
             ->assertJsonPath('mine', true);
 
         $this->assertDatabaseHas('posts', ['id' => $response->json('id'), 'user_id' => $author->id]);
+    }
+
+    public function test_posts_from_the_time_before_there_were_formats_are_converted(): void
+    {
+        $post = Post::factory()->create();
+        DB::table('posts')->update(['body' => "One\n\nTwo"]);
+        $migration = require database_path('migrations/2026_12_25_000004_turn_texts_into_documents.php');
+
+        $migration->up();
+        $this->assertSame("One\nTwo", $post->refresh()->body->text());
+
+        $migration->down();
+        $this->assertDatabaseHas('posts', ['body' => "One\n\nTwo"]);
     }
 
     public function test_the_same_tag_is_only_stored_once(): void
@@ -225,7 +246,10 @@ class PostsTest extends TestCase
 
     #[TestWith([['title' => ''], 'title'])]
     #[TestWith([['title' => ['a']], 'title'])]
-    #[TestWith([['body' => "  \n "], 'body'])]
+    #[TestWith([['body' => null], 'body'])]
+    #[TestWith([['body' => '<b>Hello</b>'], 'body'])]
+    #[TestWith([['body' => ['type' => 'doc', 'content' => []]], 'body'])]
+    #[TestWith([['body' => ['type' => 'doc', 'content' => [['type' => 'script']]]], 'body'])]
     #[TestWith([['tags' => ['a', 'b', 'c', 'd', 'e', 'f']], 'tags'])]
     #[TestWith([['tags' => [['a']]], 'tags.0'])]
     public function test_incomplete_posts_are_refused(array $change, string $field): void

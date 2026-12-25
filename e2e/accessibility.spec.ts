@@ -1,12 +1,34 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, hydrated, logIn, test } from './fixtures';
+import { expect, hydrated, logIn, publish, signUp, test, unique } from './fixtures';
 
 async function expectNoViolations(page: Page) {
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map(({ id, nodes }) => ({ id, nodes: nodes.map(({ html }) => html) }))).toEqual(
     [],
   );
+}
+
+const COLORS = ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink', 'gray'];
+
+async function publishEverything(page: Page): Promise<number> {
+  const text = (text: string, type: string, attrs: object) => ({
+    type: 'text',
+    text: `${text} `,
+    marks: [{ type, attrs }],
+  });
+  const lines = [
+    COLORS.map((color) => text(color, 'color', { color })),
+    ...['marker', 'box', 'line', 'wavy', 'circle'].map((look) =>
+      COLORS.map((color) => text(`${look} ${color}`, 'highlight', { look, color })),
+    ),
+    ['glow', 'shadow', 'bounce'].map((effect) => text(effect, 'effect', { effect })),
+    ['small', 'large', 'huge'].map((size) => text(size, 'size', { size })),
+  ];
+  const content = lines.map((content) => ({ type: 'paragraph', content }));
+  await signUp(page);
+  const { id } = await publish(page, unique('Everything'), { type: 'doc', content });
+  return id;
 }
 
 const PAGES = {
@@ -31,8 +53,28 @@ for (const colorScheme of ['light', 'dark'] as const) {
     test('the editor is accessible', async ({ page }) => {
       await logIn(page);
       await page.goto('/write');
+      await expect(page.getByRole('textbox', { name: 'Story' })).toBeVisible();
       await expectNoViolations(page);
       await page.getByRole('button', { name: 'Publish' }).click();
+      await expect(page.getByText('Your story needs a title.')).toBeVisible();
+      await expectNoViolations(page);
+    });
+
+    test('the panels of the editor are accessible', async ({ page }) => {
+      await logIn(page);
+      await page.goto('/write');
+      const menus = page.getByRole('toolbar').locator('.tool[popovertarget]:enabled');
+      await expect(menus).toHaveCount(8);
+      for (const menu of await menus.all()) {
+        await menu.click();
+        await expect(page.locator('.panel:popover-open')).toHaveCount(1);
+        await expectNoViolations(page);
+      }
+    });
+
+    test('every format can be read', async ({ page }) => {
+      const id = await publishEverything(page);
+      await page.goto(`/post/${id}`);
       await expectNoViolations(page);
     });
 

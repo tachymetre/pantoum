@@ -2,7 +2,7 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Meta, Title } from '@angular/platform-browser';
 import { answer, find, logIn, provideApp, visit } from '../../testing/app';
-import { aPost, SANDRA } from '../../testing/data';
+import { aPost, aStory, SANDRA } from '../../testing/data';
 import { Notice } from '../ui/notice';
 
 describe('the page of a post', () => {
@@ -12,8 +12,8 @@ describe('the page of a post', () => {
   it('shows the post, and tells search engines about it', async () => {
     const { page } = await visit('/post/7', { 'GET posts/7': aPost() });
     expect(page.querySelector('h1')?.textContent.trim()).toBe('A week in Lisbon');
-    expect(page.querySelector('.body')?.textContent).toBe(
-      'It rained every single day. We loved it.',
+    expect(page.querySelector('app-story')?.innerHTML).toBe(
+      '<p>It rained every single day. We loved it.</p>',
     );
     expect(TestBed.inject(Title).getTitle()).toBe('A week in Lisbon · Pantoum');
     expect(TestBed.inject(Meta).getTag('name=description')?.content).toBe(
@@ -30,11 +30,12 @@ describe('the page of a post', () => {
 
     // Looking at the link is enough to load the post.
     older.dispatchEvent(new Event('pointerenter'));
-    await answer('GET posts/5', aPost({ id: 5, title: 'Packing' }));
+    await answer('GET posts/5', aPost({ id: 5, title: 'Packing', body: aStory('Socks!') }));
     older.click();
     await vi.waitFor(() => find(page.ownerDocument, 'h1', 'Packing'));
     await settle();
     expect(page.ownerDocument.querySelector('nav a[rel=prev]')).toBeNull();
+    expect(page.ownerDocument.querySelector('app-story')?.innerHTML).toBe('<p>Socks!</p>');
   });
 
   it('lets only the author change it', async () => {

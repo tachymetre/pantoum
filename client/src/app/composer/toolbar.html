@@ -1,0 +1,239 @@
+<app-tool-menu #kind name="kind" label="Kind of text" [text]="kindName()" [disabled]="isOff()">
+  <ng-template>
+    <div class="choices">
+      @for (option of kinds; track option.kind) {
+        <button
+          type="button"
+          [class]="option.kind"
+          [attr.aria-pressed]="formats().block === option.kind"
+          (click)="setBlock(option.kind); kind.close()"
+        >
+          {{ option.name }}
+        </button>
+      }
+    </div>
+  </ng-template>
+</app-tool-menu>
+
+<span class="tools">
+  @for (tool of basics; track tool.name) {
+    <button
+      type="button"
+      class="tool"
+      [attr.aria-label]="tool.label"
+      [title]="tool.label"
+      [attr.aria-pressed]="formats()[tool.name] ?? false"
+      [disabled]="isOff()"
+      (click)="toggle(tool.name)"
+    >
+      <app-icon [path]="icons[tool.name]" />
+    </button>
+  }
+</span>
+
+<app-tool-menu
+  name="color"
+  label="Color of the text"
+  [icon]="icons.color"
+  [isOn]="!!formats().color"
+  [disabled]="isOff()"
+>
+  <ng-template>
+    <div class="swatches sample">
+      @for (color of colors; track color) {
+        <button
+          type="button"
+          class="ink"
+          [class]="color"
+          [attr.aria-label]="color"
+          [title]="color"
+          [attr.aria-pressed]="formats().color === color"
+          (click)="setColor(color)"
+        >
+          A
+        </button>
+      }
+      <button type="button" class="none" (click)="setColor(null)">No color</button>
+    </div>
+  </ng-template>
+</app-tool-menu>
+
+<app-tool-menu
+  name="highlight"
+  label="Highlight"
+  [icon]="icons.highlight"
+  [isOn]="!!formats().highlight"
+  [disabled]="isOff()"
+>
+  <ng-template>
+    <div class="samples sample">
+      @for (look of looks; track look) {
+        <button
+          type="button"
+          [attr.aria-pressed]="formats().highlight?.look === look"
+          (click)="setHighlight({ look })"
+        >
+          <mark [class]="look + ' ' + highlight().color">{{ look }}</mark>
+        </button>
+      }
+    </div>
+    <div class="swatches sample">
+      @for (color of colors; track color) {
+        <button
+          type="button"
+          class="wash"
+          [class]="color"
+          [attr.aria-label]="color"
+          [title]="color"
+          [attr.aria-pressed]="formats().highlight?.color === color"
+          (click)="setHighlight({ color })"
+        ></button>
+      }
+      <button type="button" class="none" (click)="setHighlight(null)">No highlight</button>
+    </div>
+  </ng-template>
+</app-tool-menu>
+
+<app-tool-menu
+  name="effect"
+  label="Size and effects"
+  [icon]="icons.effect"
+  [isOn]="!!formats().effect || !!formats().size"
+  [disabled]="isOff()"
+>
+  <ng-template>
+    <div class="samples sample" role="group" aria-label="Size">
+      <button type="button" [attr.aria-pressed]="!formats().size" (click)="setSize(null)">
+        normal
+      </button>
+      @for (size of sizes; track size) {
+        <button type="button" [attr.aria-pressed]="formats().size === size" (click)="setSize(size)">
+          <span [class]="size">{{ size }}</span>
+        </button>
+      }
+    </div>
+    <div class="samples sample" role="group" aria-label="Effect">
+      <button type="button" [attr.aria-pressed]="!formats().effect" (click)="setEffect(null)">
+        plain
+      </button>
+      @for (effect of effects; track effect) {
+        <button
+          type="button"
+          [attr.aria-pressed]="formats().effect === effect"
+          (click)="setEffect(effect)"
+        >
+          <span [class]="effect">{{ effect }}</span>
+        </button>
+      }
+    </div>
+  </ng-template>
+</app-tool-menu>
+
+<app-tool-menu
+  #align
+  name="align"
+  label="Alignment"
+  [icon]="icons[formats().align ?? 'left']"
+  [disabled]="isOff()"
+>
+  <ng-template>
+    <div class="choices">
+      @for (option of alignments; track option.name) {
+        <button
+          type="button"
+          [attr.aria-pressed]="(formats().align ?? null) === option.align"
+          (click)="setAlign(option.align); align.close()"
+        >
+          <app-icon [path]="icons[option.icon]" /> {{ option.name }}
+        </button>
+      }
+    </div>
+  </ng-template>
+</app-tool-menu>
+
+<span class="tools">
+  @for (list of lists; track list.kind) {
+    <button
+      type="button"
+      class="tool"
+      [attr.aria-label]="list.label"
+      [title]="list.label"
+      [attr.aria-pressed]="formats().list === list.kind"
+      [disabled]="isOff()"
+      (click)="toggleList(list.kind)"
+    >
+      <app-icon [path]="list.kind === 'bulletList' ? icons.bullets : icons.numbers" />
+    </button>
+  }
+</span>
+
+<app-tool-menu
+  #link
+  name="link"
+  label="Link"
+  [icon]="icons.link"
+  [isOn]="!!formats().link"
+  [disabled]="isOff()"
+>
+  <ng-template>
+    <app-link-form [address]="formats().link ?? ''" (changed)="setLink($event); link.close()" />
+  </ng-template>
+</app-tool-menu>
+
+<app-tool-menu name="emoji" label="Emoji" [icon]="icons.emoji" [disabled]="isOff()">
+  <ng-template>
+    <app-emoji-picker (pick)="insertText($event)" />
+  </ng-template>
+</app-tool-menu>
+
+<app-tool-menu #divider name="divider" label="Divider" [icon]="icons.divider" [disabled]="isOff()">
+  <ng-template>
+    <div class="dividers">
+      <button type="button" aria-label="line" (click)="insertDivider(null); divider.close()">
+        <span class="story"><hr /></span>
+      </button>
+      @for (look of dividers; track look) {
+        <button
+          type="button"
+          [attr.aria-label]="look"
+          (click)="insertDivider(look); divider.close()"
+        >
+          <span class="story"><hr [class]="look" /></span>
+        </button>
+      }
+    </div>
+  </ng-template>
+</app-tool-menu>
+
+<span class="tools">
+  <button
+    type="button"
+    class="tool"
+    aria-label="Remove all formats"
+    title="Remove all formats"
+    [disabled]="isOff()"
+    (click)="clear()"
+  >
+    <app-icon [path]="icons.clear" />
+  </button>
+  <button
+    type="button"
+    class="tool"
+    [attr.aria-label]="undoLabel"
+    [title]="undoLabel"
+    [disabled]="!formats().canUndo"
+    (click)="undo()"
+  >
+    <app-icon [path]="icons.undo" />
+  </button>
+  <button
+    type="button"
+    class="tool"
+    [attr.aria-label]="redoLabel"
+    [title]="redoLabel"
+    [disabled]="!formats().canRedo"
+    (click)="redo()"
+  >
+    <app-icon [path]="icons.redo" />
+  </button>
+</span>
