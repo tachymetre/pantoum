@@ -58,6 +58,15 @@ nav {
   margin-top: 1.5rem;
 }
 
+section {
+  margin-top: 1.5rem;
+  padding: clamp(1.25rem, 4vw, 2rem) clamp(1.25rem, 5vw, 3rem);
+}
+
+section.lined {
+  padding-inline-start: clamp(2.25rem, 7vw, 3.5rem);
+}
+
 /* On a pattern, nobody could read them. */
 .is-themed nav a {
   padding: 0.625rem 1rem;

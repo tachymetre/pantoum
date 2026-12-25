@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { answer, logIn, provideApp } from '../../testing/app';
 import { aPost, SANDRA } from '../../testing/data';
-import { LikesStore } from './likes';
+import { ReactionsStore } from './reactions';
 import { PostLoader } from './post-loader';
 
 describe('PostLoader', () => {
@@ -27,7 +27,7 @@ describe('PostLoader', () => {
     loader.prefetch(7);
     await answer('GET posts/7', aPost({ title: 'Early', likes: 9 }));
     expect(await load()).toMatchObject({ title: 'Early' });
-    expect(TestBed.inject(LikesStore).of(7)()).toEqual({ likes: 9, liked: false });
+    expect(TestBed.inject(ReactionsStore).of(7)()).toMatchObject({ likes: 9, liked: false });
 
     const again = load();
     await answer('GET posts/7', aPost({ title: 'Later' }));

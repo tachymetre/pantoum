@@ -1,6 +1,7 @@
 import { EditorState } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
-import { shortcuts, SMILEYS } from './rules';
+import { SMILEYS } from '../document/smileys';
+import { shortcuts } from './rules';
 import { schema, toDocument, toEditor } from './schema';
 
 describe('shortcuts', () => {

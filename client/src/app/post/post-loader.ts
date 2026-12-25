@@ -4,7 +4,7 @@ import type { ResolveFn } from '@angular/router';
 import { shareReplay, tap, throwError, type Observable } from 'rxjs';
 import { PostsApi } from '../api/posts-api';
 import type { Post } from '../api/types';
-import { LikesStore } from './likes';
+import { ReactionsStore } from './reactions';
 
 /** How long a post may wait for its reader, in milliseconds. */
 const FRESH = 30_000;
@@ -19,7 +19,7 @@ interface Early {
 @Service()
 export class PostLoader {
   private readonly api = inject(PostsApi);
-  private readonly likes = inject(LikesStore);
+  private readonly likes = inject(ReactionsStore);
   private readonly early = new Map<number, Early>();
 
   prefetch(id: number): void {

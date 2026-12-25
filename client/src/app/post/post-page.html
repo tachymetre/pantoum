@@ -14,6 +14,7 @@
       <app-story [document]="post().body" [pictures]="post().pictures" />
       <footer>
         <app-like-button [post]="post().id" />
+        <app-comment-count [post]="post().id" />
         @if (post().tags.length > 0) {
           <app-tag-list [tags]="post().tags" />
         }
@@ -29,6 +30,9 @@
         }
       </footer>
     </article>
+    <section [appPaper]="post().theme" aria-labelledby="comments">
+      <app-comments [post]="post()" />
+    </section>
     @if (post().older || post().newer) {
       <nav aria-label="More by this author">
         @if (post().older; as older) {
@@ -63,7 +67,9 @@
   <dialog #dialog aria-labelledby="question">
     <form method="dialog">
       <h2 id="question">Delete this story?</h2>
-      <p>It will be gone for everybody, together with its likes. This cannot be undone.</p>
+      <p>
+        It will be gone for everybody, together with its likes and comments. This cannot be undone.
+      </p>
       <div>
         <button class="button plain">Keep it</button>
         <button type="button" class="button danger" [disabled]="isDeleting()" (click)="delete()">

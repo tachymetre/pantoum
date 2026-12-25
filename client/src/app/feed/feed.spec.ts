@@ -5,7 +5,7 @@ import { answer, logIn, provideApp, request } from '../../testing/app';
 import { aStory, JONAS, summaries } from '../../testing/data';
 import { PostsApi } from '../api/posts-api';
 import type { PostFilter } from '../api/types';
-import { LikesStore } from '../post/likes';
+import { ReactionsStore } from '../post/reactions';
 import { Feed } from './feed';
 
 describe('Feed', () => {
@@ -103,6 +103,10 @@ describe('Feed', () => {
 
   it('shares what it learns about likes', async () => {
     await open();
-    expect(TestBed.inject(LikesStore).of(25)()).toEqual({ likes: 4, liked: false });
+    expect(TestBed.inject(ReactionsStore).of(25)()).toEqual({
+      likes: 4,
+      liked: false,
+      comments: 2,
+    });
   });
 });

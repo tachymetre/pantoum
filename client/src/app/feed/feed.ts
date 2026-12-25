@@ -3,7 +3,7 @@ import { type ResolveFn, Router } from '@angular/router';
 import { firstValueFrom, map, of, tap, type Observable } from 'rxjs';
 import { PostsApi } from '../api/posts-api';
 import type { PostFilter, PostPage } from '../api/types';
-import { LikesStore } from '../post/likes';
+import { ReactionsStore } from '../post/reactions';
 
 const NOTHING: PostPage = { posts: [], next: null };
 
@@ -11,7 +11,7 @@ const NOTHING: PostPage = { posts: [], next: null };
 @Service()
 export class Feed {
   private readonly api = inject(PostsApi);
-  private readonly likes = inject(LikesStore);
+  private readonly likes = inject(ReactionsStore);
 
   private readonly page = signal(NOTHING);
   private readonly shown = signal<PostFilter>({});

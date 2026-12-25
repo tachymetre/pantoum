@@ -22,6 +22,8 @@ import { Icon } from '../ui/icon';
 import { icons } from '../ui/icons';
 import { Notice } from '../ui/notice';
 import { Byline } from './byline';
+import { CommentCount } from './comment-count';
+import { Comments } from './comments';
 import { LikeButton } from './like-button';
 import { PostLoader } from './post-loader';
 import { TagList } from './tag-list';
@@ -31,6 +33,8 @@ import { TagList } from './tag-list';
   imports: [
     Backdrop,
     Byline,
+    CommentCount,
+    Comments,
     Header,
     Icon,
     LikeButton,
