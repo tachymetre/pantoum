@@ -2,8 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\Post;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
@@ -72,5 +75,50 @@ class SessionTest extends TestCase
 
         $this->assertGuest();
         $this->getJson(self::API.'/session')->assertOk()->assertExactJson(['user' => null]);
+    }
+
+    public function test_reading_leaves_the_session_alone(): void
+    {
+        $this->logInWithCookies();
+        $yesterday = now()->subDay()->getTimestamp();
+        DB::table('sessions')->update(['last_activity' => $yesterday]);
+
+        $response = $this->getJson(self::API.'/session')->assertOk()->assertJsonPath('user.handle', 'kate-hill');
+
+        $this->assertSame([], $response->headers->getCookies());
+        $this->assertDatabaseHas('sessions', ['last_activity' => $yesterday]);
+    }
+
+    public function test_a_change_that_is_still_on_its_way_does_not_undo_logging_out(): void
+    {
+        $post = Post::factory()->create();
+        $this->logInWithCookies();
+
+        // As if the user logged out right in the middle of the next request.
+        User::retrieved(fn () => DB::table('sessions')->delete());
+        $this->putJson(self::API."/posts/{$post->id}/like")->assertOk();
+
+        $this->assertDatabaseEmpty('sessions');
+    }
+
+    /**
+     * Logs in like a browser does: with a session in the database, and cookies that come back with every request.
+     */
+    private function logInWithCookies(): void
+    {
+        config(['session.driver' => 'database']);
+        User::factory()->create(['name' => 'Kate Hill', 'email' => 'kate@example.com']);
+
+        $cookies = $this
+            ->postJson(self::API.'/session', ['email' => 'kate@example.com', 'password' => 'secret'])
+            ->assertOk()
+            ->headers->getCookies();
+
+        foreach ($cookies as $cookie) {
+            $this->withUnencryptedCookie($cookie->getName(), (string) $cookie->getValue());
+        }
+
+        $this->withCredentials();
+        Auth::forgetGuards();
     }
 }
