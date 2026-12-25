@@ -37,6 +37,7 @@ class DocumentTest extends TestCase
             'Two',
         ], $lines);
         $this->assertSame('My cat', $document->captions());
+        $this->assertSame($lines[1], $document->prose());
     }
 
     public function test_pictures_are_found_in_their_order(): void

@@ -99,6 +99,16 @@ final readonly class Document implements Castable, JsonSerializable
     }
 
     /**
+     * Only the paragraphs, for a preview: headings and lists make no sense without their looks.
+     */
+    public function prose(): string
+    {
+        $paragraphs = array_filter($this->blocks, fn (array $block) => $block['type'] === 'paragraph');
+
+        return trim(self::textOf(array_values($paragraphs))) ?: $this->text();
+    }
+
+    /**
      * What is written below the pictures.
      */
     public function captions(): string
