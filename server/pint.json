@@ -1,0 +1,6 @@
+{
+    "preset": "laravel",
+    "rules": {
+        "void_return": true
+    }
+}

@@ -1,0 +1,111 @@
+<?php
+
+namespace App\Models;
+
+use App\Support\Search;
+use Carbon\CarbonImmutable;
+use Database\Factories\PostFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
+
+/**
+ * @property int $id
+ * @property int $user_id
+ * @property string $title
+ * @property string $body
+ * @property string $excerpt
+ * @property int $words
+ * @property CarbonImmutable $created_at
+ * @property int $likes_count
+ * @property bool $liked
+ * @property-read User $author
+ * @property-read Collection<int, Tag> $tags
+ */
+#[Fillable(['title', 'body'])]
+class Post extends Model
+{
+    /** @use HasFactory<PostFactory> */
+    use HasFactory;
+
+    protected static function booted(): void
+    {
+        static::saving(function (Post $post): void {
+            $text = Str::squish($post->body);
+
+            $post->excerpt = Str::limit($text, 200, '…', preserveWords: true);
+            $post->words = $text === '' ? 0 : substr_count($text, ' ') + 1;
+            $post->search = Search::fold($post->title.' '.$text);
+        });
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function author(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /**
+     * @return HasMany<Like, $this>
+     */
+    public function likes(): HasMany
+    {
+        return $this->hasMany(Like::class);
+    }
+
+    /**
+     * @return BelongsToMany<Tag, $this>
+     */
+    public function tags(): BelongsToMany
+    {
+        return $this->belongsToMany(Tag::class)->orderBy('name');
+    }
+
+    /**
+     * Adds what is shown along with every post: author, tags, likes, and whether the reader is among those who like it.
+     *
+     * @param  Builder<Post>  $query
+     */
+    #[Scope]
+    protected function withDetailsFor(Builder $query, ?User $reader): void
+    {
+        $query
+            ->with(['author:id,name,handle,avatar_emoji,avatar_color', 'tags:id,name,slug'])
+            ->withCount('likes')
+            ->withExists(['likes as liked' => fn (Builder $likes) => $likes->where('user_id', $reader?->id)]);
+    }
+
+    /**
+     * Keeps the posts that contain every word of the search, in the title, in the text or as a tag.
+     *
+     * @param  Builder<Post>  $query
+     */
+    #[Scope]
+    protected function matching(Builder $query, string $search): void
+    {
+        foreach (Search::words($search) as $word) {
+            $pattern = '%'.strtr($word, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+
+            $query->where(fn (Builder $either) => $either
+                ->whereRaw("search like ? escape '!'", [$pattern])
+                ->orWhereRelation('tags', 'slug', $word));
+        }
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return ['liked' => 'boolean'];
+    }
+}

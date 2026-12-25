@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Str;
+
+/**
+ * @property int $id
+ * @property string $name
+ * @property string $handle
+ * @property string $email
+ * @property string $avatar_emoji
+ * @property string $avatar_color
+ */
+#[Fillable(['name', 'email', 'password'])]
+#[Hidden(['password', 'remember_token'])]
+class User extends Authenticatable
+{
+    /** @use HasFactory<UserFactory> */
+    use HasFactory;
+
+    private const array AVATAR_EMOJI = ['🦊', '🐼', '🐸', '🦉', '🐙', '🦋', '🐢', '🦄', '🐳', '🐝', '🌵', '🍄'];
+
+    private const array AVATAR_COLORS = ['#ffd6a5', '#fdffb6', '#caffbf', '#9bf6ff', '#a0c4ff', '#bdb2ff', '#ffc6ff'];
+
+    protected static function booted(): void
+    {
+        static::creating(function (User $user): void {
+            $user->handle ??= self::freeHandle($user->name);
+            $user->avatar_emoji ??= collect(self::AVATAR_EMOJI)->random();
+            $user->avatar_color ??= collect(self::AVATAR_COLORS)->random();
+        });
+    }
+
+    /**
+     * @return HasMany<Post, $this>
+     */
+    public function posts(): HasMany
+    {
+        return $this->hasMany(Post::class);
+    }
+
+    /**
+     * Turns a name into the part of the web address that nobody else has: "Kate Hill" → "kate-hill", "kate-hill-2", …
+     */
+    private static function freeHandle(string $name): string
+    {
+        $base = Str::limit(Str::slug($name), 30, '') ?: 'writer';
+        $taken = self::query()->where('handle', $base)->orWhereLike('handle', $base.'-%')->pluck('handle')->flip();
+
+        for ($handle = $base, $n = 2; $taken->has($handle); $n++) {
+            $handle = $base.'-'.$n;
+        }
+
+        return $handle;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return ['password' => 'hashed'];
+    }
+}
