@@ -55,7 +55,5 @@
     <button type="submit" class="button" [disabled]="isBusy()">Send</button>
   </form>
 } @else {
-  <p>
-    <a routerLink="/login" [queryParams]="{ next: address() }">Log in</a> to say something.
-  </p>
+  <p><a routerLink="/login" [queryParams]="{ next: address() }">Log in</a> to say something.</p>
 }
