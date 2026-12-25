@@ -61,6 +61,26 @@ class Picture extends Model
         return $this->belongsToMany(Post::class);
     }
 
+    /**
+     * The users who show it on their page.
+     *
+     * @return BelongsToMany<User, $this>
+     */
+    public function pages(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'page_picture');
+    }
+
+    /**
+     * Whether somebody may use these pictures. Nobody can use those of others, or find out which ones there are.
+     *
+     * @param  list<int>  $ids
+     */
+    public static function areAllOf(?User $user, array $ids): bool
+    {
+        return self::query()->whereKey($ids)->where('user_id', $user?->id)->count() === count($ids);
+    }
+
     public function url(string $file): string
     {
         return Storage::disk('pictures')->url($this->folder.'/'.$file);
@@ -83,7 +103,10 @@ class Picture extends Model
      */
     public function prunable(): Builder
     {
-        return self::query()->whereDoesntHave('posts')->where('created_at', '<', now()->subMonth());
+        return self::query()
+            ->whereDoesntHave('posts')
+            ->whereDoesntHave('pages')
+            ->where('created_at', '<', now()->subMonth());
     }
 
     /**

@@ -52,7 +52,7 @@ final readonly class Document implements Castable, JsonSerializable
         'bold', 'italic', 'underline', 'strike', 'link', 'color', 'highlight', 'size', 'effect',
     ];
 
-    private const array COLORS = ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink', 'gray'];
+    public const array COLORS = ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink', 'gray'];
 
     /** Stickers belong to a block, wherever it moves. Dividers have no room for them. */
     private const array CAN_HAVE_STICKERS = [
@@ -61,7 +61,7 @@ final readonly class Document implements Castable, JsonSerializable
 
     private const int MAX_STICKERS = 12;
 
-    private const string WEB_ADDRESS = '~^(https?://|mailto:)[^\s<>"]+$~i';
+    public const string WEB_ADDRESS = '~^(https?://|mailto:)[^\s<>"]+$~i';
 
     /**
      * @param  list<Node>  $blocks

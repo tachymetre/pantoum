@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ProfileRequest;
 use App\Http\Resources\ProfileResource;
 use App\Models\User;
-use App\Support\Emoji;
+use App\Support\Boxes;
 use App\Support\Look;
-use Closure;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class ProfileController
 {
@@ -20,22 +20,8 @@ class ProfileController
     /**
      * Changes the profile of whoever is logged in, but only what is in the request.
      */
-    public function update(Request $request): ProfileResource
+    public function update(ProfileRequest $request): ProfileResource
     {
-        $request->validate([
-            'name' => ['sometimes', 'required', 'string', 'max:50'],
-            'bio' => ['nullable', 'string', 'max:300'],
-            'blast' => ['nullable', 'string', 'max:140'],
-            'avatar' => ['sometimes', 'required', 'array:emoji,color'],
-            'avatar.emoji' => ['required_with:avatar', function (string $attribute, mixed $value, Closure $fail): void {
-                if (! Emoji::isOne($value)) {
-                    $fail('The avatar has to be an emoji.');
-                }
-            }],
-            'avatar.color' => ['required_with:avatar', 'string', Look::COLOR],
-            ...Look::rules(),
-        ]);
-
         /** @var User $user */
         $user = $request->user();
         $user->fill($request->only(['name', 'bio']));
@@ -56,7 +42,14 @@ class ProfileController
             Cache::forget('highlights');
         }
 
-        $user->save();
+        DB::transaction(function () use ($user, $request): void {
+            if ($request->has('boxes')) {
+                $user->boxes = $request->boxes();
+                $user->pagePictures()->sync(Boxes::pictures($user->boxes));
+            }
+
+            $user->save();
+        });
 
         return new ProfileResource($user);
     }

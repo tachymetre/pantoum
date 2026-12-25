@@ -32,6 +32,8 @@ class ProfilesTest extends TestCase
             'joinedAt' => '2026-12-24T18:30:00Z',
             'stories' => 2,
             'likes' => 3,
+            'boxes' => ['side' => [], 'main' => [['kind' => 'stories']]],
+            'pictures' => [],
             'mine' => false,
         ]);
         $this->getJson(self::API.'/users/nobody')->assertNotFound();

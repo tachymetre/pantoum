@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\Like;
 use App\Models\User;
+use App\Support\Boxes;
 use Illuminate\Http\Request;
 
 /**
@@ -26,6 +27,8 @@ class ProfileResource extends AuthorResource
             'joinedAt' => $this->created_at->toIso8601ZuluString(),
             'stories' => $this->posts()->count(),
             'likes' => Like::query()->whereIn('post_id', $this->posts()->select('id'))->count(),
+            'boxes' => $this->boxes ?? Boxes::USUAL,
+            'pictures' => PictureResource::collection($this->pagePictures),
             'mine' => $this->id === $request->user()?->id,
         ];
     }
