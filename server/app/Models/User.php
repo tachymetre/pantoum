@@ -68,6 +68,14 @@ class User extends Authenticatable
     }
 
     /**
+     * @return HasMany<Notification, $this>
+     */
+    public function notifications(): HasMany
+    {
+        return $this->hasMany(Notification::class);
+    }
+
+    /**
      * Turns a name into the part of the web address that nobody else has: "Kate Hill" → "kate-hill", "kate-hill-2", …
      */
     private static function freeHandle(string $name): string

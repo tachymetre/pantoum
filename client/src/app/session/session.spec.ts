@@ -5,10 +5,9 @@ import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { answer, logIn, provideApp } from '../../testing/app';
 import { SANDRA } from '../../testing/data';
-import type { Author } from '../api/types';
 import { Session } from './session';
 
-const USER = makeStateKey<Author | null>('user');
+const SESSION = makeStateKey<object>('session');
 
 describe('Session', () => {
   const setUp = (...providers: unknown[]) => {
@@ -28,22 +27,22 @@ describe('Session', () => {
   it('asks the API on behalf of visitors with cookies, and tells the browser', async () => {
     const session = setUp(onServer('session=abc'));
     const done = session.restore();
-    await answer('GET session', { user: SANDRA });
+    await answer('GET session', { user: SANDRA, news: 2 });
     await done;
     expect(session.user()).toEqual(SANDRA);
-    expect(TestBed.inject(TransferState).get(USER, null)).toEqual(SANDRA);
+    expect(TestBed.inject(TransferState).get(SESSION, {})).toEqual({ user: SANDRA, news: 2 });
   });
 
   it('knows a guest by the lack of cookies', async () => {
     const session = setUp(onServer());
     await session.restore();
     expect(session.user()).toBeNull();
-    expect(TestBed.inject(TransferState).hasKey(USER)).toBe(true);
+    expect(TestBed.inject(TransferState).hasKey(SESSION)).toBe(true);
   });
 
   it('takes over what the server knows', async () => {
     const session = setUp();
-    TestBed.inject(TransferState).set(USER, SANDRA);
+    TestBed.inject(TransferState).set(SESSION, { user: SANDRA, news: 1 });
     await session.restore();
     expect(session.user()).toEqual(SANDRA);
   });
@@ -62,6 +61,21 @@ describe('Session', () => {
     await answer('GET session', null, 502);
     await done;
     expect(session.user()).toBeNull();
+  });
+
+  it('can be asked again, but does not end when nobody answers', async () => {
+    const session = setUp();
+    await logIn(SANDRA);
+    let done = session.refresh();
+    await answer('GET session', { user: SANDRA, news: 3 });
+    await done;
+    expect(session.news()).toBe(3);
+
+    done = session.refresh();
+    await answer('GET session', null, 502);
+    await done;
+    expect(session.user()).toEqual(SANDRA);
+    expect(session.news()).toBe(3);
   });
 
   it('ends when the user logs out', async () => {

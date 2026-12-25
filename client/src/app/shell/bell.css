@@ -1,0 +1,86 @@
+:host {
+  display: inline-flex;
+}
+
+.bell {
+  anchor-name: --bell;
+  position: relative;
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  font-size: 1.125rem;
+  place-items: center;
+}
+
+.bell:hover {
+  background: var(--surface-hover);
+}
+
+.count {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 1.125rem;
+  padding: 0 0.25rem;
+  border-radius: 0.5625rem;
+  background: #b42352;
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.125rem;
+}
+
+.dropdown {
+  position-anchor: --bell;
+  width: min(24rem, 100vw - 1.5rem);
+  max-height: min(32rem, 80vh);
+}
+
+p {
+  padding: 0.75rem;
+  color: var(--ink-soft);
+}
+
+a {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.5rem;
+  color: inherit;
+}
+
+a:hover {
+  background: var(--surface-hover);
+  text-decoration: none;
+}
+
+.is-new a {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+li + li {
+  margin-top: 0.25rem;
+}
+
+span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+q,
+time {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+@media (width < 40rem) {
+  .dropdown {
+    position-area: bottom span-all;
+    justify-self: center;
+  }
+}

@@ -90,6 +90,15 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expectNoViolations(page);
     });
 
+    test('the news are accessible', async ({ page }) => {
+      await logIn(page);
+      await page.goto('/');
+      await hydrated(page);
+      await page.getByRole('button', { name: /^News/ }).click();
+      await expect(page.getByRole('group', { name: 'News' }).getByRole('link')).not.toHaveCount(0);
+      await expectNoViolations(page, '#news');
+    });
+
     test('the user menu is accessible', async ({ page }) => {
       await logIn(page);
       await page.goto('/');

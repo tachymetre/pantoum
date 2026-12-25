@@ -18,13 +18,14 @@ import { Avatar } from '../ui/avatar';
 import { Icon } from '../ui/icon';
 import { icons } from '../ui/icons';
 import { Notice } from '../ui/notice';
+import { Bell } from './bell';
 
 /** While somebody types, wait this long for the next letter before searching, in milliseconds. */
 const PAUSE = 250;
 
 @Component({
   selector: 'app-header',
-  imports: [Avatar, Icon, RouterLink],
+  imports: [Avatar, Bell, Icon, RouterLink],
   templateUrl: './header.html',
   styleUrl: './header.css',
   host: { role: 'banner', '[class.is-away]': 'isAway()' },

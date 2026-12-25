@@ -126,6 +126,17 @@ export interface Profile extends Author {
   readonly mine: boolean;
 }
 
+/** Somebody likes a story of the visitor, or has commented on it. */
+export interface Notification {
+  readonly id: number;
+  readonly actor: Author;
+  readonly post: PostLink;
+  /** The beginning of the comment. Without one, this is about a like. */
+  readonly comment: string | null;
+  readonly at: string;
+  readonly isNew: boolean;
+}
+
 export interface Highlights {
   readonly tags: readonly Tag[];
   readonly posts: readonly (PostLink & { readonly likes: number })[];

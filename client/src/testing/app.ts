@@ -61,7 +61,7 @@ export function failure(status: number, error: unknown = null): HttpErrorRespons
 /** Logs somebody in, without telling the API. */
 export async function logIn(user: Author): Promise<void> {
   const done = TestBed.inject(Session).logIn({ email: '', password: '', remember: false });
-  await answer('POST session', { user });
+  await answer('POST session', { user, news: 0 });
   await done;
 }
 

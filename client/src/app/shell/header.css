@@ -60,6 +60,7 @@ nav {
 }
 
 .me {
+  anchor-name: --me;
   display: flex;
   padding: 0;
   border: 0;
@@ -68,16 +69,8 @@ nav {
 }
 
 .menu {
-  position: fixed;
-  inset: 3.75rem 1rem auto auto;
+  position-anchor: --me;
   min-width: 14rem;
-  margin: 0;
-  padding: 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow-raised);
-  color: var(--ink);
 }
 
 .menu p {
@@ -131,5 +124,11 @@ nav {
 
   .brand + .search + nav .sign-up {
     display: none;
+  }
+
+  /* Whoever is looking for something gets the room of the buttons. The keyboard still finds them. */
+  .search:focus-within + nav {
+    width: 0;
+    overflow: hidden;
   }
 }

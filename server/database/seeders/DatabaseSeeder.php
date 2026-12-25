@@ -3,13 +3,16 @@
 namespace Database\Seeders;
 
 use App\Models\Comment;
+use App\Models\Notification;
 use App\Models\Post;
 use App\Models\User;
 use App\Support\Document;
 use App\Support\PictureMaker;
+use Closure;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 
@@ -95,7 +98,6 @@ class DatabaseSeeder extends Seeder
             $post = Post::factory()
                 ->for($author, 'author')
                 ->tagged(...explode(', ', $meta['tags']))
-                ->likedBy($this->some($people, mt_rand(1, 5)))
                 ->create([
                     'title' => $meta['title'],
                     'body' => $body,
@@ -103,24 +105,40 @@ class DatabaseSeeder extends Seeder
                     'created_at' => now()->subHours((11 - $n) * 5 + 1)->subMinutes(mt_rand(0, 59)),
                 ]);
 
-            $this->discuss($post, $people->except([$author->name]), $meta['comments'] ?? '');
+            $readers = $this->some($people->except([$author->name]), 4)->values();
+            $this->react($post, $readers, mt_rand(1, 4), array_filter(explode(' | ', $meta['comments'] ?? '')));
         }
+
+        // Nobody has looked since yesterday.
+        Notification::query()->where('created_at', '<', now()->subDay())->update(['read_at' => now()->subDay()]);
     }
 
     /**
-     * @param  Collection<string, User>  $people
+     * Likes and comments come in one after the other, from everybody in turn.
+     *
+     * @param  Collection<int, User>  $readers
+     * @param  array<string>  $comments
      */
-    private function discuss(Post $post, Collection $people, string $comments): void
+    private function react(Post $post, Collection $readers, int $likes, array $comments): void
     {
         $time = $post->created_at;
+        $later = function (Closure $reaction) use (&$time): void {
+            $time = $time->addMinutes(mt_rand(2, 7));
+            Date::withTestNow($time, $reaction);
+        };
 
-        foreach (array_filter(explode(' | ', $comments)) as $comment) {
-            $time = $time->addMinutes(mt_rand(2, 12));
+        foreach ($readers->take($likes) as $reader) {
+            $later(function () use ($post, $reader): void {
+                $post->likes()->create(['user_id' => $reader->id]);
+                Notification::aboutLike($post, $reader);
+            });
+        }
 
-            Comment::factory()->for($post)->for($this->some($people, 1)->firstOrFail(), 'author')->create([
-                'body' => $comment,
-                'created_at' => $time,
-            ]);
+        foreach (array_values($comments) as $n => $body) {
+            $author = $readers->get($n % $readers->count()) ?? $readers->firstOrFail();
+            $later(fn () => Notification::aboutComment(
+                Comment::factory()->for($post)->for($author, 'author')->create(['body' => $body]),
+            ));
         }
     }
 
@@ -140,7 +158,7 @@ class DatabaseSeeder extends Seeder
             Post::factory()
                 ->for($this->some($people, 1)->firstOrFail(), 'author')
                 ->tagged(...array_map(fn ($key) => $tags[$key], (array) array_rand($tags, mt_rand(1, 3))))
-                ->likedBy($this->some($people, mt_rand(0, 4)))
+                ->likedBy($this->some($people, mt_rand(0, 3)))
                 ->create([
                     'title' => $title,
                     'body' => Document::fromText(implode("\n\n", $paragraphs)),
