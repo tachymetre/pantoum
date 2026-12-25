@@ -29,6 +29,7 @@ use Illuminate\Support\Str;
  * @property CarbonImmutable $created_at
  * @property int $likes_count
  * @property bool $liked
+ * @property int $comments_count
  * @property-read User $author
  * @property-read Collection<int, Tag> $tags
  * @property-read Collection<int, Picture> $pictures
@@ -83,6 +84,14 @@ class Post extends Model
     }
 
     /**
+     * @return HasMany<Comment, $this>
+     */
+    public function comments(): HasMany
+    {
+        return $this->hasMany(Comment::class);
+    }
+
+    /**
      * @return BelongsToMany<Tag, $this>
      */
     public function tags(): BelongsToMany
@@ -118,7 +127,7 @@ class Post extends Model
     {
         $query
             ->with(['author:id,name,handle,avatar_emoji,avatar_color', 'tags:id,name,slug', 'cover'])
-            ->withCount('likes')
+            ->withCount(['likes', 'comments'])
             ->withExists(['likes as liked' => fn (Builder $likes) => $likes->where('user_id', $reader?->id)]);
     }
 

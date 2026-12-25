@@ -51,6 +51,7 @@ class PostsTest extends TestCase
             'publishedAt' => '2026-12-24T18:30:00Z',
             'likes' => 2,
             'liked' => false,
+            'comments' => 0,
             'tags' => [['name' => 'Slow food', 'slug' => 'slow-food'], ['name' => 'Đà Lạt', 'slug' => 'da-lat']],
             'author' => ['name' => 'Kate Hill', 'handle' => 'kate-hill', 'avatar' => ['emoji' => '🦋', 'color' => '#a0c4ff']],
             'cover' => null,

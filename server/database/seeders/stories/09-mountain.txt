@@ -1,6 +1,7 @@
 title: Up before the sun
 author: Carla Alonso
 tags: travel, photography
+comments: The hour before it is the best sentence I have read today.
 page: #5b4687
 backdrop: waves
 paper: #fffaf5

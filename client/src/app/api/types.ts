@@ -38,6 +38,8 @@ export interface Picture {
 
 export interface PostSummary extends Likes {
   readonly id: number;
+  /** How many there are. */
+  readonly comments: number;
   readonly title: string;
   readonly excerpt: string;
   /** How long it takes to read. */
@@ -60,10 +62,28 @@ export interface Post extends PostSummary {
   readonly body: StoryDocument;
   /** All pictures of the story. */
   readonly pictures: readonly Picture[];
+  /** The first comments. */
+  readonly conversation: Conversation;
   /** Whether the visitor wrote it, and may change it. */
   readonly mine: boolean;
   readonly older: PostLink | null;
   readonly newer: PostLink | null;
+}
+
+export interface Comment {
+  readonly id: number;
+  readonly body: string;
+  readonly createdAt: string;
+  readonly author: Author;
+  /** Whether the visitor may remove it. */
+  readonly removable: boolean;
+}
+
+/** A part of what people say about a post, from old to new. */
+export interface Conversation {
+  readonly comments: readonly Comment[];
+  /** Continue with `after` set to this. It is null at the end. */
+  readonly next: number | null;
 }
 
 export interface PostDraft {

@@ -4,57 +4,12 @@ import {
   textblockTypeInputRule,
   wrappingInputRule,
 } from 'prosemirror-inputrules';
+import { smileyPattern, SMILEYS } from '../document/smileys';
 import { insertInto } from './blocks';
 import { schema } from './schema';
 
-/** What people typed before there were emoji. */
-export const SMILEYS: Readonly<Record<string, string>> = {
-  ':)': '🙂',
-  ':-)': '🙂',
-  '=)': '🙂',
-  ':(': '🙁',
-  ':-(': '🙁',
-  ':D': '😄',
-  ':-D': '😄',
-  '=D': '😄',
-  ';)': '😉',
-  ';-)': '😉',
-  ':P': '😛',
-  ':-P': '😛',
-  ':p': '😛',
-  ':o': '😮',
-  ':O': '😮',
-  ':-O': '😮',
-  ":'(": '😢',
-  ':((': '😭',
-  ':))': '😆',
-  ':*': '😘',
-  ':-*': '😘',
-  ':x': '😍',
-  '8-)': '😎',
-  'B-)': '😎',
-  '>:)': '😈',
-  ':|': '😐',
-  ':-|': '😐',
-  ':/': '😕',
-  ':-/': '😕',
-  '<3': '❤️',
-  '</3': '💔',
-  '=((': '💔',
-  ':">': '☺️',
-  '(y)': '👍',
-  '(n)': '👎',
-  '@};-': '🌹',
-  '\\o/': '🙌',
-};
-
-const escaped = Object.keys(SMILEYS)
-  .map((smiley) => smiley.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&'))
-  // The long ones first, or ":))" would never be found.
-  .sort((a, b) => b.length - a.length);
-
 /** A smiley between spaces turns into an emoji. In "http://" or "(a:b)", nothing happens. */
-const smileys = new InputRule(new RegExp(`(?:^|\\s)(${escaped.join('|')})\\s$`), (state, match) => {
+const smileys = new InputRule(new RegExp(`(?:^|\\s)(${smileyPattern})\\s$`), (state, match) => {
   const smiley = match[1] ?? '';
   const emoji = SMILEYS[smiley];
   if (!emoji) return null;

@@ -45,6 +45,7 @@ h2 {
 }
 
 app-byline,
+app-comment-count,
 app-like-button,
 app-tag-list {
   position: relative;

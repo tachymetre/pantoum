@@ -4,13 +4,14 @@ import type { PostSummary } from '../api/types';
 import { Backdrop } from '../look/backdrop';
 import { Paper } from '../look/paper';
 import { Byline } from '../post/byline';
+import { CommentCount } from '../post/comment-count';
 import { LikeButton } from '../post/like-button';
 import { PostLoader } from '../post/post-loader';
 import { TagList } from '../post/tag-list';
 
 @Component({
   selector: 'app-post-card',
-  imports: [Backdrop, Byline, LikeButton, Paper, RouterLink, TagList],
+  imports: [Backdrop, Byline, CommentCount, LikeButton, Paper, RouterLink, TagList],
   // Like the page of the story, only smaller.
   template: `
     <app-backdrop [theme]="post().theme" [isLazy]="!isUrgent()">
@@ -41,6 +42,7 @@ import { TagList } from '../post/tag-list';
         <p class="excerpt">{{ post().excerpt }}</p>
         <footer>
           <app-like-button [post]="post().id" />
+          <app-comment-count [post]="post().id" />
           @if (post().tags.length > 0) {
             <app-tag-list [tags]="post().tags" />
           }

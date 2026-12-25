@@ -1,6 +1,7 @@
 title: Books that smell like rain
 author: Kate Hill
 tags: books
+comments: Rule number one should be a law.
 page: #cfc8b8
 paper: #fbf8f0
 accent: #5b2333

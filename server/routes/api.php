@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CommentController;
 use App\Http\Controllers\HighlightController;
 use App\Http\Controllers\LikeController;
 use App\Http\Controllers\PictureController;
@@ -20,12 +21,16 @@ Route::post('users', [UserController::class, 'store'])->middleware('throttle:reg
 Route::get('highlights', HighlightController::class);
 
 Route::apiResource('posts', PostController::class)->only('index', 'show');
+Route::apiResource('posts.comments', CommentController::class)->only('index');
 
 Route::middleware('auth')->group(function (): void {
     Route::apiResource('posts', PostController::class)->except('index', 'show');
 
     Route::put('posts/{post}/like', [LikeController::class, 'store']);
     Route::delete('posts/{post}/like', [LikeController::class, 'destroy']);
+
+    Route::apiResource('posts.comments', CommentController::class)->shallow()->only('store', 'destroy')
+        ->middlewareFor('store', 'throttle:comments');
 
     Route::post('pictures', [PictureController::class, 'store'])->middleware('throttle:uploads');
 });

@@ -1,4 +1,4 @@
-import type { Author, Picture, Post, PostSummary } from '../app/api/types';
+import type { Author, Comment, Picture, Post, PostSummary } from '../app/api/types';
 import type { StoryDocument } from '../app/document/document';
 
 /** Every text is a paragraph. */
@@ -46,6 +46,7 @@ export function aSummary(changes: Partial<PostSummary> = {}): PostSummary {
     publishedAt: '2026-12-24T18:00:00Z',
     likes: 4,
     liked: false,
+    comments: 2,
     tags: [{ name: 'travel', slug: 'travel' }],
     author: SANDRA,
     cover: null,
@@ -59,9 +60,21 @@ export function aPost(changes: Partial<Post> = {}): Post {
     ...aSummary(),
     body: aStory('It rained every single day. We loved it.'),
     pictures: [],
+    conversation: { comments: [], next: null },
     mine: false,
     older: null,
     newer: null,
+    ...changes,
+  };
+}
+
+export function aComment(changes: Partial<Comment> = {}): Comment {
+  return {
+    id: 1,
+    body: 'Nice!',
+    createdAt: '2026-12-24T19:00:00Z',
+    author: JONAS,
+    removable: false,
     ...changes,
   };
 }

@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Comment;
 use App\Models\Post;
 use App\Models\User;
 use App\Support\Document;
@@ -59,7 +60,7 @@ class DatabaseSeeder extends Seeder
                 ->create(PictureMaker::store(File::get(__DIR__."/pictures/$name.webp")))->id);
             ['meta' => $meta, 'body' => $body] = $parser->parse($text);
 
-            Post::factory()
+            $post = Post::factory()
                 ->for($author, 'author')
                 ->tagged(...explode(', ', $meta['tags']))
                 ->likedBy($people->random(mt_rand(1, 5)))
@@ -69,6 +70,25 @@ class DatabaseSeeder extends Seeder
                     'theme' => Arr::only($meta, self::LOOK) ?: null,
                     'created_at' => now()->subHours((11 - $n) * 5 + 1)->subMinutes(mt_rand(0, 59)),
                 ]);
+
+            $this->discuss($post, $people->except([$author->name]), $meta['comments'] ?? '');
+        }
+    }
+
+    /**
+     * @param  Collection<string, User>  $people
+     */
+    private function discuss(Post $post, Collection $people, string $comments): void
+    {
+        $time = $post->created_at;
+
+        foreach (array_filter(explode(' | ', $comments)) as $comment) {
+            $time = $time->addMinutes(mt_rand(2, 12));
+
+            Comment::factory()->for($post)->for($people->random(), 'author')->create([
+                'body' => $comment,
+                'created_at' => $time,
+            ]);
         }
     }
 
