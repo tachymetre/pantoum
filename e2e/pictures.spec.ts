@@ -129,6 +129,26 @@ test.describe('pictures', () => {
     await expect(story.locator('> *')).toHaveText(['', 'one', '', '']);
   });
 
+  test('stay in the story, even if there is little text next to them', async ({ page }) => {
+    const { figures } = await open(page);
+    await page.getByLabel('Pictures').last().setInputFiles(CAT);
+    await figures.click();
+    const panel = page.locator('app-picture-panel');
+    await panel.getByRole('button', { name: 'On the right' }).click();
+    await panel.getByLabel('Size').fill('60');
+
+    const bottomOf = async (selector: string) => {
+      const box = await page.locator(selector).boundingBox();
+      return (box?.y ?? 0) + (box?.height ?? 0);
+    };
+    await expect(figures).toHaveCSS('float', 'right');
+    expect(await bottomOf('figure')).toBeLessThanOrEqual(await bottomOf('app-composer'));
+    await page.getByLabel('Title').fill(unique('Tall'));
+    await page.getByRole('button', { name: 'Publish' }).click();
+    await expect(page).toHaveURL(/\/post\/\d+$/);
+    expect(await bottomOf('figure')).toBeLessThanOrEqual(await bottomOf('app-story'));
+  });
+
   test('come back with a draft', async ({ page }) => {
     const { story, figures } = await open(page);
     await page.getByLabel('Pictures').last().setInputFiles(CAT);
