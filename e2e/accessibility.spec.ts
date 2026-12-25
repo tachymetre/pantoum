@@ -64,7 +64,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await logIn(page);
       await page.goto('/write');
       const menus = page.getByRole('toolbar').locator('.tool[popovertarget]:enabled');
-      await expect(menus).toHaveCount(8);
+      await expect(menus).toHaveCount(9);
       for (const menu of await menus.all()) {
         await menu.click();
         await expect(page.locator('.panel:popover-open')).toHaveCount(1);
