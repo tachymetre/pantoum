@@ -38,6 +38,7 @@ const PAGES = {
   'the list of stories': '/',
   'a story': '/post/5',
   'a profile': '/@kate-hill',
+  'a profile at night': '/@sandra-dang',
   'the login page': '/login',
   'the registration page': '/register',
   'an empty search': '/?search=supercalifragilistic',
@@ -85,8 +86,33 @@ for (const colorScheme of ['light', 'dark'] as const) {
     test('the page to change a profile is accessible', async ({ page }) => {
       await logIn(page);
       await page.goto('/me');
+      await hydrated(page);
+      await expectNoViolations(page);
+      await page.getByRole('button', { name: 'Change what it says about me' }).click();
       await page.getByRole('button', { name: 'Choose an emoji' }).click();
       await expect(page.getByRole('button', { name: 'grinning face', exact: true })).toBeVisible();
+      await expectNoViolations(page, 'form');
+      await page.getByRole('button', { name: /^Move Stories/ }).click();
+      await expect(page.getByRole('button', { name: 'Move down' })).toBeVisible();
+      await expectNoViolations(page, '.moves:popover-open');
+    });
+
+    test('the forms for boxes are accessible', async ({ page }) => {
+      await signUp(page);
+      await page.goto('/me');
+      await hydrated(page);
+      for (const name of ['Note', 'List', 'Photos', 'Music', 'Guestbook']) {
+        await page.getByRole('button', { name: 'Add a box' }).click();
+        if (name === 'Note') await expectNoViolations(page, '.panel:popover-open');
+        await page
+          .getByRole('group', { name: 'Add a box' })
+          .getByText(name, { exact: true })
+          .click();
+        await expect(page.getByRole('button', { name: 'Done' })).toBeVisible();
+        await expectNoViolations(page, 'app-box-form');
+      }
+      await page.getByRole('button', { name: 'Save my page' }).click();
+      await expect(page.getByText('Please tell us which song this is.')).toBeVisible();
       await expectNoViolations(page);
     });
 
