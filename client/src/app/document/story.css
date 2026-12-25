@@ -1,7 +1,8 @@
 /* What authors can make of their text. Colors come in pairs, for light and dark paper, so they can always be read. */
 
 .story {
-  display: block;
+  /* Pictures that float must not hang out of it at the end. */
+  display: flow-root;
   font-size: 1.125rem;
   line-height: 1.7;
   overflow-wrap: break-word;
@@ -111,9 +112,22 @@
   margin: 0.4em 0 0.75em 1.5em;
 }
 
-/* Things that lie around need some more space. */
+/* The text next to a picture begins at the same height. */
+.story > .picture:is(.left, .right):first-child + * {
+  margin-block-start: 0;
+}
+
+/* Things that lie around need some more space, except where there is a lot of it already. */
 .story > .picture:is(.polaroid, .tape, .stamp):not(.left, .right) {
   margin-block: 2em;
+}
+
+.story > .picture:is(.polaroid, .tape, .stamp):not(.left, .right):first-child {
+  margin-block-start: 0;
+}
+
+.story > .picture:is(.polaroid, .tape, .stamp):not(.left, .right):last-child {
+  margin-block-end: 0;
 }
 
 /* Next to a very narrow column, nobody wants to read. */
