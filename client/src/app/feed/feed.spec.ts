@@ -95,6 +95,14 @@ describe('Feed', () => {
     expect(feed.next()).toBe(11);
   });
 
+  it('is fresh for visitors who do not go back', async () => {
+    await open();
+    const done = firstValueFrom(feed.open({}));
+    await answer('GET posts', { posts: summaries(31, 22), next: 22 });
+    await done;
+    expect(ids()[0]).toBe(31);
+  });
+
   it('does not keep everything for ever', async () => {
     await open();
     for (const tag of ['a', 'b', 'c', 'd', 'e']) await open({ tag }, `GET posts?tag=${tag}`);

@@ -52,6 +52,14 @@ describe('shortcuts', () => {
     expect(view.state.doc.textContent).toBe(result);
   });
 
+  it('waits for the end of a longer smiley', () => {
+    type(':)');
+    view.someProp('handleKeyDown', (handle) =>
+      handle(view, new KeyboardEvent('keydown', { key: ')' })),
+    );
+    expect(type(') ').textContent).toBe('😆 ');
+  });
+
   it.each(['see http://example.com now', 'f(x:) y', 'at 8:30 pm', 'a:b', '(:) x'])(
     'leaves %s alone',
     (text) => {
