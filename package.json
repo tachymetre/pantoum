@@ -1,0 +1,45 @@
+{
+  "name": "pantoum",
+  "version": "2.0.0",
+  "description": "A blogging service where every post can look the way its author wants.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tachymetre/pantoum.git"
+  },
+  "engines": {
+    "node": "^22.22.3 || ^24.15.0 || >=26"
+  },
+  "workspaces": [
+    "client"
+  ],
+  "scripts": {
+    "setup": "composer --working-dir=server install && composer --working-dir=server run setup",
+    "start": "concurrently --kill-others --names api,web --prefix-colors magenta,blue npm:start:api npm:start:web",
+    "start:api": "cd server && php artisan serve --no-reload",
+    "start:web": "npm start --workspace=client",
+    "build": "npm run build --workspace=client",
+    "preview": "npm run build && concurrently --kill-others --names api,web --prefix-colors magenta,blue npm:start:api npm:preview:web",
+    "preview:web": "npm run preview --workspace=client",
+    "lint": "concurrently --group npm:lint:*",
+    "lint:client": "eslint .",
+    "lint:format": "prettier --check .",
+    "lint:server": "composer --working-dir=server run lint && composer --working-dir=server run analyse",
+    "test": "concurrently --group npm:test:*",
+    "test:client": "npm test --workspace=client",
+    "test:server": "composer --working-dir=server run test",
+    "e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^10.0.0",
+    "@playwright/test": "^1.66.1",
+    "angular-eslint": "^22.9.0",
+    "concurrently": "^10.1.0",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "typescript-eslint": "^8.77.0"
+  }
+}

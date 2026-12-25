@@ -1,0 +1,9 @@
+node_modules/
+client/dist/
+client/.angular/
+playwright-report/
+test-results/
+npm-debug.log*
+.idea/
+.vscode/
+.DS_Store

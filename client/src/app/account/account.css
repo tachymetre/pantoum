@@ -1,0 +1,39 @@
+main {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 28rem;
+  margin: clamp(0rem, 10vh, 6rem) auto 2rem;
+  padding: 2rem 1.5rem;
+}
+
+@media (width >= 32rem) {
+  main {
+    padding: 2.5rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-raised);
+  }
+}
+
+h1 {
+  font-size: 1.75rem;
+}
+
+form {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.choice input {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  accent-color: var(--brand);
+}
