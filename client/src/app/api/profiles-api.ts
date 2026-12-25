@@ -4,7 +4,9 @@ import type { Observable } from 'rxjs';
 import type { Profile } from './types';
 
 /** Whatever is left out stays as it is. */
-export type ProfileChange = Partial<Pick<Profile, 'name' | 'bio' | 'avatar' | 'theme'>> & {
+export type ProfileChange = Partial<
+  Pick<Profile, 'name' | 'bio' | 'avatar' | 'theme' | 'boxes'>
+> & {
   readonly blast?: string;
 };
 

@@ -1,0 +1,28 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.card {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+}
+
+.card.lined {
+  padding-inline-start: 2.25rem;
+}
+
+h2 {
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 5rem;
+}
+
+/* The stories have a paper each, so their title needs one, too. */
+.label:not(.visually-hidden) {
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 0.75rem;
+  padding: 0.5rem 1rem;
+}

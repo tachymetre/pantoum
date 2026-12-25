@@ -224,6 +224,9 @@ describe('the Node server', () => {
       expect(first.policy).toContain(`script-src 'self' 'nonce-${first.nonce}';`);
       expect(second.policy).toContain(`script-src 'self' 'nonce-${second.nonce}';`);
       expect(first.nonce).not.toBe(second.nonce);
+      expect(first.policy).toContain(
+        'frame-src https://www.youtube-nocookie.com https://open.spotify.com;',
+      );
     });
 
     it('but only shows them', async () => {

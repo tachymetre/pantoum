@@ -48,6 +48,36 @@ describe('the page of an author', () => {
     expect(TestBed.inject(Meta).getTag('name=description')?.content).toBe('I look at the sky.');
   });
 
+  it('is arranged the way the author wants it', async () => {
+    const { page } = await open(
+      aProfile({
+        boxes: {
+          side: [
+            { kind: 'note', text: 'Hello', color: 'yellow' },
+            { kind: 'list', title: 'Films', items: [{ text: 'Amélie' }] },
+          ],
+          main: [{ kind: 'stories', title: 'What I wrote' }, { kind: 'guestbook' }],
+        },
+        guestbook: { entries: [], next: null },
+      }),
+    );
+    expect(find(page, 'main').className).toBe('is-wide');
+    const names = (column: string) =>
+      [...find(page, `main > ${column}`).querySelectorAll('app-box > section')].map((box) =>
+        box.getAttribute('aria-label'),
+      );
+    expect(names('.side')).toEqual(['Note', 'Films']);
+    expect(names('.main')).toEqual(['What I wrote', 'Guestbook']);
+    expect(find(page, 'h2', 'What I wrote').className).not.toContain('visually-hidden');
+    expect(find<HTMLAnchorElement>(page, 'app-profile-card li a').hash).toBe('#stories');
+  });
+
+  it('has no second column that would be empty', async () => {
+    const { page } = await open(aProfile());
+    expect(find(page, 'main').className).toBe('');
+    expect(find(page, 'h2', 'Stories').className).toContain('visually-hidden');
+  });
+
   it('lets only the author blast', async () => {
     await logIn(SANDRA);
     const { page, settle } = await open(aProfile({ mine: true }));

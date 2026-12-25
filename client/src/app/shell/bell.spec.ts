@@ -58,6 +58,16 @@ describe('Bell', () => {
     expect(second?.querySelector('a')?.getAttribute('href')).toBe('/post/7');
   });
 
+  it('leads to the guestbook', async () => {
+    const { bell, open } = await setUp(0);
+    open();
+    const entry = { ...like, post: null, comment: 'Hello!' };
+    await answer('GET notifications', { notifications: [entry] });
+    await vi.waitFor(() => find(bell, 'li', 'Jonas Berg has written in your guestbook'));
+    expect(find(bell, 'q').textContent).toBe('Hello!');
+    expect(find(bell, 'li a').getAttribute('href')).toBe('/@sandra-dang#guestbook');
+  });
+
   it('has something to say even when there is nothing', async () => {
     const { bell, open } = await setUp(0);
     open();

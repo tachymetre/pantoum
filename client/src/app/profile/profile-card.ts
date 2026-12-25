@@ -33,8 +33,10 @@ const MONTH = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric', ti
       }
       <ul>
         <li>
-          <strong>{{ profile().stories }}</strong>
-          {{ profile().stories === 1 ? 'story' : 'stories' }}
+          <a [routerLink]="[]" fragment="stories">
+            <strong>{{ profile().stories }}</strong>
+            {{ profile().stories === 1 ? 'story' : 'stories' }}
+          </a>
         </li>
         <li>
           <strong>{{ profile().likes }}</strong> {{ profile().likes === 1 ? 'like' : 'likes' }}

@@ -77,6 +77,9 @@ export function aProfile(changes: Partial<Profile> = {}): Profile {
     joinedAt: '2026-03-01T00:00:00Z',
     stories: 1,
     likes: 2,
+    boxes: { side: [], main: [{ kind: 'stories' }] },
+    pictures: [],
+    guestbook: null,
     mine: false,
     ...changes,
   };

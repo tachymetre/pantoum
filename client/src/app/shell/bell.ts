@@ -33,6 +33,7 @@ export class Bell {
     const count = this.count();
     return count === 0 ? 'News' : `News, ${count} of them unread`;
   });
+  protected readonly myPage = computed(() => `/@${this.session.user()?.handle ?? ''}`);
   protected readonly notifications = signal<readonly Notification[] | undefined>(undefined);
   protected readonly error = signal('');
 

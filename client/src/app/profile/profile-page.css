@@ -10,10 +10,34 @@ app-backdrop {
 
 main {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
   gap: 1rem;
   max-width: 52rem;
   margin: 0 auto;
   padding: 1.5rem 1rem 4rem;
+}
+
+main > div {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+main > div:empty {
+  display: none;
+}
+
+@media (width >= 60rem) {
+  .is-wide {
+    grid-template-columns: 20rem minmax(0, 1fr);
+    gap: 1.25rem;
+    max-width: 76rem;
+  }
+
+  .is-wide > section {
+    grid-column: 1 / -1;
+  }
 }
 
 section {
