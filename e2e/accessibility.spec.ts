@@ -101,7 +101,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await signUp(page);
       await page.goto('/me');
       await hydrated(page);
-      for (const name of ['Note', 'List', 'Photos', 'Music', 'Guestbook']) {
+      for (const name of ['Note', 'List', 'Photos', 'Music', 'Guestbook', 'Friends']) {
         await page.getByRole('button', { name: 'Add a box' }).click();
         if (name === 'Note') await expectNoViolations(page, '.panel:popover-open');
         await page
@@ -113,6 +113,16 @@ for (const colorScheme of ['light', 'dark'] as const) {
       }
       await page.getByRole('button', { name: 'Save my page' }).click();
       await expect(page.getByText('Please tell us which song this is.')).toBeVisible();
+      await expectNoViolations(page);
+    });
+
+    test('the stories of friends are accessible', async ({ page }) => {
+      await logIn(page);
+      await page.goto('/');
+      await expect(page.getByRole('region', { name: 'From your friends' })).toBeVisible();
+      await expectNoViolations(page);
+      await page.goto('/@jonas-berg');
+      await expect(page.getByRole('button', { name: 'Your friend' })).toBeVisible();
       await expectNoViolations(page);
     });
 
@@ -144,6 +154,8 @@ test('the keyboard is enough', async ({ page, isMobile }) => {
   await expect(page.getByRole('link', { name: 'Skip to the content' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('main')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Show all of them' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.getByTestId('post-title').first()).toBeFocused();
   await page.keyboard.press('Enter');
