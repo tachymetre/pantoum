@@ -10,27 +10,6 @@
     } @else {
       <h1 class="visually-hidden">The latest stories</h1>
     }
-    @for (post of feed.posts(); track post.id) {
-      <app-post-card [post]="post" [isUrgent]="$index < 2" />
-    } @empty {
-      <p class="nothing">There is nothing here yet.</p>
-    }
-    @if (feed.next(); as next) {
-      <p #end class="end" aria-live="polite">
-        @if (feed.status() === 'failed') {
-          That did not work.
-          <button type="button" class="button plain" (click)="feed.loadMore()">Try again</button>
-        } @else {
-          <a
-            class="button plain"
-            routerLink="/"
-            queryParamsHandling="merge"
-            [queryParams]="{ before: next }"
-            (click)="loadMore($event)"
-            >{{ feed.status() === 'loading' ? 'Loading…' : 'Load more' }}</a
-          >
-        }
-      </p>
-    }
+    <app-post-list />
   </main>
 </div>

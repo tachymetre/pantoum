@@ -18,6 +18,21 @@
     </ul>
   </nav>
 }
+@if (highlights().blasts.length > 0) {
+  <section class="blasts" aria-labelledby="blasts">
+    <h2 id="blasts">Blasts</h2>
+    <ul>
+      @for (blast of highlights().blasts; track blast.author.handle) {
+        <li>
+          <a [routerLink]="'/@' + blast.author.handle" [attr.aria-label]="blast.author.name">
+            <app-avatar [avatar]="blast.author.avatar" />
+          </a>
+          <app-bubble class="is-mirrored">{{ blast.text }}</app-bubble>
+        </li>
+      }
+    </ul>
+  </section>
+}
 @if (highlights().posts.length > 0) {
   <nav class="popular" aria-labelledby="popular">
     <h2 id="popular">Most liked</h2>

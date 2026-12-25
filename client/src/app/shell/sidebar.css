@@ -67,6 +67,28 @@ ol {
   list-style: none;
 }
 
+.blasts ul {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.blasts li {
+  display: flex;
+  align-items: start;
+  gap: 0.75rem;
+}
+
+.blasts app-avatar {
+  --size: 2rem;
+}
+
+.blasts app-bubble {
+  --accent: #fff;
+  --surface: #353866;
+
+  font-size: 0.875rem;
+}
+
 @media (width >= 60rem) {
   :host {
     position: sticky;
@@ -78,6 +100,11 @@ ol {
 
   .topics {
     justify-content: flex-end;
+  }
+
+  /* Text on this side of the page is on the right, and so is whoever says something. */
+  .blasts li {
+    flex-direction: row-reverse;
   }
 }
 
@@ -105,7 +132,8 @@ ol {
     white-space: nowrap;
   }
 
-  .popular {
+  .popular,
+  .blasts {
     display: none;
   }
 }

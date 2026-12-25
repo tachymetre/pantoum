@@ -15,11 +15,9 @@
   @for (comment of comments(); track comment.id) {
     <li>
       <app-avatar [avatar]="comment.author.avatar" />
-      <div class="bubble">
+      <app-bubble>
         <p class="who">
-          <a routerLink="/" [queryParams]="{ author: comment.author.handle }">{{
-            comment.author.name
-          }}</a>
+          <a [routerLink]="'/@' + comment.author.handle">{{ comment.author.name }}</a>
           <time [attr.datetime]="comment.createdAt">{{ comment.createdAt | timeAgo }}</time>
           @if (comment.removable) {
             <button
@@ -33,7 +31,7 @@
           }
         </p>
         <p class="body">{{ comment.body }}</p>
-      </div>
+      </app-bubble>
     </li>
   }
 </ol>

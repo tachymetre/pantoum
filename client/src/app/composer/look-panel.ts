@@ -31,7 +31,7 @@ const WEATHER_SIGNS = {
   selector: 'app-look-panel',
   imports: [BackdropLayer, Paper],
   templateUrl: './look-panel.html',
-  styleUrl: './look-panel.css',
+  styleUrls: ['./choices.css', './look-panel.css'],
 })
 export class LookPanel {
   readonly theme = model.required<Theme | null>();

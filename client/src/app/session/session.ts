@@ -65,6 +65,11 @@ export class Session {
     this.currentUser.set(null);
   }
 
+  /** The user has a new name or a new avatar. */
+  update({ name, handle, avatar }: Author): void {
+    this.currentUser.set({ name, handle, avatar });
+  }
+
   /** The session has ended without us. */
   expire(): void {
     this.currentUser.set(null);

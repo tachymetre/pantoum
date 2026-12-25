@@ -107,7 +107,27 @@ export interface PostFilter {
   readonly before?: number;
 }
 
+/** A short message to the world. */
+export interface Blast {
+  readonly text: string;
+  readonly at: string;
+}
+
+/** The page of a user. */
+export interface Profile extends Author {
+  readonly bio: string | null;
+  readonly theme: Theme | null;
+  readonly blast: Blast | null;
+  readonly joinedAt: string;
+  /** How many the user has written. */
+  readonly stories: number;
+  /** How many all of these stories have together. */
+  readonly likes: number;
+  readonly mine: boolean;
+}
+
 export interface Highlights {
   readonly tags: readonly Tag[];
   readonly posts: readonly (PostLink & { readonly likes: number })[];
+  readonly blasts: readonly (Blast & { readonly author: Author })[];
 }
