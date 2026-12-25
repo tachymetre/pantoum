@@ -1,0 +1,30 @@
+title: A letter to myself, ten years ago
+author: Anna Jansen
+tags: writing
+page: #f9cfd9
+backdrop: flowers
+paper: #fffafb
+accent: #b8336a
+font: lora
+titleFont: script
+weather: petals
+
+Dear you,
+
+{marker-pink|It works out.} Not the way you think, and not when you think, but it does.
+
+You will move three times. You will lose the blue scarf, and find it again in a box that says _kitchen_. The person you are so nervous about calling will become {circle-red|your best friend}.
+
+--- flowers
+
+Three things, if you want to listen:
+
+1. Buy fewer notebooks, and fill the ones you have.
+2. When somebody asks how you are, {bold|tell them}.
+3. Dance at the wedding. Everybody will remember that you did, and nobody will remember how.
+
+--- flowers
+
+Write soon.
+
+{large pink italic|Yours, always}

@@ -1,0 +1,29 @@
+title: Hello, world. Again.
+author: Sandra Dang
+tags: angular, javascript, laravel
+page: #050805
+backdrop: grid
+paper: #0d160f
+accent: #7dff9a
+font: typewriter
+titleFont: pixel
+
+{glow green large|> npm install}
+
+I opened a project from 2016 today. It was like finding an old jacket, and there was {wavy-yellow|a bus ticket} in the pocket, and also 78 security warnings.
+
+## What was in there
+
+- jQuery, twice
+- A comment that says `// fix this tomorrow`
+- A very confident button that did nothing at all
+
+## What I did
+
+I fixed it tomorrow. {bold|Ten years later}, but still.
+
+--- dots
+
+> The best time to update your dependencies was ten years ago. The second best time is now.
+
+{glow green|> _}

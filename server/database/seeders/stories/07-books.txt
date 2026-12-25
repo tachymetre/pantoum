@@ -1,0 +1,24 @@
+title: Books that smell like rain
+author: Kate Hill
+tags: books
+page: #cfc8b8
+paper: #fbf8f0
+accent: #5b2333
+font: lora
+titleFont: playfair
+
+![books] width=40 align=right caption="This week" alt="A stack of books and a cup of tea below a yellow lamp"
+
+There are books for the beach and books for the train. And then there are books for {line-blue|a Tuesday in November}, when it has been dark since four and the window is the only thing in the room that moves.
+
+You do not choose them. You take one from the shelf because its back is broken in the right place, and it opens where somebody stopped reading, years ago.
+
+--- flowers
+
+## My rules for rainy days
+
+1. Tea first. The book will wait, the tea will not.
+2. No bookmarks. If you cannot find the page again, it was not a good one.
+3. {marker-orange|Never finish it on the same day.}
+
+> I have always imagined that paradise will be a kind of library, and that somebody else does the dusting.
