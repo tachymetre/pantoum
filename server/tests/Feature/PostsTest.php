@@ -53,6 +53,7 @@ class PostsTest extends TestCase
             'liked' => false,
             'tags' => [['name' => 'Slow food', 'slug' => 'slow-food'], ['name' => 'Đà Lạt', 'slug' => 'da-lat']],
             'author' => ['name' => 'Kate Hill', 'handle' => 'kate-hill', 'avatar' => ['emoji' => '🦋', 'color' => '#a0c4ff']],
+            'cover' => null,
         ]);
         $this->assertLessThanOrEqual(201, mb_strlen($response->json('posts.0.excerpt')));
         $this->assertStringEndsWith('…', $response->json('posts.0.excerpt'));

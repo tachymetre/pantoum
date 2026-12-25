@@ -47,6 +47,14 @@ class User extends Authenticatable
     }
 
     /**
+     * @return HasMany<Picture, $this>
+     */
+    public function pictures(): HasMany
+    {
+        return $this->hasMany(Picture::class);
+    }
+
+    /**
      * Turns a name into the part of the web address that nobody else has: "Kate Hill" → "kate-hill", "kate-hill-2", …
      */
     private static function freeHandle(string $name): string

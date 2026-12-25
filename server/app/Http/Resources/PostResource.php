@@ -20,6 +20,7 @@ class PostResource extends PostSummaryResource
         return [
             ...parent::toArray($request),
             'body' => $this->body,
+            'pictures' => PictureResource::collection($this->pictures),
             'mine' => $this->user_id === $request->user()?->id,
             'older' => $this->neighbour('<', 'desc'),
             'newer' => $this->neighbour('>', 'asc'),

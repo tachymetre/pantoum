@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\HighlightController;
 use App\Http\Controllers\LikeController;
+use App\Http\Controllers\PictureController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\UserController;
@@ -25,4 +26,6 @@ Route::middleware('auth')->group(function (): void {
 
     Route::put('posts/{post}/like', [LikeController::class, 'store']);
     Route::delete('posts/{post}/like', [LikeController::class, 'destroy']);
+
+    Route::post('pictures', [PictureController::class, 'store'])->middleware('throttle:uploads');
 });

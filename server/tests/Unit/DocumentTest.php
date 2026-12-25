@@ -25,7 +25,8 @@ class DocumentTest extends TestCase
     {
         $json = (string) file_get_contents(__DIR__.'/../fixtures/everything.json');
 
-        $lines = preg_split('/\n+/', Document::stored($json)->text());
+        $document = Document::stored($json);
+        $lines = preg_split('/\n+/', $document->text());
 
         $this->assertSame([
             'Everything at once',
@@ -35,6 +36,17 @@ class DocumentTest extends TestCase
             'Inside',
             'Two',
         ], $lines);
+        $this->assertSame('My cat', $document->captions());
+    }
+
+    public function test_pictures_are_found_in_their_order(): void
+    {
+        $picture = fn (int $id) => ['type' => 'picture', 'attrs' => ['id' => $id]];
+
+        $document = Document::from(self::doc($picture(7), ['type' => 'paragraph'], $picture(3), $picture(7)));
+
+        $this->assertSame([7, 3], $document->pictures());
+        $this->assertFalse($document->isBlank());
     }
 
     public function test_plain_text_becomes_paragraphs(): void
@@ -98,6 +110,14 @@ class DocumentTest extends TestCase
         yield 'a link that breaks out' => [$link('https://example.com/" onclick="alert(1)')];
         yield 'a link without protocol' => [$link('//evil.example')];
         yield 'a link that never ends' => [$link('https://example.com/'.str_repeat('a', 2000))];
+        $picture = fn (mixed ...$attrs) => self::doc(['type' => 'picture', 'attrs' => $attrs]);
+        yield 'a picture from somewhere' => [$picture(id: 'https://evil.example/pixel.gif')];
+        yield 'a picture without an id' => [$picture(frame: 'tape')];
+        yield 'a picture that is too wide' => [$picture(id: 1, width: 101)];
+        yield 'a picture that is upside down' => [$picture(id: 1, tilt: 180)];
+        yield 'a picture with half a tilt' => [$picture(id: 1, tilt: 1.5)];
+        yield 'a book below a picture' => [$picture(id: 1, caption: str_repeat('a', 301))];
+        yield 'a picture in a paragraph' => [self::doc(['type' => 'paragraph', 'content' => [['type' => 'picture', 'attrs' => ['id' => 1]]]])];
         yield 'a book' => [$text(text: str_repeat('ă', 100_001))];
         yield 'too many parts' => [self::doc(...array_fill(0, 10_001, ['type' => 'paragraph']))];
         yield 'too deep a list' => [self::doc(self::nested(20))];

@@ -40,7 +40,7 @@ class PostController
         $author = $request->string('author')->value();
 
         $posts = Post::query()
-            ->select(['id', 'user_id', 'title', 'excerpt', 'words', 'created_at'])
+            ->select(['id', 'user_id', 'title', 'excerpt', 'words', 'cover_id', 'created_at'])
             ->withDetailsFor($request->user())
             ->when($before > 0, fn (Builder $query) => $query->where('id', '<', $before))
             ->when($search !== '', fn (Builder $query) => $query->matching($search))

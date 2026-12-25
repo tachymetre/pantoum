@@ -23,7 +23,7 @@ final readonly class Document implements Castable, JsonSerializable
 
     /** What may be inside of what. */
     private const array CHILDREN = [
-        'doc' => ['paragraph', 'heading', 'quote', 'bulletList', 'orderedList', 'divider'],
+        'doc' => ['paragraph', 'heading', 'quote', 'bulletList', 'orderedList', 'divider', 'picture'],
         'paragraph' => ['text', 'break'],
         'heading' => ['text', 'break'],
         'quote' => ['text', 'break'],
@@ -31,6 +31,7 @@ final readonly class Document implements Castable, JsonSerializable
         'orderedList' => ['listItem'],
         'listItem' => ['paragraph', 'bulletList', 'orderedList'],
         'divider' => [],
+        'picture' => [],
         'text' => [],
         'break' => [],
     ];
@@ -38,6 +39,7 @@ final readonly class Document implements Castable, JsonSerializable
     /** The attributes that something cannot do without. */
     private const array REQUIRED = [
         'heading' => ['level'],
+        'picture' => ['id'],
         'link' => ['href'],
         'color' => ['color'],
         'highlight' => ['color', 'look'],
@@ -96,9 +98,40 @@ final readonly class Document implements Castable, JsonSerializable
         return trim(self::textOf($this->blocks));
     }
 
+    /**
+     * What is written below the pictures.
+     */
+    public function captions(): string
+    {
+        $captions = array_map(fn (array $block) => $block['attrs']['caption'] ?? '', $this->blocks);
+
+        return trim(implode("\n", array_filter($captions, fn (int|string $caption) => $caption !== '')));
+    }
+
+    /**
+     * A picture alone can be a story, too.
+     */
     public function isBlank(): bool
     {
-        return $this->text() === '';
+        return $this->text() === '' && $this->pictures() === [];
+    }
+
+    /**
+     * The ids of all pictures, from top to bottom.
+     *
+     * @return list<int>
+     */
+    public function pictures(): array
+    {
+        $ids = [];
+
+        foreach ($this->blocks as $block) {
+            if ($block['type'] === 'picture') {
+                $ids[] = (int) ($block['attrs']['id'] ?? 0);
+            }
+        }
+
+        return array_values(array_unique($ids));
     }
 
     /**
@@ -251,6 +284,12 @@ final readonly class Document implements Castable, JsonSerializable
         return match ($attribute) {
             'paragraph.align', 'heading.align', 'quote.align' => in_array($value, ['center', 'right'], true),
             'heading.level' => in_array($value, [2, 3], true),
+            'picture.id' => is_int($value) && $value > 0,
+            'picture.frame' => in_array($value, ['polaroid', 'tape', 'rounded', 'circle', 'stamp'], true),
+            'picture.width' => is_int($value) && $value >= 20 && $value <= 100,
+            'picture.tilt' => is_int($value) && abs($value) <= 15,
+            'picture.align' => in_array($value, ['left', 'right'], true),
+            'picture.caption', 'picture.alt' => is_string($value) && mb_strlen($value) <= 300,
             'divider.look' => in_array($value, ['dots', 'wave', 'stars', 'hearts', 'flowers'], true),
             'link.href' => strlen((string) $value) <= 2000 && preg_match(self::WEB_ADDRESS, (string) $value) === 1,
             'color.color', 'highlight.color' => in_array($value, self::COLORS, true),
