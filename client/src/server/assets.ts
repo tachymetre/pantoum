@@ -25,8 +25,8 @@ const TYPES: Record<string, string> = {
   '.woff2': 'font/woff2',
 };
 
-/** The build puts a hash of the content into the names of its files, as in `main-B7HK2LQA.js`. */
-const HASHED = /-[A-Z0-9]{8}\.\w+$/;
+/** The build puts a hash of the content into the names of its files, as in `main-B7HK2LQA.js` or `chunk-D-ravIVu.js`. */
+const HASHED = /-(?:[A-Z0-9]{8}\.\w+|[\w-]{8}\.js)$/;
 
 /**
  * Reads the built files into memory, together with the compressed copies that `tools/compress.mjs` put next to them. So

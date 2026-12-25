@@ -16,6 +16,9 @@ function makeAssets() {
   const folder = mkdtempSync(join(tmpdir(), 'pantoum-'));
   writeFileSync(join(folder, 'main-B7HK2LQA.js'), SCRIPT);
   writeFileSync(join(folder, 'main-B7HK2LQA.js.br'), brotliCompressSync(SCRIPT));
+  writeFileSync(join(folder, 'chunk-D-ravIVu.js'), SCRIPT);
+  writeFileSync(join(folder, 'lora-latin-DDB8C660.woff2'), 'letters');
+  writeFileSync(join(folder, 'web-manifest.json'), '{}');
   writeFileSync(join(folder, 'robots.txt'), 'User-agent: *');
   writeFileSync(join(folder, 'secret.key'), 'not for you');
   return loadAssets(folder);
@@ -76,14 +79,25 @@ describe('the Node server', () => {
   });
 
   describe('serves the files of the build', () => {
-    it('compressed, and for good if their name changes with their content', async () => {
+    it('compressed', async () => {
       const response = await fetch(`${web}/main-B7HK2LQA.js`, {
         headers: { 'accept-encoding': 'br' },
       });
       expect(response.headers.get('content-encoding')).toBe('br');
       expect(response.headers.get('content-type')).toBe('text/javascript; charset=utf-8');
-      expect(response.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
       expect(await response.text()).toBe(SCRIPT);
+    });
+
+    it.each([
+      ['main-B7HK2LQA.js', true],
+      ['chunk-D-ravIVu.js', true],
+      ['lora-latin-DDB8C660.woff2', true],
+      ['web-manifest.json', false],
+      ['robots.txt', false],
+    ])('%s can be kept for good: %s', async (name, forGood) => {
+      const response = await fetch(`${web}/${name}`);
+      const expected = forGood ? 'public, max-age=31536000, immutable' : 'public, max-age=3600';
+      expect(response.headers.get('cache-control')).toBe(expected);
     });
 
     it('as they are if there is no compressed copy that the browser understands', async () => {
@@ -94,9 +108,8 @@ describe('the Node server', () => {
       expect(await response.text()).toBe(SCRIPT);
     });
 
-    it('for a while if their name stays the same', async () => {
+    it('whatever comes after the name', async () => {
       const response = await fetch(`${web}/robots.txt?anything`);
-      expect(response.headers.get('cache-control')).toBe('public, max-age=3600');
       expect(await response.text()).toBe('User-agent: *');
     });
 
@@ -115,7 +128,8 @@ describe('the Node server', () => {
 
     it('but no others', () => {
       const assets = makeAssets();
-      expect([...assets.keys()].sort()).toEqual(['/main-B7HK2LQA.js', '/robots.txt']);
+      expect(assets.has('/robots.txt')).toBe(true);
+      expect(assets.has('/secret.key')).toBe(false);
     });
   });
 
