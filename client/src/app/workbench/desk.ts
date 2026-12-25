@@ -109,13 +109,19 @@ export class Desk {
           drag.move(x, y);
         },
         end: (isDropped) => {
+          const { corner, place } = drag;
           drag.end();
           this.lifted.set(null);
           this.line.set(null);
-          if (!isDropped || !drag.place) return;
-          this.dropped = [id, drag.corner];
-          this.bench.move(id, drag.place);
-          this.tell(id);
+          const before = this.bench.arrangement();
+          if (isDropped && place) this.bench.move(id, place);
+          if (this.bench.arrangement() === before) {
+            // Back to where it came from
+            glide(new Map([[id, box]]), new Map([[id, corner]]));
+          } else {
+            this.dropped = [id, corner];
+            this.tell(id);
+          }
         },
       };
     });

@@ -80,10 +80,13 @@ export function followPointer(event: PointerEvent, begin: () => Drag): void {
   handle.addEventListener('pointercancel', () => end(false), { signal });
   handle.ownerDocument.addEventListener(
     'keydown',
-    ({ key }) => {
-      if (key === 'Escape') end(false);
+    (event) => {
+      // Nothing else can happen before this is over. An undo, for example, could take away what is on its way.
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (event.key === 'Escape') end(false);
     },
-    { signal },
+    { signal, capture: true },
   );
 }
 

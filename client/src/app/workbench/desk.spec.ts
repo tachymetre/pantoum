@@ -164,15 +164,51 @@ describe('Desk', () => {
 
       it('but not if somebody changes their mind', async () => {
         const { bench, desk, move, point, settle } = await grab();
+        const undo = vi.fn();
+        document.addEventListener('keydown', undo);
         point('pointerdown', 20, 10);
         await move(520, 90);
-        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        // This is not the moment for anything else, ...
+        const press = (key: string) =>
+          document.dispatchEvent(new KeyboardEvent('keydown', { key }));
+        press('z');
+        expect(undo).not.toHaveBeenCalled();
+        expect(desk.querySelector('.ghost')).not.toBeNull();
+        press('Escape');
         await settle();
         expect(desk.querySelector('.ghost, .line, .is-lifted')).toBeNull();
+        // ... but now it is.
+        press('z');
+        expect(undo).toHaveBeenCalledOnce();
+        document.removeEventListener('keydown', undo);
+        // The box glides back to where it is.
+        expect(animate).toHaveBeenCalledExactlyOnceWith(
+          [{ transform: 'translate(500px, 80px)' }, { transform: 'none' }],
+          expect.anything(),
+        );
         point('pointerup', 520, 90);
         await settle();
         expect(names(desk)).toEqual([['One', 'Two'], ['Stories']]);
         expect(bench.canUndo()).toBe(false);
+      });
+
+      it('and back, if they are dropped where they were', async () => {
+        const { bench, desk, move, point, settle } = await grab();
+        point('pointerdown', 20, 10);
+        await move(20, 60);
+        point('pointerup', 20, 60);
+        await settle();
+        expect(bench.canUndo()).toBe(false);
+        expect(animate).toHaveBeenCalledOnce();
+        // The next move has nothing to do with this one.
+        animate.mockClear();
+        handleOf(desk, 'One').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+        await settle();
+        expect(names(desk)).toEqual([['Two'], ['One', 'Stories']]);
+        expect(animate).not.toHaveBeenCalledWith(
+          [{ transform: 'translate(0px, 50px)' }, expect.anything()],
+          expect.anything(),
+        );
       });
 
       it('and still opens the menu when it is clicked', async () => {

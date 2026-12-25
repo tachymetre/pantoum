@@ -17,6 +17,7 @@
 .strip {
   display: flex;
   align-items: center;
+  user-select: none;
   gap: 0.125rem;
   padding: 0.1875rem;
   border-radius: 0.625rem;
