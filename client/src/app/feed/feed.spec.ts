@@ -2,7 +2,7 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { answer, logIn, provideApp, request } from '../../testing/app';
-import { JONAS, summaries } from '../../testing/data';
+import { aStory, JONAS, summaries } from '../../testing/data';
 import { PostsApi } from '../api/posts-api';
 import type { PostFilter } from '../api/types';
 import { LikesStore } from '../post/likes';
@@ -90,7 +90,7 @@ describe('Feed', () => {
 
   it('is loaded again when the visitor has published something', async () => {
     await open();
-    const draft = { title: 'New', body: 'Text', tags: [] };
+    const draft = { title: 'New', body: aStory('Text'), tags: [] };
     const published = firstValueFrom(TestBed.inject(PostsApi).create(draft));
     await answer('POST posts', { id: 31 }, 201);
     await published;

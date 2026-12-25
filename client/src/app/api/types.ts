@@ -1,3 +1,5 @@
+import type { StoryDocument } from '../document/document';
+
 export interface Author {
   readonly name: string;
   readonly handle: string;
@@ -36,7 +38,7 @@ export interface PostLink {
 }
 
 export interface Post extends PostSummary {
-  readonly body: string;
+  readonly body: StoryDocument;
   /** Whether the visitor wrote it, and may change it. */
   readonly mine: boolean;
   readonly older: PostLink | null;
@@ -45,7 +47,7 @@ export interface Post extends PostSummary {
 
 export interface PostDraft {
   readonly title: string;
-  readonly body: string;
+  readonly body: StoryDocument;
   readonly tags: readonly string[];
 }
 

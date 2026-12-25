@@ -23,14 +23,6 @@ h1 {
   overflow-wrap: anywhere;
 }
 
-.body {
-  font-family: var(--serif);
-  font-size: 1.1875rem;
-  line-height: 1.75;
-  overflow-wrap: anywhere;
-  white-space: pre-line;
-}
-
 footer {
   display: flex;
   flex-wrap: wrap;

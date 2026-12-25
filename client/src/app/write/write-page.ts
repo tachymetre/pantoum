@@ -1,29 +1,55 @@
-import { Component, computed, inject, input, linkedSignal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { form, FormRoot, maxLength, required } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { formErrors } from '../api/errors';
 import { PostsApi } from '../api/posts-api';
 import type { Post } from '../api/types';
+import { Composer } from '../composer/composer';
+import { Toolbar } from '../composer/toolbar';
+import type { StoryDocument } from '../document/document';
 import { Header } from '../shell/header';
 import { FIELD } from '../ui/field-error';
+import { TimeAgo } from '../ui/time-ago';
+import { type Draft, Drafts } from './drafts';
+
+const BLANK: StoryDocument = { type: 'doc', content: [] };
+
+/** After the last change, wait this long before saving the draft, in milliseconds. */
+const PAUSE = 800;
 
 @Component({
   selector: 'app-write-page',
-  imports: [FIELD, FormRoot, Header],
+  imports: [Composer, FIELD, FormRoot, Header, TimeAgo, Toolbar],
   templateUrl: './write-page.html',
   styleUrl: './write-page.css',
+  host: {
+    // The last chance: phones close windows without asking.
+    '(window:pagehide)': 'saveDraft()',
+  },
 })
 export class WritePage {
   private readonly api = inject(PostsApi);
+  private readonly drafts = inject(Drafts);
   private readonly router = inject(Router);
+  private readonly composer = viewChild.required(Composer);
+  private timer?: ReturnType<typeof setTimeout>;
 
   /** The post to change. Without one, this is going to be a new post. */
   readonly post = input<Post>();
 
-  private readonly draft = linkedSignal(() => ({
+  private readonly details = linkedSignal(() => ({
     title: this.post()?.title ?? '',
-    body: this.post()?.body ?? '',
     tags:
       this.post()
         ?.tags.map(({ name }) => name)
@@ -31,21 +57,25 @@ export class WritePage {
   }));
 
   protected readonly isNew = computed(() => this.post() === undefined);
+  /** What the editor starts with. Nobody can write before the draft has been looked for. */
+  protected readonly body = signal<StoryDocument | undefined>(undefined);
+  /** The draft that was found, and is shown now. */
+  protected readonly draft = signal<Draft | null>(null);
+  protected readonly status = signal('');
 
   protected readonly form = form(
-    this.draft,
+    this.details,
     (path) => {
       required(path.title, { message: 'Your story needs a title.' });
       maxLength(path.title, 120, { message: 'Please use at most 120 characters.' });
-      required(path.body, { message: 'There is nothing to read yet.' });
     },
     {
       submission: {
         action: async (fields) => {
-          const { title, body, tags } = this.draft();
+          const { title, tags } = this.details();
           const draft = {
-            title,
-            body,
+            title: title.trim(),
+            body: this.composer().editor()?.document() ?? BLANK,
             tags: tags.split(',').flatMap((tag) => tag.trim() || []),
           };
           const post = this.post();
@@ -53,6 +83,7 @@ export class WritePage {
             const { id } = await firstValueFrom(
               post ? this.api.update(post.id, draft) : this.api.create(draft),
             );
+            this.forgetDraft();
             await this.router.navigate(['/post', id], { replaceUrl: true });
             return undefined;
           } catch (error) {
@@ -65,4 +96,62 @@ export class WritePage {
       },
     },
   );
+
+  constructor() {
+    afterNextRender(() => {
+      const draft = this.drafts.read(this.post()?.id);
+      if (draft) {
+        this.draft.set(draft);
+        this.details.set({ title: draft.title, tags: draft.tags });
+      }
+      this.body.set(draft?.body ?? this.post()?.body ?? BLANK);
+    });
+    inject(DestroyRef).onDestroy(() => {
+      this.saveDraft();
+    });
+  }
+
+  protected touch(): void {
+    clearTimeout(this.timer);
+    this.status.set('');
+    this.timer = setTimeout(() => {
+      this.saveDraft();
+    }, PAUSE);
+  }
+
+  protected saveDraft(): void {
+    if (this.timer === undefined) return;
+    clearTimeout(this.timer);
+    this.timer = undefined;
+    const body = this.composer().editor()?.document();
+    if (!body) return;
+    const isSaved = this.drafts.save({ ...this.details(), body }, this.post()?.id);
+    this.status.set(isSaved ? 'Draft saved on this computer' : '');
+  }
+
+  protected startOver(): void {
+    this.forgetDraft();
+    this.details.set({
+      title: this.post()?.title ?? '',
+      tags:
+        this.post()
+          ?.tags.map(({ name }) => name)
+          .join(', ') ?? '',
+    });
+    this.body.set({ ...(this.post()?.body ?? BLANK) });
+    this.form().reset();
+  }
+
+  protected goOn(event: Event): void {
+    event.preventDefault();
+    this.composer().editor()?.focus();
+  }
+
+  private forgetDraft(): void {
+    clearTimeout(this.timer);
+    this.timer = undefined;
+    this.status.set('');
+    this.draft.set(null);
+    this.drafts.discard(this.post()?.id);
+  }
 }

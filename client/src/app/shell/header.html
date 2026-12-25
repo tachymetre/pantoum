@@ -17,7 +17,7 @@
 </form>
 <nav aria-label="Account">
   @if (user(); as user) {
-    @if (!isHome()) {
+    @if (!isHome() && !isEditor()) {
       <a class="button write" routerLink="/write">
         <app-icon [path]="icons.pen" /> <span>Write a story</span>
       </a>

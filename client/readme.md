@@ -31,17 +31,29 @@ Browsers only talk to one server, so there is no CORS, and the session cookie ju
 
 ## Where things are
 
-| Folder             | What is in it                                                             |
-| ------------------ | ------------------------------------------------------------------------- |
-| `src/server/`      | The Node server                                                           |
-| `src/app/api/`     | What the API sends and accepts, and how to talk to it                     |
-| `src/app/session/` | Who is logged in                                                          |
-| `src/app/shell/`   | The header, the sidebar, and the page that says that something went wrong |
-| `src/app/feed/`    | The home page                                                             |
-| `src/app/post/`    | The page of a story, and the parts of it that the home page shows as well |
-| `src/app/write/`   | The page to write and edit a story                                        |
-| `src/app/account/` | Logging in and signing up                                                 |
-| `src/app/ui/`      | Small things that all pages use                                           |
-| `src/testing/`     | Helpers for tests                                                         |
+| Folder              | What is in it                                                                    |
+| ------------------- | -------------------------------------------------------------------------------- |
+| `src/server/`       | The Node server                                                                  |
+| `src/app/api/`      | What the API sends and accepts, and how to talk to it                            |
+| `src/app/session/`  | Who is logged in                                                                 |
+| `src/app/shell/`    | The header, the sidebar, and the page that says that something went wrong        |
+| `src/app/feed/`     | The home page                                                                    |
+| `src/app/post/`     | The page of a story, and the parts of it that the home page shows as well        |
+| `src/app/document/` | What a story is made of, and how it is shown                                     |
+| `src/app/composer/` | The editor: [ProseMirror](https://prosemirror.net), a toolbar, and moving blocks |
+| `src/app/write/`    | The page to write and edit a story                                               |
+| `src/app/account/`  | Logging in and signing up                                                        |
+| `src/app/ui/`       | Small things that all pages use                                                  |
+| `src/testing/`      | Helpers for tests                                                                |
 
-The icons are from [Lucide](https://lucide.dev) ([license](licenses/lucide.txt)).
+The icons are from [Lucide](https://lucide.dev) ([license](licenses/lucide.txt)). The names of the emoji are from
+[Emojibase](https://emojibase.dev): `node tools/emoji.mjs` makes the list.
+
+## Stories are data
+
+A story is not HTML, but a tree of blocks and formatted text, in JSON. The server only accepts what is on its list
+(`server/app/Support/Document.php`), and the client builds elements from it, never HTML from strings. So nothing that an
+author writes can become a script. Both sides are tested with the same file, `server/tests/fixtures/everything.json`.
+
+`src/app/document/renderer.ts` shows a story to readers. The editor gives its elements the same names and styles, and a
+test makes sure of that. The editor is only loaded by those who write.

@@ -1,0 +1,66 @@
+:host {
+  display: inline-flex;
+  flex: none;
+  anchor-scope: --menu;
+}
+
+.tool {
+  anchor-name: --menu;
+}
+
+.more {
+  margin-inline-start: -0.125rem;
+  color: var(--ink-soft);
+  font-size: 0.75em;
+}
+
+.text {
+  min-width: 5.5rem;
+  text-align: start;
+}
+
+.panel {
+  width: max-content;
+  max-width: min(22rem, 100vw - 1rem);
+  max-height: min(26rem, 70vh);
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+  color: var(--ink);
+}
+
+/* Without anchors, panels are in the middle of the window. */
+@supports (position-area: bottom) {
+  .panel {
+    position-anchor: --menu;
+    position-area: bottom span-right;
+    position-try-fallbacks: --to-the-left;
+    inset: auto;
+    margin: 0.375rem 0 0;
+  }
+
+  @position-try --to-the-left {
+    position-area: bottom span-left;
+  }
+}
+
+/* On phones, they come up from below. */
+@media (width < 40rem) {
+  .text {
+    min-width: 0;
+  }
+
+  .panel {
+    position-area: none;
+    inset: auto 0 0;
+    width: auto;
+    max-width: none;
+    max-height: 55vh;
+    margin: 0;
+    padding: 1rem;
+    border-width: 1px 0 0;
+    border-radius: 1.25rem 1.25rem 0 0;
+  }
+}
