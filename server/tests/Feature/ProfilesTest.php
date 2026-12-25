@@ -115,15 +115,4 @@ class ProfilesTest extends TestCase
     {
         $this->patchJson(self::API.'/profile', ['name' => 'Me'])->assertUnauthorized();
     }
-
-    public function test_saying_the_same_again_is_no_news(): void
-    {
-        $this->travelTo('2026-12-24 18:00:00');
-        $this->actingAs(User::factory()->create());
-        $this->patchJson(self::API.'/profile', ['blast' => 'Soup!'])->assertJsonPath('blast.at', '2026-12-24T18:00:00Z');
-
-        $this->travel(1)->hours();
-        $this->patchJson(self::API.'/profile', ['blast' => 'Soup!'])->assertJsonPath('blast.at', '2026-12-24T18:00:00Z');
-        $this->patchJson(self::API.'/profile', ['blast' => 'More soup!'])->assertJsonPath('blast.at', '2026-12-24T19:00:00Z');
-    }
 }

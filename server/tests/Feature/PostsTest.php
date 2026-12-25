@@ -307,4 +307,13 @@ class PostsTest extends TestCase
 
         $this->assertDatabaseEmpty('posts');
     }
+
+    public function test_a_title_has_a_limit(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->postJson(self::API.'/posts', [...self::STORY, 'title' => str_repeat('ă', 120)])->assertCreated();
+        $this->postJson(self::API.'/posts', [...self::STORY, 'title' => str_repeat('ă', 121)])
+            ->assertJsonValidationErrors('title');
+    }
 }

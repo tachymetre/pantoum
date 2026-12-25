@@ -82,4 +82,15 @@ class RegistrationTest extends TestCase
         $this->assertGuest();
         $this->assertDatabaseCount('users', 1);
     }
+
+    public function test_nobody_can_create_accounts_without_end(): void
+    {
+        foreach (range(1, 10) as $i) {
+            $this->postJson(self::API.'/users', [...self::KATE, 'email' => "kate$i@example.com"])->assertCreated();
+        }
+
+        $this->postJson(self::API.'/users', self::KATE)->assertTooManyRequests();
+        $this->travel(1)->hours();
+        $this->postJson(self::API.'/users', self::KATE)->assertCreated();
+    }
 }
