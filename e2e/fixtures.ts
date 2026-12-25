@@ -7,6 +7,9 @@ interface Fixtures {
   allowedErrors: RegExp;
 }
 
+/** When Playwright records a trace, it tries to read pictures that were not sent yet. Our security policy forbids that. */
+const FROM_PLAYWRIGHT = "Connecting to 'blob:";
+
 /** A test fails if anything goes wrong on the page, even if nobody would see it. */
 export const test = base.extend<Fixtures>({
   allowedErrors: [/^$/, { option: true }],
@@ -18,7 +21,9 @@ export const test = base.extend<Fixtures>({
       if (message.type() === 'error' || message.type() === 'warning') problems.push(message.text());
     });
     await use(page);
-    expect(problems.filter((problem) => !allowedErrors.test(problem))).toEqual([]);
+    const isExpected = (text: string) =>
+      allowedErrors.test(text) || text.startsWith(FROM_PLAYWRIGHT);
+    expect(problems.filter((problem) => !isExpected(problem))).toEqual([]);
   },
 });
 
