@@ -99,6 +99,8 @@ describe('the home page', () => {
       });
       const section = find(page, 'section[aria-labelledby=from-friends]');
       expect(titles(section)).toEqual(['Story 30', 'Story 27', 'Story 14']);
+      // This one is only here, but its likes count as well.
+      expect(find(section, 'article', 'Story 14').textContent).toContain('4 likes');
       expect(find(page, 'main > h2').textContent).toBe('From everybody');
       const others = () => titles(find(page, 'app-post-list'));
       expect(others()).toEqual([29, 28, 26, 25, 24, 23, 22, 21].map((id) => `Story ${id}`));

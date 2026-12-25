@@ -54,12 +54,14 @@ describe('Workbench', () => {
     expect(bench.open()).toBe(idOf(0));
   });
 
-  it('has room for twelve boxes, but only one guestbook', () => {
+  it('has room for twelve boxes, but some of them make no sense twice', () => {
     expect(bench.canAdd('stories')).toBe(false);
-    expect(bench.canAdd('guestbook')).toBe(true);
-    bench.add('guestbook');
-    expect(bench.canAdd('guestbook')).toBe(false);
-    for (let i = 5; i <= 12; i++) {
+    for (const kind of ['guestbook', 'friends'] as const) {
+      expect(bench.canAdd(kind)).toBe(true);
+      bench.add(kind);
+      expect(bench.canAdd(kind)).toBe(false);
+    }
+    for (let i = 6; i <= 12; i++) {
       expect(bench.canAdd('note')).toBe(true);
       bench.add('note');
     }
