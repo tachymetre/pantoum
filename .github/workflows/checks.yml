@@ -3,7 +3,7 @@ name: Checks
 on:
   pull_request:
   push:
-    branches: [master, chore/ci]
+    branches: [master]
 
 permissions:
   contents: read
