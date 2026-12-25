@@ -5,6 +5,7 @@ namespace Database\Factories;
 use App\Models\Post;
 use App\Models\Tag;
 use App\Models\User;
+use App\Support\Document;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -20,8 +21,13 @@ class PostFactory extends Factory
         return [
             'user_id' => User::factory(),
             'title' => fake()->sentence(5),
-            'body' => fake()->paragraphs(3, asText: true),
+            'body' => Document::fromText(fake()->text(600)),
         ];
+    }
+
+    public function saying(string $text): static
+    {
+        return $this->state(['body' => Document::fromText($text)]);
     }
 
     public function tagged(string ...$names): static

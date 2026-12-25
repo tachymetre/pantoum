@@ -1,0 +1,124 @@
+<?php
+
+namespace Tests\Unit;
+
+use App\Support\Document;
+use App\Support\MalformedDocument;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+class DocumentTest extends TestCase
+{
+    /**
+     * The web app has a test with the same file. So both sides agree on what a document can be.
+     */
+    public function test_everything_that_the_editor_can_do_is_allowed(): void
+    {
+        $json = (string) file_get_contents(__DIR__.'/../fixtures/everything.json');
+
+        $document = Document::from(json_decode($json, associative: true));
+
+        $this->assertJsonStringEqualsJsonString($json, (string) json_encode($document));
+    }
+
+    public function test_the_text_has_a_line_for_every_block(): void
+    {
+        $json = (string) file_get_contents(__DIR__.'/../fixtures/everything.json');
+
+        $lines = preg_split('/\n+/', Document::stored($json)->text());
+
+        $this->assertSame([
+            'Everything at once',
+            'Plain, bold, all of it, red, huge marked and bold and a link. Tiếng Việt 🦊',
+            'Writing is a passion',
+            'One',
+            'Inside',
+            'Two',
+        ], $lines);
+    }
+
+    public function test_plain_text_becomes_paragraphs(): void
+    {
+        $document = Document::fromText("  One\ntwo.\r\n\r\n \n\nThree  ");
+
+        $this->assertSame("One two.\nThree", $document->text());
+        $this->assertCount(2, $document->jsonSerialize()['content']);
+        $this->assertTrue(Document::fromText(" \n ")->isBlank());
+    }
+
+    public function test_what_is_as_usual_does_not_have_to_be_stored(): void
+    {
+        $document = Document::from(self::doc(['type' => 'paragraph', 'attrs' => ['align' => null], 'content' => []]));
+
+        $this->assertSame('{"type":"doc","content":[{"type":"paragraph"}]}', json_encode($document));
+    }
+
+    #[DataProvider('strangeDocuments')]
+    public function test_everything_else_is_refused(mixed $input): void
+    {
+        $this->expectException(MalformedDocument::class);
+
+        Document::from($input);
+    }
+
+    /**
+     * @return iterable<string, array{mixed}>
+     */
+    public static function strangeDocuments(): iterable
+    {
+        $text = fn (mixed ...$changes) => self::doc(['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'a', ...$changes]]]);
+        $marked = fn (mixed ...$marks) => $text(marks: $marks);
+        $link = fn (mixed $href) => $marked(['type' => 'link', 'attrs' => ['href' => $href]]);
+
+        yield 'nothing' => [null];
+        yield 'text' => ['<p>Hi</p>'];
+        yield 'a paragraph alone' => [['type' => 'paragraph']];
+        yield 'an unknown block' => [self::doc(['type' => 'script'])];
+        yield 'a block without a type' => [self::doc(['content' => []])];
+        yield 'text outside of a block' => [self::doc(['type' => 'text', 'text' => 'a'])];
+        yield 'a paragraph in a paragraph' => [self::doc(['type' => 'paragraph', 'content' => [['type' => 'paragraph']]])];
+        yield 'a list without items' => [self::doc(['type' => 'bulletList', 'content' => [['type' => 'paragraph']]])];
+        yield 'content that is not a list' => [self::doc(['type' => 'paragraph', 'content' => ['a' => ['type' => 'break']]])];
+        yield 'empty text' => [$text(text: '')];
+        yield 'text that is a number' => [$text(text: 1)];
+        yield 'an unknown attribute' => [self::doc(['type' => 'paragraph', 'attrs' => ['onclick' => 'alert(1)']])];
+        yield 'an unknown value' => [self::doc(['type' => 'paragraph', 'attrs' => ['align' => 'center;color:red']])];
+        yield 'a value of the wrong type' => [self::doc(['type' => 'heading', 'attrs' => ['level' => '2']])];
+        yield 'a value that is a list' => [self::doc(['type' => 'heading', 'attrs' => ['level' => [2]]])];
+        yield 'the title of the page' => [self::doc(['type' => 'heading', 'attrs' => ['level' => 1]])];
+        yield 'a heading without a level' => [self::doc(['type' => 'heading'])];
+        yield 'an unknown mark' => [$marked(['type' => 'style', 'attrs' => ['css' => 'position:fixed']])];
+        yield 'the same mark twice' => [$marked(['type' => 'bold'], ['type' => 'bold'])];
+        yield 'a mark that is not one' => [$marked('bold')];
+        yield 'an unknown color' => [$marked(['type' => 'color', 'attrs' => ['color' => 'url(//evil.example)']])];
+        yield 'half a highlight' => [$marked(['type' => 'highlight', 'attrs' => ['color' => 'yellow']])];
+        yield 'a link to a script' => [$link('javascript:alert(1)')];
+        yield 'a link to a script in disguise' => [$link(" java\nscript:alert(1)")];
+        yield 'a link to data' => [$link('data:text/html,<script>alert(1)</script>')];
+        yield 'a link that breaks out' => [$link('https://example.com/" onclick="alert(1)')];
+        yield 'a link without protocol' => [$link('//evil.example')];
+        yield 'a link that never ends' => [$link('https://example.com/'.str_repeat('a', 2000))];
+        yield 'a book' => [$text(text: str_repeat('ă', 100_001))];
+        yield 'too many parts' => [self::doc(...array_fill(0, 10_001, ['type' => 'paragraph']))];
+        yield 'too deep a list' => [self::doc(self::nested(20))];
+    }
+
+    /**
+     * @param  array<string, mixed>  ...$blocks
+     * @return array<string, mixed>
+     */
+    private static function doc(array ...$blocks): array
+    {
+        return ['type' => 'doc', 'content' => $blocks];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function nested(int $levels): array
+    {
+        $inside = $levels > 0 ? self::nested($levels - 1) : ['type' => 'paragraph'];
+
+        return ['type' => 'bulletList', 'content' => [['type' => 'listItem', 'content' => [$inside]]]];
+    }
+}

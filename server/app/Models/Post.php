@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Document;
 use App\Support\Search;
 use Carbon\CarbonImmutable;
 use Database\Factories\PostFactory;
@@ -20,7 +21,7 @@ use Illuminate\Support\Str;
  * @property int $id
  * @property int $user_id
  * @property string $title
- * @property string $body
+ * @property Document $body
  * @property string $excerpt
  * @property int $words
  * @property CarbonImmutable $created_at
@@ -38,7 +39,7 @@ class Post extends Model
     protected static function booted(): void
     {
         static::saving(function (Post $post): void {
-            $text = Str::squish($post->body);
+            $text = Str::squish($post->body->text());
 
             $post->excerpt = Str::limit($text, 200, '…', preserveWords: true);
             $post->words = $text === '' ? 0 : substr_count($text, ' ') + 1;
@@ -106,6 +107,6 @@ class Post extends Model
      */
     protected function casts(): array
     {
-        return ['liked' => 'boolean'];
+        return ['body' => Document::class, 'liked' => 'boolean'];
     }
 }

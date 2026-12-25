@@ -1,0 +1,58 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "heading",
+      "attrs": { "level": 2, "align": "center" },
+      "content": [
+        { "type": "text", "text": "Everything ", "marks": [{ "type": "effect", "attrs": { "effect": "rainbow" } }] },
+        { "type": "text", "text": "at once" }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        { "type": "text", "text": "Plain, " },
+        { "type": "text", "text": "bold", "marks": [{ "type": "bold" }] },
+        { "type": "text", "text": ", " },
+        { "type": "text", "text": "all of it", "marks": [{ "type": "bold" }, { "type": "italic" }, { "type": "underline" }, { "type": "strike" }] },
+        { "type": "text", "text": ", " },
+        { "type": "text", "text": "red", "marks": [{ "type": "color", "attrs": { "color": "red" } }] },
+        { "type": "text", "text": ", " },
+        { "type": "text", "text": "huge", "marks": [{ "type": "size", "attrs": { "size": "huge" } }] },
+        { "type": "break" },
+        { "type": "text", "text": "marked ", "marks": [{ "type": "highlight", "attrs": { "color": "yellow", "look": "marker" } }] },
+        { "type": "text", "text": "and bold", "marks": [{ "type": "highlight", "attrs": { "color": "yellow", "look": "marker" } }, { "type": "bold" }] },
+        { "type": "text", "text": " and " },
+        { "type": "text", "text": "a link", "marks": [{ "type": "link", "attrs": { "href": "https://example.com/?a=1&b=2#c" } }] },
+        { "type": "text", "text": ". Tiếng Việt 🦊" }
+      ]
+    },
+    {
+      "type": "quote",
+      "attrs": { "align": "right" },
+      "content": [{ "type": "text", "text": "Writing is a passion" }]
+    },
+    {
+      "type": "bulletList",
+      "content": [
+        {
+          "type": "listItem",
+          "content": [
+            { "type": "paragraph", "content": [{ "type": "text", "text": "One" }] },
+            {
+              "type": "orderedList",
+              "content": [
+                { "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Inside" }] }] }
+              ]
+            }
+          ]
+        },
+        { "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Two" }] }] }
+      ]
+    },
+    { "type": "divider", "attrs": { "look": "stars" } },
+    { "type": "divider" },
+    { "type": "paragraph" }
+  ]
+}

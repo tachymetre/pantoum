@@ -27,6 +27,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'cache.headers:private;no_cache;etag',
         ]);
 
+        // In formatted text, the spaces between the parts matter.
+        $middleware->trimStrings(except: ['body.*']);
+
         // There is no login page here: guests get an error, not a redirect.
         $middleware->redirectGuestsTo(fn () => null);
 

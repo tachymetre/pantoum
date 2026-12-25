@@ -90,7 +90,7 @@ class PostController
     private function save(Post $post, PostRequest $request): PostResource
     {
         DB::transaction(function () use ($post, $request): void {
-            $post->fill($request->safe(['title', 'body']))->save();
+            $post->fill([...$request->safe(['title']), 'body' => $request->document()])->save();
             $post->tags()->sync(Tag::idsFor($request->tags()));
         });
 
