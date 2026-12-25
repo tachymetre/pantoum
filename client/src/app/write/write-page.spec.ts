@@ -45,6 +45,7 @@ describe('the page to write', () => {
     expect(sent.request.body).toEqual({
       title: 'Hello',
       body: aStory('World'),
+      theme: null,
       tags: ['travel', 'Đà Nẵng'],
     });
     await vi.waitFor(() =>
@@ -65,6 +66,7 @@ describe('the page to write', () => {
     expect(sent.request.body).toEqual({
       title: 'Two weeks in Lisbon',
       body: aPost().body,
+      theme: null,
       tags: ['travel'],
     });
     await vi.waitFor(() => expect(navigate).toHaveBeenCalled());
@@ -111,7 +113,13 @@ describe('the page to write', () => {
   });
 
   describe('keeps drafts', () => {
-    const draft = { title: 'Unfinished', body: aStory('So I was'), pictures: [], tags: 'x' };
+    const draft = {
+      title: 'Unfinished',
+      body: aStory('So I was'),
+      theme: null,
+      pictures: [],
+      tags: 'x',
+    };
 
     it('and saves them when somebody pauses', async () => {
       const { page, write, settle } = await open();

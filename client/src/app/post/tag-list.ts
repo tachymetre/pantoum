@@ -23,9 +23,9 @@ import type { Tag } from '../api/types';
 
     a {
       display: block;
-      padding: 0.125rem 0.75rem;
+      padding: 0.0625rem 0.75rem;
+      border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
       border-radius: 1rem;
-      background: var(--surface-hover);
       font-size: 0.875rem;
     }
   `,

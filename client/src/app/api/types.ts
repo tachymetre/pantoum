@@ -1,4 +1,5 @@
 import type { StoryDocument } from '../document/document';
+import type { Theme } from '../look/theme';
 
 export interface Author {
   readonly name: string;
@@ -46,6 +47,8 @@ export interface PostSummary extends Likes {
   readonly author: Author;
   /** The first picture of the story. */
   readonly cover: Picture | null;
+  /** What makes the story look different from others. */
+  readonly theme: Theme | null;
 }
 
 export interface PostLink {
@@ -66,6 +69,7 @@ export interface Post extends PostSummary {
 export interface PostDraft {
   readonly title: string;
   readonly body: StoryDocument;
+  readonly theme: Theme | null;
   readonly tags: readonly string[];
 }
 

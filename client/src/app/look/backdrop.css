@@ -1,0 +1,108 @@
+.backdrop {
+  position: relative;
+  display: block;
+  isolation: isolate;
+}
+
+.backdrop.is-themed {
+  background: var(--page);
+}
+
+/* The pattern comes first, then the weather, and on top of them everything else. */
+.backdrop > :not(.pattern, app-weather) {
+  position: relative;
+}
+
+/* Patterns are stencils: they let through a color that is a little lighter or darker than the page. */
+.pattern {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklab, var(--page), light-dark(#000, #fff) 14%);
+}
+
+.pattern.dots {
+  mask:
+    radial-gradient(circle, #000 5px, transparent 5.5px) 0 0 / 28px 28px,
+    radial-gradient(circle, #000 5px, transparent 5.5px) 14px 14px / 28px 28px;
+}
+
+.pattern.stripes {
+  mask: repeating-linear-gradient(45deg, #000 0 14px, transparent 14px 28px);
+}
+
+.pattern.checks {
+  mask:
+    linear-gradient(rgb(0 0 0 / 55%) 50%, transparent 50%) 0 0 / 32px 32px,
+    linear-gradient(90deg, rgb(0 0 0 / 55%) 50%, transparent 50%) 0 0 / 32px 32px;
+}
+
+.pattern.grid {
+  mask:
+    linear-gradient(#000 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, #000 1px, transparent 1px) 0 0 / 28px 28px;
+}
+
+.pattern.waves {
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='24' fill='none' stroke='%23000' stroke-width='3'%3E%3Cpath d='M0 12q15-14 30 0t30 0'/%3E%3C/svg%3E");
+}
+
+.pattern.stars {
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cpath d='M20 10l3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1zM68 52l2 5 5 1-4 3 1 6-4-3-5 3 1-6-4-3 5-1z'/%3E%3Ccircle cx='62' cy='18' r='2'/%3E%3Ccircle cx='24' cy='66' r='2'/%3E%3Ccircle cx='46' cy='40' r='1.5'/%3E%3C/svg%3E");
+}
+
+.pattern.hearts {
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cpath id='a' d='M18 30C2 18 8 6 18 14c10-8 16 4 0 16zM54 66c-16-12-10-24 0-16 10-8 16 4 0 16z'/%3E%3C/svg%3E");
+}
+
+.pattern.flowers {
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='88'%3E%3Cg fill-rule='evenodd'%3E%3Cpath d='M22 8a6 6 0 0 1 6 7 6 6 0 0 1 4 10 6 6 0 0 1-7 6 6 6 0 0 1-9 0 6 6 0 0 1-6-7 6 6 0 0 1 3-9 6 6 0 0 1 9-7zM21 17a4 4 0 1 0 .1 0z'/%3E%3Cpath d='M66 54a5 5 0 0 1 5 6 5 5 0 0 1 3 8 5 5 0 0 1-6 5 5 5 0 0 1-7 0 5 5 0 0 1-5-6 5 5 0 0 1 2-7 5 5 0 0 1 8-6zM65 61a3.5 3.5 0 1 0 .1 0z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.pattern.sunset {
+  background: linear-gradient(
+    color-mix(in oklab, var(--page), #3a1c71 45%),
+    var(--page) 45%,
+    color-mix(in oklab, var(--page), #ffe29a 75%)
+  );
+}
+
+/* The paper of a story. Without a theme, it looks like everything else. */
+
+.paper {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font-family: var(--font, inherit);
+}
+
+.is-themed .paper {
+  border-color: transparent;
+  box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 22%);
+}
+
+.paper :is(h1, h2, h3, .title) {
+  font-family: var(--title-font, inherit);
+}
+
+.paper.lined {
+  background-image:
+    linear-gradient(
+      90deg,
+      transparent 1.5rem,
+      rgb(230 80 110 / 40%) 1.5rem calc(1.5rem + 2px),
+      transparent calc(1.5rem + 2px)
+    ),
+    repeating-linear-gradient(
+      transparent 0 calc(2rem - 1px),
+      color-mix(in srgb, var(--accent) 22%, transparent) calc(2rem - 1px) 2rem
+    );
+}
+
+.paper.squared {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--accent) 14%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--accent) 14%, transparent) 1px, transparent 1px);
+  background-size: 1.5rem 1.5rem;
+}

@@ -2,6 +2,7 @@ import {
   afterRenderEffect,
   Component,
   computed,
+  effect,
   type ElementRef,
   inject,
   input,
@@ -16,6 +17,8 @@ import { messageOf } from '../api/errors';
 import { PicturesApi } from '../api/pictures-api';
 import type { Picture } from '../api/types';
 import type { StoryDocument } from '../document/document';
+import { hasNotes } from '../document/story';
+import { Fonts } from '../look/fonts';
 import { Icon } from '../ui/icon';
 import { Notice } from '../ui/notice';
 import { BlockDrag, glide } from './block-drag';
@@ -66,9 +69,11 @@ export class Composer {
   });
 
   constructor() {
+    const fonts = inject(Fonts);
     afterRenderEffect((onCleanup) => {
       const document = this.document();
       if (!document) return;
+      if (hasNotes(document)) fonts.load('hand');
       const editor = new Editor(this.story().nativeElement, document, {
         label: 'Story',
         placeholder: 'Once upon a time…',
@@ -85,6 +90,10 @@ export class Composer {
         this.editor.set(undefined);
         editor.destroy();
       });
+    });
+
+    effect(() => {
+      if (this.editor()?.picture()?.frame === 'polaroid') fonts.load('hand');
     });
 
     afterRenderEffect({

@@ -1,12 +1,14 @@
 import { inject, Service } from '@angular/core';
 import type { Picture } from '../api/types';
 import type { StoryDocument } from '../document/document';
+import type { Theme } from '../look/theme';
 import { Session } from '../session/session';
 
 export interface Draft {
   readonly title: string;
   readonly body: StoryDocument;
   readonly tags: string;
+  readonly theme: Theme | null;
   /** What the pictures in the text look like. */
   readonly pictures: readonly Picture[];
   readonly savedAt: string;
