@@ -32,6 +32,7 @@ export default defineConfig({
       command: [
         `php -r "touch('database/e2e.sqlite');"`,
         'php artisan migrate:fresh --seed --force',
+        'php artisan storage:link --force',
         // Like `php artisan serve`, but without a parent process that would leave its workers behind.
         'cd public',
         `exec php -S 127.0.0.1:${API_PORT} ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php`,
