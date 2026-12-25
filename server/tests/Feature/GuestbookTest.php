@@ -53,6 +53,8 @@ class GuestbookTest extends TestCase
         $this->getJson($url)->assertJsonPath('entries.*.id', range(23, 14))->assertJsonPath('next', 14);
         $this->getJson($url.'?before=14')->assertJsonPath('entries.*.id', range(13, 4))->assertJsonPath('next', 4);
         $this->getJson($url.'?before=4')->assertJsonPath('entries.*.id', [3, 2, 1])->assertJsonPath('next', null);
+        // After exactly ten, there is nothing to look for either.
+        $this->getJson($url.'?before=11')->assertJsonPath('entries.*.id', range(10, 1))->assertJsonPath('next', null);
     }
 
     public function test_the_writer_and_the_host_can_remove_an_entry_but_nobody_else(): void

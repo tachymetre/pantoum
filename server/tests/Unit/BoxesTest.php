@@ -66,6 +66,24 @@ class BoxesTest extends TestCase
         );
     }
 
+    public function test_everything_can_be_as_long_as_it_says(): void
+    {
+        // These are characters, not bytes.
+        $text = fn (int $length) => str_repeat('é', $length);
+        $note = ['kind' => 'note', 'text' => $text(500), 'color' => 'blue'];
+        $page = [
+            'side' => [
+                ['kind' => 'list', 'title' => $text(40), 'items' => array_fill(0, 20, ['text' => $text(100)])],
+                ['kind' => 'music', 'song' => $text(100), 'artist' => $text(100)],
+                ['kind' => 'photos', 'pictures' => range(1, 12)],
+                ...array_fill(0, 8, $note),
+            ],
+            'main' => [['kind' => 'stories']],
+        ];
+
+        $this->assertSame($page, Boxes::from($page));
+    }
+
     #[DataProvider('malformedPages')]
     public function test_everything_else_is_refused(mixed $page): void
     {
@@ -112,6 +130,7 @@ class BoxesTest extends TestCase
         yield 'photos without photos' => $with(['kind' => 'photos', 'pictures' => []]);
         yield 'an album' => $with(['kind' => 'photos', 'pictures' => range(1, 13)]);
         yield 'photos from somewhere' => $with(['kind' => 'photos', 'pictures' => ['https://evil.example/cat.png']]);
+        yield 'an endless artist' => $with([...$music, 'artist' => str_repeat('a', 101)]);
         yield 'music without a song' => $with(['kind' => 'music', 'artist' => 'Nobody']);
         yield 'music from a script' => $with([...$music, 'href' => 'javascript:alert(1)']);
         yield 'music from a list' => $with([...$music, 'href' => ['https://example.com']]);
