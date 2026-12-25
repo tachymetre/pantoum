@@ -115,6 +115,23 @@ test.describe('composing', () => {
     await expect(blocks).toHaveText(['one', 'two', 'three', 'four']);
   });
 
+  test('does not scroll for ever while somebody holds a block', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'Phones have no mouse.');
+    const { blocks } = await compose(page, ...Array.from({ length: 30 }, (_, i) => `${i}`));
+    const height = () => page.evaluate(() => document.documentElement.scrollHeight);
+    const before = await height();
+    await blocks.last().hover();
+    await page.getByRole('button', { name: 'Move or change this block' }).hover();
+    await page.mouse.down();
+    await page.mouse.move(400, 710, { steps: 5 });
+    await expect(page.locator('.ghost')).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => scrollY + innerHeight === document.body.scrollHeight))
+      .toBe(true);
+    expect(await height()).toBe(before);
+    await page.mouse.up();
+  });
+
   test('changes its mind with the escape key', async ({ page, isMobile }) => {
     test.skip(isMobile, 'Phones have no keyboard.');
     const { blocks } = await compose(page, 'one', 'two', 'three');

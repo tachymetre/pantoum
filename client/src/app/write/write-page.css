@@ -12,6 +12,11 @@ app-backdrop {
   flex-direction: column;
 }
 
+/* A block that is dragged below the end must not make the page longer, or it would scroll for ever. */
+app-backdrop {
+  overflow-y: clip;
+}
+
 /* The toolbar takes its place at the top. */
 app-header {
   position: static;
