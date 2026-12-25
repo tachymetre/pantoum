@@ -1,7 +1,7 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { answer, fill, find, provideApp, request, visit } from '../../testing/app';
-import { aSummary, summaries } from '../../testing/data';
+import { aPicture, aSummary, SANDRA, summaries } from '../../testing/data';
 
 const HIGHLIGHTS = {
   tags: [
@@ -9,6 +9,7 @@ const HIGHLIGHTS = {
     { name: 'Đà Nẵng', slug: 'da-nang' },
   ],
   posts: [{ id: 3, title: 'The best of all', likes: 12 }],
+  blasts: [{ text: 'It is snowing!', at: '2026-12-24T18:00:00Z', author: SANDRA }],
 };
 
 describe('the home page', () => {
@@ -59,11 +60,32 @@ describe('the home page', () => {
     expect(find<HTMLAnchorElement>(card, 'a.title').pathname).toBe('/post/7');
   });
 
+  it('shows the first picture of a story, but never a moving one', async () => {
+    const { page } = await open('/', 'GET posts', [
+      aSummary({ cover: aPicture() }),
+      aSummary({ id: 6, cover: aPicture({ still: '/still.webp' }) }),
+      aSummary({ id: 5 }),
+    ]);
+    const covers = [...page.querySelectorAll('article')].map((card) => card.querySelector('img'));
+    expect(covers[0]?.getAttribute('src')).toBe('/storage/pictures/3/1200.webp');
+    expect(covers[1]?.getAttribute('src')).toBe('/still.webp');
+    expect(covers[2]).toBeNull();
+  });
+
   it('recommends topics and stories', async () => {
     const { page } = await open();
     const sidebar = find(page, 'app-sidebar');
     expect(find<HTMLAnchorElement>(sidebar, 'a', 'Đà Nẵng').search).toBe('?tag=da-nang');
     expect(find<HTMLAnchorElement>(sidebar, 'a', 'The best of all').pathname).toBe('/post/3');
+  });
+
+  it('repeats what people have to say', async () => {
+    const { page } = await open();
+    const blast = find(page, '.blasts li', 'It is snowing!');
+    expect(blast.textContent).toContain('🦊');
+    const link = find<HTMLAnchorElement>(blast, 'a');
+    expect(link.pathname).toBe('/@sandra-dang');
+    expect(link.ariaLabel ?? link.getAttribute('aria-label')).toBe('Sandra Dang');
   });
 
   it('works without recommendations', async () => {
@@ -98,7 +120,6 @@ describe('the home page', () => {
   it.each([
     ['/?search=cats', 'GET posts?search=cats', 'Stories with “cats”'],
     ['/?tag=travel', 'GET posts?tag=travel', 'Stories about travel'],
-    ['/?author=sandra-dang', 'GET posts?author=sandra-dang', 'Stories by Sandra Dang'],
     ['/?before=21', 'GET posts?before=21', 'The latest stories'],
     ['/?before=x', 'GET posts', 'The latest stories'],
   ])('at %s says what it shows', async (url, what, text) => {

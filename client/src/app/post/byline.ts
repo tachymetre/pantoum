@@ -1,22 +1,19 @@
-import { DatePipe } from '@angular/common';
 import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { PostSummary } from '../api/types';
 import { Avatar } from '../ui/avatar';
-import { TimeAgo } from '../ui/time-ago';
+import { ExactTime, TimeAgo } from '../ui/time-ago';
 
 /** Who wrote a post, and when. */
 @Component({
   selector: 'app-byline',
-  imports: [Avatar, DatePipe, RouterLink, TimeAgo],
+  imports: [Avatar, ExactTime, RouterLink, TimeAgo],
   template: `
     <app-avatar [avatar]="post().author.avatar" />
     <div>
-      <a routerLink="/" [queryParams]="{ author: post().author.handle }">{{
-        post().author.name
-      }}</a>
+      <a [routerLink]="'/@' + post().author.handle">{{ post().author.name }}</a>
       <p>
-        <time [attr.datetime]="post().publishedAt" [title]="post().publishedAt | date: 'medium'">{{
+        <time [attr.datetime]="post().publishedAt" [title]="post().publishedAt | exactTime">{{
           post().publishedAt | timeAgo
         }}</time>
         · {{ post().minutes }} min read

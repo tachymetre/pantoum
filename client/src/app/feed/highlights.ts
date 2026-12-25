@@ -16,7 +16,7 @@ export class HighlightsStore {
       catchError(() => {
         // The page is still useful without them. They get another chance on the next page.
         this.loaded = undefined;
-        return of({ tags: [], posts: [] });
+        return of({ tags: [], posts: [], blasts: [] });
       }),
     );
   }

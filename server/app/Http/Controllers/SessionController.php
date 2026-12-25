@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 class SessionController
 {
     /**
-     * @return array{user: AuthorResource|null}
+     * @return array{user: AuthorResource|null, news: int}
      */
     public function show(Request $request): array
     {
@@ -20,7 +20,7 @@ class SessionController
     }
 
     /**
-     * @return array{user: AuthorResource|null}
+     * @return array{user: AuthorResource|null, news: int}
      */
     public function store(Request $request): array
     {
@@ -50,10 +50,15 @@ class SessionController
     }
 
     /**
-     * @return array{user: AuthorResource|null}
+     * Who it is, and whether there is something new for them.
+     *
+     * @return array{user: AuthorResource|null, news: int}
      */
     public static function describe(?User $user): array
     {
-        return ['user' => $user === null ? null : new AuthorResource($user)];
+        return [
+            'user' => $user === null ? null : new AuthorResource($user),
+            'news' => $user?->notifications()->whereNull('read_at')->count() ?? 0,
+        ];
     }
 }

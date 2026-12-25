@@ -40,12 +40,12 @@ class PostController
         $author = $request->string('author')->value();
 
         $posts = Post::query()
-            ->select(['id', 'user_id', 'title', 'excerpt', 'words', 'created_at'])
+            ->select(['id', 'user_id', 'title', 'excerpt', 'words', 'cover_id', 'theme', 'created_at'])
             ->withDetailsFor($request->user())
             ->when($before > 0, fn (Builder $query) => $query->where('id', '<', $before))
             ->when($search !== '', fn (Builder $query) => $query->matching($search))
-            ->when($tag !== '', fn (Builder $query) => $query->whereRelation('tags', 'slug', $tag))
-            ->when($author !== '', fn (Builder $query) => $query->whereRelation('author', 'handle', $author))
+            ->when($tag !== '', fn (Builder $query) => $query->about($tag))
+            ->when($author !== '', fn (Builder $query) => $query->by($author))
             ->orderByDesc('id')
             ->limit(self::PER_PAGE + 1)
             ->get();
@@ -90,7 +90,11 @@ class PostController
     private function save(Post $post, PostRequest $request): PostResource
     {
         DB::transaction(function () use ($post, $request): void {
-            $post->fill([...$request->safe(['title']), 'body' => $request->document()])->save();
+            $post->fill([
+                ...$request->safe(['title']),
+                'body' => $request->document(),
+                'theme' => $request->theme(),
+            ])->save();
             $post->tags()->sync(Tag::idsFor($request->tags()));
         });
 

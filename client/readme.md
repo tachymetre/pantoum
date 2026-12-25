@@ -25,6 +25,8 @@ Browsers only talk to one server, so there is no CORS, and the session cookie ju
 
 - renders every page, with the data of the visitor who asks for it, and hands over the data together with the page. So the
   browser does not have to ask again.
+- keeps the pages of guests, who all see the same. They are made anew after ten seconds, or as soon as anything changes:
+  every change comes through this server.
 - serves the files of the build from memory, compressed with Brotli.
 - passes everything below `/api` and `/storage` on to Laravel.
 - sends a content security policy that lets no other scripts run than ours.
@@ -37,16 +39,20 @@ Browsers only talk to one server, so there is no CORS, and the session cookie ju
 | `src/app/api/`      | What the API sends and accepts, and how to talk to it                            |
 | `src/app/session/`  | Who is logged in                                                                 |
 | `src/app/shell/`    | The header, the sidebar, and the page that says that something went wrong        |
-| `src/app/feed/`     | The home page                                                                    |
+| `src/app/feed/`     | The home page, and the list of stories                                           |
 | `src/app/post/`     | The page of a story, and the parts of it that the home page shows as well        |
 | `src/app/document/` | What a story is made of, and how it is shown                                     |
 | `src/app/composer/` | The editor: [ProseMirror](https://prosemirror.net), a toolbar, and moving blocks |
+| `src/app/look/`     | What makes a story look like itself: colors, patterns, fonts and weather         |
 | `src/app/write/`    | The page to write and edit a story                                               |
+| `src/app/profile/`  | The page of an author, and the page to change it                                 |
 | `src/app/account/`  | Logging in and signing up                                                        |
 | `src/app/ui/`       | Small things that all pages use                                                  |
 | `src/testing/`      | Helpers for tests                                                                |
+| `tools/`            | Scripts for the build, the fonts and the list of emoji                           |
 
-The icons are from [Lucide](https://lucide.dev) ([license](licenses/lucide.txt)). The names of the emoji are from
+The fonts are from [Fontsource](https://fontsource.org) ([license](licenses/fonts.txt)): `node tools/fonts.mjs` copies
+them. The icons are from [Lucide](https://lucide.dev) ([license](licenses/lucide.txt)). The names of the emoji are from
 [Emojibase](https://emojibase.dev): `node tools/emoji.mjs` makes the list.
 
 ## Stories are data
@@ -54,6 +60,10 @@ The icons are from [Lucide](https://lucide.dev) ([license](licenses/lucide.txt))
 A story is not HTML, but a tree of blocks and formatted text, in JSON. The server only accepts what is on its list
 (`server/app/Support/Document.php`), and the client builds elements from it, never HTML from strings. So nothing that an
 author writes can become a script. Both sides are tested with the same file, `server/tests/fixtures/everything.json`.
+
+The same is true for its look. An author chooses colors, patterns, fonts and weather from lists, and
+`src/app/look/styles.ts` turns the choice into a few CSS variables. Whatever colors somebody picks, the paper and the
+accent are nudged until everything can be read. Tests check that with random colors.
 
 `src/app/document/renderer.ts` shows a story to readers. The editor gives its elements the same names and styles, and a
 test makes sure of that. The editor is only loaded by those who write.

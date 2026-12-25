@@ -4,7 +4,7 @@ The API of Pantoum: [Laravel 13](https://laravel.com/docs/13.x) on PHP 8.3, with
 
 ## Getting started
 
-You need [PHP 8.3](https://www.php.net) or newer (with the `intl`, `pdo_sqlite` and `mbstring` extensions) and
+You need [PHP 8.3](https://www.php.net) or newer (with the `gd`, `intl`, `mbstring` and `pdo_sqlite` extensions) and
 [Composer](https://getcomposer.org).
 
 ```bash
@@ -13,8 +13,8 @@ composer run setup
 php artisan serve
 ```
 
-`composer run setup` creates `.env`, an application key, and a database with sample posts. It can be repeated to start
-over. All sample users log in with the password `secret`, for example `sandra@example.com`.
+`composer run setup` creates `.env`, an application key, a link to the uploaded pictures, and a database with sample posts.
+It can be repeated to start over. All sample users log in with the password `secret`, for example `sandra@example.com`.
 
 ## Commands
 
@@ -32,20 +32,59 @@ All addresses start with `/api/v1`. Everything is JSON.
 | Request                      | What it does                                                            | Who              |
 | ---------------------------- | ----------------------------------------------------------------------- | ---------------- |
 | `GET /csrf-cookie`           | Hands out a token to browsers that do not send `Sec-Fetch-Site`         | everybody        |
-| `GET /session`               | Tells who is logged in                                                  | everybody        |
+| `GET /session`               | Tells who is logged in, and how many notifications are unread           | everybody        |
 | `POST /session`              | Logs in with `email`, `password` and an optional `remember`             | everybody        |
 | `DELETE /session`            | Logs out                                                                | everybody        |
 | `POST /users`                | Creates an account with `name`, `email` and `password`                  | everybody        |
 | `GET /posts`                 | Lists posts, ten at a time: `?before=`, `?search=`, `?tag=`, `?author=` | everybody        |
-| `GET /posts/{id}`            | A post with its text and neighbours                                     | everybody        |
-| `POST /posts`                | Publishes a post with `title`, `body` (a document) and `tags`           | logged-in users  |
+| `GET /posts/{id}`            | A post with its text, first comments and neighbours                     | everybody        |
+| `GET /posts/{id}/comments`   | More comments on a post: `?after=` continues where the last ones ended  | everybody        |
+| `POST /posts/{id}/comments`  | Comments on a post with `body`                                          | logged-in users  |
+| `DELETE /comments/{id}`      | Removes a comment                                                       | its author, and the author of the post |
+| `POST /posts`                | Publishes a post with `title`, `body` (a document), `theme` and `tags`  | logged-in users  |
 | `PUT /posts/{id}`            | Changes a post                                                          | its author       |
 | `DELETE /posts/{id}`         | Deletes a post                                                          | its author       |
 | `PUT /posts/{id}/like`       | Likes a post                                                            | logged-in users  |
 | `DELETE /posts/{id}/like`    | Takes the like back                                                     | logged-in users  |
-| `GET /highlights`            | The most used tags and the most liked posts                             | everybody        |
+| `POST /pictures`             | Stores a `picture` (JPEG, PNG, WebP or GIF, 2 MB at most)               | logged-in users  |
+| `GET /users/{handle}`        | The page of a user                                                      | everybody        |
+| `PATCH /profile`             | Changes `name`, `bio`, `avatar`, `theme` or `blast` (a status message)  | logged-in users  |
+| `GET /notifications`         | The latest likes and comments on one's own posts                        | logged-in users  |
+| `POST /notifications/read`   | Marks them as read, up to the one with the id in `until`                | logged-in users  |
+| `GET /highlights`            | The most used tags, the most liked posts and the latest blasts          | everybody        |
 
 The text of a post is a document: a tree of blocks and formatted text, as the editor of the client makes it.
 `app/Support/Document.php` has the list of everything that can be in it, and refuses the rest.
+
+Uploaded pictures are painted anew, as WebP in up to three sizes. So browsers can choose the one that they need, and
+nothing that was hidden in a photo gets out, such as the place where it was taken. Animated GIFs stay as they are, with a
+still picture for people who do not want to see things move. Pictures that no post uses are deleted after a month, if
+[the scheduler runs](https://laravel.com/docs/13.x/scheduling#running-the-scheduler).
+
+## Putting it online
+
+Install without the tools for development, and create the settings:
+
+```bash
+composer install --no-dev
+cp .env.example .env
+```
+
+In `.env`, set `APP_ENV=production` and `APP_DEBUG=false`, and add `SESSION_SECURE_COOKIE=true`. Then create everything that
+Laravel needs, without the sample posts:
+
+```bash
+touch database/database.sqlite
+php artisan key:generate --force
+php artisan storage:link
+php artisan migrate --force
+php artisan optimize
+```
+
+Serve `public/` with [PHP-FPM](https://laravel.com/docs/13.x/deployment) at an address that only the Node server of the
+[client](../client/readme.md) can reach, and tell that one with `API_URL`. The Node server belongs behind something that
+speaks HTTPS. After every update, run the last two commands again.
+
+## Good to know
 
 Users are recognised by Laravel's session cookie. Scripts cannot read it, and guests who only read do not get one.

@@ -28,11 +28,22 @@ class HighlightsTest extends TestCase
                 ['id' => $first->id, 'title' => 'First', 'likes' => 3],
                 ['id' => $second->id, 'title' => 'Second', 'likes' => 1],
             ],
+            'blasts' => [],
         ]);
     }
 
     public function test_an_empty_pantoum_has_no_highlights(): void
     {
-        $this->getJson(self::API.'/highlights')->assertOk()->assertExactJson(['tags' => [], 'posts' => []]);
+        $this->getJson(self::API.'/highlights')->assertOk()->assertExactJson(['tags' => [], 'posts' => [], 'blasts' => []]);
+    }
+
+    public function test_the_latest_blasts_come_first(): void
+    {
+        foreach ([3, 1, 5, 2, 4] as $hours) {
+            User::factory()->create(['blast' => "$hours hours ago", 'blast_at' => now()->subHours($hours)]);
+        }
+
+        $this->getJson(self::API.'/highlights')
+            ->assertJsonPath('blasts.*.text', ['1 hours ago', '2 hours ago', '3 hours ago', '4 hours ago']);
     }
 }

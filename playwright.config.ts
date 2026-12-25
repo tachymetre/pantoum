@@ -17,7 +17,10 @@ export default defineConfig({
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: `http://localhost:${WEB_PORT}`,
-    trace: 'retain-on-failure',
+    // To see what happened in a test, run it again with `--trace on`.
+    trace: 'on-first-retry',
+    // Tests do not need to wait until something has moved. Those about motion change this.
+    contextOptions: { reducedMotion: 'reduce' },
     // Lets you use a Chromium that is installed already, instead of the one from `npx playwright install chromium`.
     launchOptions: { executablePath: process.env['CHROMIUM_PATH'] },
   },
@@ -32,6 +35,7 @@ export default defineConfig({
       command: [
         `php -r "touch('database/e2e.sqlite');"`,
         'php artisan migrate:fresh --seed --force',
+        'php artisan storage:link --force',
         // Like `php artisan serve`, but without a parent process that would leave its workers behind.
         'cd public',
         `exec php -S 127.0.0.1:${API_PORT} ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php`,
@@ -41,6 +45,8 @@ export default defineConfig({
         // Only for the tests, so it does not have to be a secret.
         APP_KEY: 'base64:cGFudG91bS1lMmUtdGVzdHMtcGFudG91bS1lMmUtMDE=',
         APP_DEBUG: 'false',
+        // Real passwords take a quarter of a second each, on purpose. These are not real.
+        BCRYPT_ROUNDS: '4',
         // Forgets everything after every request, so nobody is stopped for logging in too often.
         CACHE_STORE: 'array',
         DB_CONNECTION: 'sqlite',

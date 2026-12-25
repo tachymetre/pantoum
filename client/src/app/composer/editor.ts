@@ -1,17 +1,38 @@
 import { computed, signal } from '@angular/core';
-import { baseKeymap, chainCommands } from 'prosemirror-commands';
+import {
+  baseKeymap,
+  chainCommands,
+  createParagraphNear,
+  liftEmptyBlock,
+  splitBlockAs,
+} from 'prosemirror-commands';
 import { dropCursor } from 'prosemirror-dropcursor';
 import { gapCursor } from 'prosemirror-gapcursor';
 import { history, redo, undo } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
+import type { Node as EditorNode } from 'prosemirror-model';
 import { liftListItem, sinkListItem, splitListItem } from 'prosemirror-schema-list';
-import { type Command, EditorState, Plugin, PluginKey, type Transaction } from 'prosemirror-state';
+import {
+  type Command,
+  EditorState,
+  NodeSelection,
+  Plugin,
+  PluginKey,
+  TextSelection,
+  type Transaction,
+} from 'prosemirror-state';
 import { Decoration, DecorationSet, EditorView } from 'prosemirror-view';
-import type { StoryDocument } from '../document/document';
+import type { Picture } from '../api/types';
+import type { PictureAttrs, StoryDocument } from '../document/document';
+import { gapAt } from './block-drag';
 import { type BlockRange, moveBlocks, moveSelected, positionOf, selectedBlocks } from './blocks';
 import { formatsOf, resetBlock, setBlock, toggle } from './formats';
-import { shortcuts } from './rules';
+import { PictureView } from './picture-view';
+import { shortcuts, smileysAtTheEnd } from './rules';
 import { schema, toDocument, toEditor } from './schema';
+import { PICTURE_TYPES } from './shrink';
+import { keepStickersOutside, stickersIn } from './stickers';
+import { isUploading, showUploads, upload } from './uploads';
 
 const { listItem, paragraph } = schema.nodes;
 
@@ -19,6 +40,11 @@ const insertBreak: Command = ({ tr }, dispatch) => {
   dispatch?.(tr.replaceSelectionWith(schema.node('break')).scrollIntoView());
   return true;
 };
+
+/** The second half of a paragraph is like the first one, but the stickers stay where they are. */
+const splitText = splitBlockAs(({ type, attrs }, isAtEnd) =>
+  isAtEnd ? null : { type, attrs: { ...attrs, stickers: null } },
+);
 
 const keys: Record<string, Command> = {
   'Mod-z': undo,
@@ -33,7 +59,7 @@ const keys: Record<string, Command> = {
   'Mod-Alt-3': setBlock('heading3'),
   'Alt-ArrowUp': moveSelected(-1),
   'Alt-ArrowDown': moveSelected(1),
-  Enter: splitListItem(listItem),
+  Enter: chainCommands(splitListItem(listItem), createParagraphNear, liftEmptyBlock, splitText),
   'Shift-Enter': insertBreak,
   Backspace: chainCommands(resetBlock, liftAtStart),
   // Elsewhere, the tab key leaves the editor, as in every other field.
@@ -90,28 +116,51 @@ const showLifted = new Plugin<number | null>({
   },
 });
 
+/** Letters would replace a picture that is selected. Nobody wants that, so they go below it. */
+function writeBelow(view: EditorView, _from: number, _to: number, text: string): boolean {
+  const { selection, tr } = view.state;
+  if (!(selection instanceof NodeSelection)) return false;
+  tr.insert(selection.to, schema.node('paragraph', null, schema.text(text)));
+  tr.setSelection(TextSelection.create(tr.doc, selection.to + 1 + text.length));
+  view.dispatch(tr.scrollIntoView());
+  return true;
+}
+
+export function picturesIn(data: DataTransfer | null): File[] {
+  return [...(data?.files ?? [])].filter(({ type }) => PICTURE_TYPES.includes(type));
+}
+
+export interface EditorOptions {
+  readonly label: string;
+  readonly placeholder: string;
+  /** The pictures that the story has from the beginning. */
+  readonly pictures: readonly Picture[];
+  readonly onChange: () => void;
+  /** Somebody has pasted pictures. */
+  readonly onPictures: (files: File[]) => void;
+}
+
 /** The text of a story, while somebody is writing it. This is all that the rest of the app sees of ProseMirror. */
 export class Editor {
   private readonly view: EditorView;
   private readonly current;
+  private readonly known: Map<number, Picture>;
 
   /** Changes with every letter and every move of the cursor. */
   readonly formats;
   readonly blocks;
+  /** The looks of the picture that is selected. */
+  readonly picture;
+  readonly stickers;
+  readonly isUploading;
 
-  constructor(
-    element: HTMLElement,
-    document: StoryDocument,
-    options: {
-      readonly label: string;
-      readonly placeholder: string;
-      readonly onChange: () => void;
-    },
-  ) {
+  constructor(element: HTMLElement, document: StoryDocument, options: EditorOptions) {
+    this.known = new Map(options.pictures.map((picture) => [picture.id, picture]));
     const state = EditorState.create({
       doc: toEditor(document),
       plugins: [
         shortcuts,
+        smileysAtTheEnd,
         keymap(keys),
         keymap(baseKeymap),
         history(),
@@ -119,6 +168,8 @@ export class Editor {
         gapCursor(),
         placeholder(options.placeholder),
         showLifted,
+        showUploads,
+        keepStickersOutside,
       ],
     });
     this.current = signal(state);
@@ -127,6 +178,14 @@ export class Editor {
       count: this.current().doc.childCount,
       selected: selectedBlocks(this.current()),
     }));
+    this.picture = computed(() => {
+      const { selection } = this.current();
+      const isPicture =
+        selection instanceof NodeSelection && selection.node.type === schema.nodes.picture;
+      return isPicture ? (selection.node.attrs as PictureAttrs) : null;
+    });
+    this.stickers = computed(() => stickersIn(this.current().doc));
+    this.isUploading = computed(() => isUploading(this.current()));
     this.view = new EditorView(
       { mount: element },
       {
@@ -136,7 +195,19 @@ export class Editor {
           'aria-multiline': 'true',
           'aria-label': options.label,
         },
+        nodeViews: {
+          picture: (node, view, getPosition) =>
+            new PictureView(node, view, getPosition, this.known.get(node.attrs['id'] as number)),
+        },
+        handleTextInput: writeBelow,
+        handlePaste: (_view, { clipboardData }) => {
+          const files = picturesIn(clipboardData);
+          if (files.length > 0) options.onPictures(files);
+          return files.length > 0;
+        },
         handleDOMEvents: {
+          // Files are welcome on the whole page, so this is none of the editor's business.
+          drop: (_view, { dataTransfer }) => (dataTransfer?.files.length ?? 0) > 0,
           // Otherwise ProseMirror takes this key, and the open panel would not get to know about it.
           keydown: (_view, { key }) => key === 'Escape',
         },
@@ -150,26 +221,67 @@ export class Editor {
     );
   }
 
+  /** The element with the text. */
+  get root(): HTMLElement {
+    return this.view.dom;
+  }
+
+  get content(): EditorNode {
+    return this.view.state.doc;
+  }
+
   document(): StoryDocument {
     return toDocument(this.view.state.doc);
   }
 
-  /** Puts another text into the editor. */
-  replace(document: StoryDocument): void {
-    const { doc, tr } = this.view.state;
-    this.view.dispatch(tr.replaceWith(0, doc.content.size, toEditor(document).content));
+  /** The pictures that are in the story now. */
+  pictures(): Picture[] {
+    const used = this.document().content.map((block) =>
+      block.type === 'picture' ? this.known.get(block.attrs.id) : undefined,
+    );
+    return [...new Set(used)].filter((picture) => picture !== undefined);
+  }
+
+  /** Puts a picture into a gap, or below the cursor, as soon as it has been sent. */
+  upload(file: Blob, send: (file: Blob) => Promise<Picture>, gap?: number): Promise<void> {
+    const remember = async (file: Blob) => {
+      const picture = await send(file);
+      this.known.set(picture.id, picture);
+      return picture;
+    };
+    return upload(this.view, file, remember, gap);
+  }
+
+  /** Changes the looks of the picture that is selected. */
+  dressPicture(change: Partial<PictureAttrs>): void {
+    const { selection, tr } = this.view.state;
+    for (const [name, value] of Object.entries(change)) {
+      tr.setNodeAttribute(selection.from, name, value);
+    }
+    this.view.dispatch(tr);
+  }
+
+  /** Shows a change of the picture that is not final yet, such as while a slider moves. */
+  previewPicture(change: Partial<PictureAttrs>): void {
+    const figure = this.view.nodeDOM(this.view.state.selection.from);
+    if (figure) PictureView.of(figure)?.preview(change);
+  }
+
+  deleteSelected(): void {
+    this.view.dispatch(this.view.state.tr.deleteSelection().scrollIntoView());
+    this.view.focus();
+  }
+
+  /** Does something to the text. */
+  apply(command: Command): boolean {
+    return command(this.view.state, this.dispatch, this.view);
   }
 
   /** Does something to the text, and lets the author go on writing. */
   run(command: Command): boolean {
-    const isDone = command(this.view.state, this.dispatch, this.view);
+    const isDone = this.apply(command);
     this.view.focus();
     return isDone;
-  }
-
-  /** Whether a command would do anything here. */
-  can(command: Command): boolean {
-    return command(this.current());
   }
 
   focus(): void {
@@ -181,6 +293,14 @@ export class Editor {
     const { childCount } = this.view.state.doc;
     return Array.from({ length: childCount }, (_, block) => this.elementOf(block)).filter(
       (element) => element !== null,
+    );
+  }
+
+  /** The gap between blocks that is closest to a height in the window. */
+  gapAt(y: number): number {
+    return gapAt(
+      y,
+      this.elements().map((element) => element.getBoundingClientRect()),
     );
   }
 

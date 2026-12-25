@@ -19,10 +19,9 @@
   --shadow-raised: 0 0.5rem 1.5rem rgb(20 20 50 / 18%);
   --radius: 0.75rem;
 
-  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
-  --serif:
-    Charter, 'Bitstream Charter', 'Iowan Old Style', 'Palatino Linotype', Georgia, 'Noto Serif',
-    serif;
+  /* Browsers go through the whole list for every character that a font does not have, such as emoji. */
+  --sans: system-ui, sans-serif;
+  --serif: Georgia, serif;
 
   background: var(--page);
   color: var(--ink);
@@ -177,6 +176,27 @@ button {
 }
 
 /* Forms */
+
+/* What opens below a button of the header. Without anchors, it is in the corner. */
+.dropdown {
+  position: fixed;
+  inset: 3.75rem 1rem auto auto;
+  margin: 0;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+  color: var(--ink);
+}
+
+@supports (position-area: bottom) {
+  .dropdown {
+    position-area: bottom span-left;
+    inset: auto;
+    margin-top: 0.625rem;
+  }
+}
 
 .field {
   display: grid;

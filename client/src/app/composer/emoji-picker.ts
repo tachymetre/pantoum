@@ -57,6 +57,7 @@ const ROW = 8;
       }
     </div>
   `,
+  styleUrl: './choices.css',
   styles: `
     :host {
       display: grid;

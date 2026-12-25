@@ -1,0 +1,27 @@
+label {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  margin-inline: 0.5rem;
+  font-size: 0.875rem;
+}
+
+[type='range'] {
+  width: 6.5rem;
+  accent-color: var(--accent);
+}
+
+[type='text'] {
+  flex: 1 1 10rem;
+  min-width: 9rem;
+  height: 2.25rem;
+  padding: 0 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--page);
+}
+
+:focus-visible {
+  outline-offset: -2px;
+}

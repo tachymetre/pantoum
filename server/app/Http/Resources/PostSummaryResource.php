@@ -29,8 +29,11 @@ class PostSummaryResource extends JsonResource
             'publishedAt' => $this->created_at->toIso8601ZuluString(),
             'likes' => $this->likes_count,
             'liked' => $this->liked,
+            'comments' => $this->comments_count,
             'tags' => $this->tags->map(fn (Tag $tag) => ['name' => $tag->name, 'slug' => $tag->slug]),
             'author' => new AuthorResource($this->author),
+            'cover' => $this->cover === null ? null : new PictureResource($this->cover),
+            'theme' => $this->theme,
         ];
     }
 }

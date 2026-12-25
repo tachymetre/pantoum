@@ -10,7 +10,9 @@ test.describe('accounts', () => {
 
     await expect(page).toHaveURL('/');
     await page.getByRole('button', { name: 'Menu of Ngọc Trần' }).click();
-    await page.getByRole('link', { name: 'My stories' }).click();
+    await page.getByRole('link', { name: 'My page' }).click();
+    await expect(page).toHaveURL(/\/@ngoc-tran(-\d+)?$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ngọc Trần');
     await expect(page.getByText('There is nothing here yet.')).toBeVisible();
   });
 

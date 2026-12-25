@@ -128,7 +128,7 @@ describe('the account pages', () => {
     await logIn(SANDRA);
     const { router } = await visit('/login', {
       'GET posts': { posts: [], next: null },
-      'GET highlights': { tags: [], posts: [] },
+      'GET highlights': { tags: [], posts: [], blasts: [] },
     });
     expect(router.url).toBe('/');
   });

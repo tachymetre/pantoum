@@ -24,7 +24,7 @@ class SessionTest extends TestCase
                 'name' => 'Kate Hill',
                 'handle' => 'kate-hill',
                 'avatar' => ['emoji' => $user->avatar_emoji, 'color' => $user->avatar_color],
-            ]]);
+            ], 'news' => 0]);
 
         $this->assertAuthenticatedAs($user);
         $this->getJson(self::API.'/session')->assertOk()->assertJsonPath('user.handle', 'kate-hill');
@@ -74,7 +74,7 @@ class SessionTest extends TestCase
         $this->deleteJson(self::API.'/session')->assertNoContent();
 
         $this->assertGuest();
-        $this->getJson(self::API.'/session')->assertOk()->assertExactJson(['user' => null]);
+        $this->getJson(self::API.'/session')->assertOk()->assertExactJson(['user' => null, 'news' => 0]);
     }
 
     public function test_reading_leaves_the_session_alone(): void

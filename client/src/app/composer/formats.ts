@@ -164,12 +164,16 @@ const BLOCKS: Record<BlockKind, readonly [NodeType, Attrs?]> = {
   quote: [schema.nodes.quote],
 };
 
-const keepAlign = ({ attrs }: EditorNode) => ({ align: (attrs['align'] ?? null) as unknown });
+/** What a block has, whatever kind of block it is. */
+const keepExtras = ({ attrs }: EditorNode) => ({
+  align: (attrs['align'] ?? null) as unknown,
+  stickers: (attrs['stickers'] ?? null) as unknown,
+});
 
 /** Turns blocks into something else, but keeps their alignment. */
 export function setBlock(kind: BlockKind): Command {
   const [type, attrs] = BLOCKS[kind];
-  const change = setBlockType(type, (node: EditorNode) => ({ ...keepAlign(node), ...attrs }));
+  const change = setBlockType(type, (node: EditorNode) => ({ ...keepExtras(node), ...attrs }));
   // There are only paragraphs in lists.
   return (state, dispatch, view) =>
     (kind === 'paragraph' || !listAround(state)) && change(state, dispatch, view);
@@ -204,7 +208,7 @@ export function toggleList(kind: ListKind): Command {
     }
 
     // Headings and quotes have to become paragraphs first.
-    tr.setBlockType(selection.from, selection.to, schema.nodes.paragraph, keepAlign);
+    tr.setBlockType(selection.from, selection.to, schema.nodes.paragraph, keepExtras);
     const range = tr.selection.$from.blockRange(tr.selection.$to);
     if (!range || !wrapRangeInList(tr, range, type)) return false;
     dispatch?.(tr.scrollIntoView());
@@ -218,5 +222,6 @@ export const resetBlock: Command = (state, dispatch, view) => {
   const isAtStart = empty && $from.parentOffset === 0 && state.selection instanceof TextSelection;
   const { type, attrs } = $from.parent;
   if (!isAtStart || (type === schema.nodes.paragraph && attrs['align'] === null)) return false;
-  return setBlockType(schema.nodes.paragraph)(state, dispatch, view);
+  const stickers: unknown = attrs['stickers'];
+  return setBlockType(schema.nodes.paragraph, { stickers })(state, dispatch, view);
 };

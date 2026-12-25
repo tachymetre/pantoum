@@ -1,0 +1,57 @@
+<app-header />
+<app-backdrop [theme]="theme()">
+  @if (theme()?.weather; as weather) {
+    <app-weather [kind]="weather" />
+  }
+  <main id="main" tabindex="-1">
+    <h1 class="visually-hidden">Change my page</h1>
+    <section class="card" [appPaper]="theme()" aria-label="Preview">
+      <app-profile-card [profile]="preview()" />
+    </section>
+    <form class="settings" [formRoot]="form">
+      <div class="field">
+        <label for="name">Name</label>
+        <input id="name" autocomplete="name" [formField]="form.name" />
+        <app-field-error for="name" [field]="form.name" />
+      </div>
+      <div class="field">
+        <label for="bio">About you</label>
+        <textarea id="bio" rows="3" [formField]="form.bio"></textarea>
+        <app-field-error for="bio" [field]="form.bio" />
+      </div>
+      <fieldset>
+        <legend>Avatar</legend>
+        <div class="avatar">
+          <button
+            type="button"
+            class="button plain"
+            [attr.aria-expanded]="isChoosing()"
+            (click)="isChoosing.set(!isChoosing())"
+          >
+            {{ avatar().emoji }} Choose an emoji
+          </button>
+          <input
+            type="color"
+            aria-label="Color of the avatar"
+            [value]="avatar().color"
+            (input)="setColor($event)"
+          />
+        </div>
+        @if (isChoosing()) {
+          <app-emoji-picker (pick)="setEmoji($event)" />
+        }
+      </fieldset>
+      <fieldset>
+        <legend>Look</legend>
+        <app-look-panel [(theme)]="theme" />
+      </fieldset>
+      @for (error of form().errors(); track $index) {
+        <p class="error" role="alert">{{ error.message }}</p>
+      }
+      <div class="actions">
+        <a class="button plain" [routerLink]="'/@' + profile().handle">Leave it as it was</a>
+        <button type="submit" class="button" [disabled]="form().submitting()">Save my page</button>
+      </div>
+    </form>
+  </main>
+</app-backdrop>

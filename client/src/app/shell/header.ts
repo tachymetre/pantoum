@@ -18,13 +18,14 @@ import { Avatar } from '../ui/avatar';
 import { Icon } from '../ui/icon';
 import { icons } from '../ui/icons';
 import { Notice } from '../ui/notice';
+import { Bell } from './bell';
 
 /** While somebody types, wait this long for the next letter before searching, in milliseconds. */
 const PAUSE = 250;
 
 @Component({
   selector: 'app-header',
-  imports: [Avatar, Icon, RouterLink],
+  imports: [Avatar, Bell, Icon, RouterLink],
   templateUrl: './header.html',
   styleUrl: './header.css',
   host: { role: 'banner', '[class.is-away]': 'isAway()' },
@@ -102,9 +103,10 @@ export class Header {
 
   /** The header leaves when the visitor scrolls down to read on, and comes back when they scroll up. */
   private makeWayWhenReading(): () => void {
-    let last = scrollY;
+    // Asking for the position right now would force the browser to lay out the page before anything else can happen.
+    let last: number | undefined;
     const onScroll = () => {
-      const moved = scrollY - last;
+      const moved = scrollY - (last ??= scrollY);
       if (Math.abs(moved) < 8) return;
       this.isAway.set(moved > 0 && scrollY > 80);
       last = scrollY;

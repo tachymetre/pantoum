@@ -1,9 +1,10 @@
 import {
   Component,
   computed,
-  inject,
   ElementRef,
+  inject,
   input,
+  output,
   signal,
   ViewEncapsulation,
 } from '@angular/core';
@@ -41,6 +42,8 @@ import {
 } from './formats';
 import { LinkForm } from './link-form';
 import { schema } from './schema';
+import { PICTURE_TYPES } from './shrink';
+import { addSticker } from './stickers';
 import { ToolMenu } from './tool-menu';
 
 const NO_FORMATS: Partial<Formats> = {};
@@ -69,10 +72,12 @@ export class Toolbar {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly editor = input<Editor>();
+  readonly pictures = output<File[]>();
 
   protected readonly formats = computed(() => this.editor()?.formats() ?? NO_FORMATS);
   protected readonly isOff = computed(() => !this.editor());
   protected readonly icons = editorIcons;
+  protected readonly pictureTypes = PICTURE_TYPES.join();
 
   protected readonly kinds: readonly { readonly kind: BlockKind; readonly name: string }[] = [
     { kind: 'paragraph', name: 'Text' },
@@ -160,6 +165,17 @@ export class Toolbar {
       dispatch?.(tr.insertText(text).scrollIntoView());
       return true;
     });
+  }
+
+  protected addSticker(emoji: string): void {
+    this.run(addSticker(emoji));
+  }
+
+  protected choosePictures(event: Event): void {
+    const field = event.target as HTMLInputElement;
+    this.pictures.emit([...(field.files ?? [])]);
+    // Otherwise, nothing would happen when the same picture is chosen again.
+    field.value = '';
   }
 
   protected clear(): void {

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -17,8 +18,13 @@ use Illuminate\Support\Str;
  * @property string $email
  * @property string $avatar_emoji
  * @property string $avatar_color
+ * @property string|null $bio
+ * @property array<string, string>|null $theme
+ * @property string|null $blast
+ * @property CarbonImmutable|null $blast_at
+ * @property CarbonImmutable $created_at
  */
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'password', 'bio'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -28,6 +34,13 @@ class User extends Authenticatable
     private const array AVATAR_EMOJI = ['🦊', '🐼', '🐸', '🦉', '🐙', '🦋', '🐢', '🦄', '🐳', '🐝', '🌵', '🍄'];
 
     private const array AVATAR_COLORS = ['#ffd6a5', '#fdffb6', '#caffbf', '#9bf6ff', '#a0c4ff', '#bdb2ff', '#ffc6ff'];
+
+    /**
+     * New users have not said anything about themselves yet.
+     *
+     * @var array<string, null>
+     */
+    protected $attributes = ['bio' => null, 'theme' => null, 'blast' => null, 'blast_at' => null];
 
     protected static function booted(): void
     {
@@ -44,6 +57,22 @@ class User extends Authenticatable
     public function posts(): HasMany
     {
         return $this->hasMany(Post::class);
+    }
+
+    /**
+     * @return HasMany<Picture, $this>
+     */
+    public function pictures(): HasMany
+    {
+        return $this->hasMany(Picture::class);
+    }
+
+    /**
+     * @return HasMany<Notification, $this>
+     */
+    public function notifications(): HasMany
+    {
+        return $this->hasMany(Notification::class);
     }
 
     /**
@@ -66,6 +95,6 @@ class User extends Authenticatable
      */
     protected function casts(): array
     {
-        return ['password' => 'hashed'];
+        return ['password' => 'hashed', 'theme' => 'array', 'blast_at' => 'immutable_datetime'];
     }
 }

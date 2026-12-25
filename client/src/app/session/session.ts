@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import {
+  computed,
   inject,
   makeStateKey,
   PLATFORM_ID,
@@ -14,6 +15,8 @@ import type { Author } from '../api/types';
 
 interface SessionResponse {
   readonly user: Author | null;
+  /** How many notifications the user has not read. */
+  readonly news: number;
 }
 
 export interface Credentials {
@@ -28,7 +31,9 @@ export interface Registration {
   readonly password: string;
 }
 
-const USER = makeStateKey<Author | null>('user');
+const GUEST: SessionResponse = { user: null, news: 0 };
+
+const SESSION = makeStateKey<SessionResponse>('session');
 
 /** Knows who is logged in. */
 @Service()
@@ -37,53 +42,67 @@ export class Session {
   private readonly state = inject(TransferState);
   private readonly isServer = isPlatformServer(inject(PLATFORM_ID));
   private readonly cookies = inject(REQUEST)?.headers.get('cookie');
-  private readonly currentUser = signal<Author | null>(null);
+  private readonly current = signal(GUEST);
 
-  readonly user = this.currentUser.asReadonly();
+  readonly user = computed(() => this.current().user);
+  readonly news = computed(() => this.current().news);
 
   /** Finds out who is there before the app starts. The browser takes over what the server knows already. */
   async restore(): Promise<void> {
-    if (this.state.hasKey(USER)) {
-      this.currentUser.set(this.state.get(USER, null));
+    if (this.state.hasKey(SESSION)) {
+      this.current.set(this.state.get(SESSION, GUEST));
       return;
     }
     // Without cookies, it can only be a guest.
-    if (!this.isServer || this.cookies) this.currentUser.set(await this.load());
-    if (this.isServer) this.state.set(USER, this.currentUser());
+    if (!this.isServer || this.cookies) this.current.set(await this.load(GUEST));
+    if (this.isServer) this.state.set(SESSION, this.current());
+  }
+
+  /** Asks again. If nobody answers, everything stays as it is. */
+  async refresh(): Promise<void> {
+    this.current.set(await this.load(this.current()));
   }
 
   async logIn(credentials: Credentials): Promise<void> {
-    this.currentUser.set(await this.send('session', credentials));
+    this.current.set(await this.send('session', credentials));
   }
 
   async register(registration: Registration): Promise<void> {
-    this.currentUser.set(await this.send('users', registration));
+    this.current.set(await this.send('users', registration));
   }
 
   async logOut(): Promise<void> {
     await firstValueFrom(this.http.delete('/api/v1/session'));
-    this.currentUser.set(null);
+    this.current.set(GUEST);
+  }
+
+  /** The user has a new name or a new avatar. */
+  update({ name, handle, avatar }: Author): void {
+    this.current.update((session) => ({ ...session, user: { name, handle, avatar } }));
+  }
+
+  /** The user has read all news. */
+  catchUp(): void {
+    this.current.update((session) => ({ ...session, news: 0 }));
   }
 
   /** The session has ended without us. */
   expire(): void {
-    this.currentUser.set(null);
+    this.current.set(GUEST);
   }
 
-  private async load(): Promise<Author | null> {
+  private async load(otherwise: SessionResponse): Promise<SessionResponse> {
     try {
-      const { user } = await firstValueFrom(
+      return await firstValueFrom(
         this.http.get<SessionResponse>('/api/v1/session', { transferCache: false }),
       );
-      return user;
     } catch {
       // Reading works without a session, so this is no reason to show nothing at all.
-      return null;
+      return otherwise;
     }
   }
 
-  private async send(path: string, body: object): Promise<Author | null> {
-    const { user } = await firstValueFrom(this.http.post<SessionResponse>(`/api/v1/${path}`, body));
-    return user;
+  private send(path: string, body: object): Promise<SessionResponse> {
+    return firstValueFrom(this.http.post<SessionResponse>(`/api/v1/${path}`, body));
   }
 }

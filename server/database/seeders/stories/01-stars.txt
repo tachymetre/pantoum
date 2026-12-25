@@ -1,0 +1,29 @@
+title: One night under a million stars
+author: Sandra Dang
+tags: travel, photography
+comments: The marshmallow incident?! We need to know. | Next time I bring the coffee. | This made me cancel my evening and drive to the lake. Thank you. 🌌
+page: #0b1033
+backdrop: stars
+paper: #1a1d45
+accent: #ffd166
+font: lora
+titleFont: playfair
+weather: stars
+
+We forgot the tent poles. We also forgot the {marker-yellow|coffee}, which was worse.
+
+But when the fire had burned down and nobody said anything for a while, somebody looked up. And then we all did, for about three hours.
+
+![camp] width=100 caption="Our camp, shortly before the marshmallow incident" alt="A pink tent and a campfire below a sky full of stars"
+
+## What to bring next time
+
+- Tent poles
+- Coffee
+- {wavy-pink|Less} of everything else
+
+> We are all made of star stuff, and today also of beans from a can.
+
+--- stars
+
+{large glow|Go outside tonight.} The show is free, and it starts as soon as you turn off your phone.

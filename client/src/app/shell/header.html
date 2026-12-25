@@ -22,6 +22,7 @@
         <app-icon [path]="icons.pen" /> <span>Write a story</span>
       </a>
     }
+    <app-bell />
     <button
       type="button"
       class="me"
@@ -32,13 +33,11 @@
     </button>
     <!-- This is about the clicks on what is inside, and the keyboard clicks there, too. -->
     <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
-    <div #menu id="user-menu" class="menu" popover (click)="menu.hidePopover()">
+    <div #menu id="user-menu" class="menu dropdown" popover (click)="menu.hidePopover()">
       <p>
         Logged in as <strong>{{ user.name }}</strong>
       </p>
-      <a routerLink="/" [queryParams]="{ author: user.handle }">
-        <app-icon [path]="icons.user" /> My stories
-      </a>
+      <a [routerLink]="'/@' + user.handle"><app-icon [path]="icons.user" /> My page</a>
       <a routerLink="/write"><app-icon [path]="icons.pen" /> Write a story</a>
       <button type="button" (click)="logOut()"><app-icon [path]="icons.logOut" /> Log out</button>
     </div>

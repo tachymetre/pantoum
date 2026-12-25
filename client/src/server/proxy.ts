@@ -5,11 +5,17 @@ import { acceptedEncoding, createCompressor } from './compression';
 /** Shorter answers would hardly get smaller. */
 const WORTH_COMPRESSING = 1000;
 
-/** Passes requests on to the API, so that the browser sees a single origin: no CORS, and cookies just work. */
-export function createProxy(api: URL) {
+/**
+ * Passes requests on to the API, so that the browser sees a single origin: no CORS, and cookies just work. Uploaded
+ * pictures come the same way. Each of them has an address of its own, so browsers may keep them for good.
+ *
+ * @param onChange Is called when something may have changed, before the browser gets to know.
+ */
+export function createProxy(api: URL, onChange: () => void) {
   const agent = new Agent({ keepAlive: true });
 
   return (request: IncomingMessage, response: ServerResponse) => {
+    const isChange = request.method !== 'GET' && request.method !== 'HEAD';
     const upstream = send({
       agent,
       host: api.hostname,
@@ -27,9 +33,13 @@ export function createProxy(api: URL) {
     });
 
     upstream.on('response', (answer) => {
+      if (isChange) onChange();
       const headers = { ...answer.headers };
       delete headers['x-powered-by'];
       delete headers.connection;
+      if (request.url?.startsWith('/storage/pictures/') && answer.statusCode === 200) {
+        headers['cache-control'] = 'public, max-age=31536000, immutable';
+      }
 
       const isJson = headers['content-type']?.includes('json');
       const isLong = !(Number(headers['content-length']) < WORTH_COMPRESSING);
@@ -48,6 +58,8 @@ export function createProxy(api: URL) {
     });
 
     upstream.on('error', () => {
+      // The API may have done it, although we will never hear about it.
+      if (isChange) onChange();
       if (response.headersSent) {
         response.destroy();
         return;

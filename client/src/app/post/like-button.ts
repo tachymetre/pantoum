@@ -5,7 +5,7 @@ import { Session } from '../session/session';
 import { Icon } from '../ui/icon';
 import { icons } from '../ui/icons';
 import { Notice } from '../ui/notice';
-import { LikesStore } from './likes';
+import { ReactionsStore } from './reactions';
 
 @Component({
   selector: 'app-like-button',
@@ -68,7 +68,7 @@ import { LikesStore } from './likes';
   `,
 })
 export class LikeButton {
-  private readonly store = inject(LikesStore);
+  private readonly store = inject(ReactionsStore);
   private readonly session = inject(Session);
   private readonly router = inject(Router);
   private readonly notice = inject(Notice);
@@ -87,7 +87,7 @@ export class LikeButton {
 
     this.isBusy.set(true);
     try {
-      await this.store.toggle(this.post());
+      await this.store.toggleLike(this.post());
     } catch (error) {
       this.notice.show(messageOf(error));
     } finally {

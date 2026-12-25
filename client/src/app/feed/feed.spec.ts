@@ -5,7 +5,7 @@ import { answer, logIn, provideApp, request } from '../../testing/app';
 import { aStory, JONAS, summaries } from '../../testing/data';
 import { PostsApi } from '../api/posts-api';
 import type { PostFilter } from '../api/types';
-import { LikesStore } from '../post/likes';
+import { ReactionsStore } from '../post/reactions';
 import { Feed } from './feed';
 
 describe('Feed', () => {
@@ -79,6 +79,40 @@ describe('Feed', () => {
     expect(ids()).toHaveLength(10);
   });
 
+  it('keeps the last lists apart', async () => {
+    await open();
+    const done = feed.loadMore();
+    await answer('GET posts?before=21', { posts: summaries(20, 11), next: 11 });
+    await done;
+    await open({ search: 'cats' }, 'GET posts?search=cats');
+    await open({ author: 'kate-hill' }, 'GET posts?author=kate-hill');
+
+    await firstValueFrom(feed.open({ search: 'cats' }, true));
+    expect(ids()).toHaveLength(10);
+    expect(feed.filter()).toEqual({ search: 'cats' });
+    await firstValueFrom(feed.open({}, true));
+    expect(ids()).toHaveLength(20);
+    expect(feed.next()).toBe(11);
+  });
+
+  it('is fresh for visitors who do not go back', async () => {
+    await open();
+    const done = firstValueFrom(feed.open({}));
+    await answer('GET posts', { posts: summaries(31, 22), next: 22 });
+    await done;
+    expect(ids()[0]).toBe(31);
+  });
+
+  it('does not keep everything for ever', async () => {
+    await open();
+    for (const tag of ['a', 'b', 'c', 'd', 'e']) await open({ tag }, `GET posts?tag=${tag}`);
+    await firstValueFrom(feed.open({ tag: 'a' }, true));
+    const done = firstValueFrom(feed.open({}, true));
+    await answer('GET posts', { posts: summaries(31, 22), next: 22 });
+    await done;
+    expect(ids()[0]).toBe(31);
+  });
+
   it('is loaded again for somebody else', async () => {
     await open();
     await logIn(JONAS);
@@ -90,7 +124,7 @@ describe('Feed', () => {
 
   it('is loaded again when the visitor has published something', async () => {
     await open();
-    const draft = { title: 'New', body: aStory('Text'), tags: [] };
+    const draft = { title: 'New', body: aStory('Text'), theme: null, tags: [] };
     const published = firstValueFrom(TestBed.inject(PostsApi).create(draft));
     await answer('POST posts', { id: 31 }, 201);
     await published;
@@ -103,6 +137,10 @@ describe('Feed', () => {
 
   it('shares what it learns about likes', async () => {
     await open();
-    expect(TestBed.inject(LikesStore).of(25)()).toEqual({ likes: 4, liked: false });
+    expect(TestBed.inject(ReactionsStore).of(25)()).toEqual({
+      likes: 4,
+      liked: false,
+      comments: 2,
+    });
   });
 });

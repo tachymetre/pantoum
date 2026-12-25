@@ -1,0 +1,54 @@
+<button
+  type="button"
+  class="bell"
+  popovertarget="news"
+  [title]="label()"
+  [attr.aria-label]="label()"
+>
+  <app-icon [path]="icons.bell" />
+  @if (count() > 0) {
+    <span class="count">{{ count() > 9 ? '9+' : count() }}</span>
+  }
+</button>
+<div
+  #panel
+  id="news"
+  class="dropdown"
+  popover
+  role="group"
+  aria-label="News"
+  (toggle)="follow($event)"
+>
+  @if (error(); as error) {
+    <p>{{ error }}</p>
+  } @else if (notifications(); as notifications) {
+    <ul>
+      @for (news of notifications; track news.id) {
+        <li [class.is-new]="news.isNew">
+          <a
+            [routerLink]="['/post', news.post.id]"
+            [fragment]="news.comment === null ? undefined : 'comments'"
+            (click)="close()"
+          >
+            <app-avatar [avatar]="news.actor.avatar" />
+            <span>
+              <strong>{{ news.actor.name }}</strong>
+              @if (news.comment !== null) {
+                has commented on <em>{{ news.post.title }}</em>
+                <q>{{ news.comment }}</q>
+              } @else {
+                likes <em>{{ news.post.title }}</em>
+              }
+              <time [attr.datetime]="news.at">{{ news.at | timeAgo }}</time>
+            </span>
+          </a>
+        </li>
+      }
+    </ul>
+    @if (notifications.length === 0) {
+      <p>Nothing yet. This is where you hear from your readers.</p>
+    }
+  } @else {
+    <p>One moment…</p>
+  }
+</div>

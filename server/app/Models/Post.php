@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -24,13 +25,18 @@ use Illuminate\Support\Str;
  * @property Document $body
  * @property string $excerpt
  * @property int $words
+ * @property int|null $cover_id
+ * @property array<string, string>|null $theme
  * @property CarbonImmutable $created_at
  * @property int $likes_count
  * @property bool $liked
+ * @property int $comments_count
  * @property-read User $author
  * @property-read Collection<int, Tag> $tags
+ * @property-read Collection<int, Picture> $pictures
+ * @property-read Picture|null $cover
  */
-#[Fillable(['title', 'body'])]
+#[Fillable(['title', 'body', 'theme'])]
 class Post extends Model
 {
     /** @use HasFactory<PostFactory> */
@@ -41,10 +47,25 @@ class Post extends Model
         static::saving(function (Post $post): void {
             $text = Str::squish($post->body->text());
 
-            $post->excerpt = Str::limit($text, 200, '…', preserveWords: true);
+            $post->excerpt = self::shorten(Str::squish($post->body->prose()));
             $post->words = $text === '' ? 0 : substr_count($text, ' ') + 1;
-            $post->search = Search::fold($post->title.' '.$text);
+            $post->search = Search::fold($post->title.' '.$text.' '.$post->body->captions());
+            $post->cover_id = $post->body->pictures()[0] ?? null;
         });
+
+        static::saved(function (Post $post): void {
+            $post->pictures()->sync($post->body->pictures());
+        });
+    }
+
+    /**
+     * Ends in the middle of a sentence, but never with "word.…".
+     */
+    private static function shorten(string $text): string
+    {
+        $short = Str::limit($text, 200, '', preserveWords: true);
+
+        return $short === $text ? $text : rtrim($short, ' .,;:!?-–—').'…';
     }
 
     /**
@@ -64,11 +85,37 @@ class Post extends Model
     }
 
     /**
+     * @return HasMany<Comment, $this>
+     */
+    public function comments(): HasMany
+    {
+        return $this->hasMany(Comment::class);
+    }
+
+    /**
      * @return BelongsToMany<Tag, $this>
      */
     public function tags(): BelongsToMany
     {
         return $this->belongsToMany(Tag::class)->orderBy('name');
+    }
+
+    /**
+     * @return BelongsToMany<Picture, $this>
+     */
+    public function pictures(): BelongsToMany
+    {
+        return $this->belongsToMany(Picture::class);
+    }
+
+    /**
+     * The first picture stands for the whole post.
+     *
+     * @return BelongsTo<Picture, $this>
+     */
+    public function cover(): BelongsTo
+    {
+        return $this->belongsTo(Picture::class);
     }
 
     /**
@@ -80,9 +127,33 @@ class Post extends Model
     protected function withDetailsFor(Builder $query, ?User $reader): void
     {
         $query
-            ->with(['author:id,name,handle,avatar_emoji,avatar_color', 'tags:id,name,slug'])
-            ->withCount('likes')
+            ->with(['author:id,name,handle,avatar_emoji,avatar_color', 'tags:id,name,slug', 'cover'])
+            ->withCount(['likes', 'comments'])
             ->withExists(['likes as liked' => fn (Builder $likes) => $likes->where('user_id', $reader?->id)]);
+    }
+
+    /**
+     * Keeps the posts of an author. The database can go straight to them, no matter how many others there are.
+     *
+     * @param  Builder<Post>  $query
+     */
+    #[Scope]
+    protected function by(Builder $query, string $handle): void
+    {
+        $query->where('user_id', User::query()->select('id')->where('handle', $handle));
+    }
+
+    /**
+     * Keeps the posts with a tag, in the same way.
+     *
+     * @param  Builder<Post>  $query
+     */
+    #[Scope]
+    protected function about(Builder $query, string $slug): void
+    {
+        $query->whereIn('posts.id', DB::table('post_tag')
+            ->select('post_id')
+            ->where('tag_id', Tag::query()->select('id')->where('slug', $slug)));
     }
 
     /**
@@ -107,6 +178,6 @@ class Post extends Model
      */
     protected function casts(): array
     {
-        return ['body' => Document::class, 'liked' => 'boolean'];
+        return ['body' => Document::class, 'theme' => 'array', 'liked' => 'boolean'];
     }
 }

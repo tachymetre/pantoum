@@ -1,12 +1,26 @@
+app-backdrop {
+  overflow: hidden;
+  border-radius: var(--radius);
+}
+
+.is-themed {
+  padding: 0.75rem;
+}
+
 article {
   position: relative;
   display: grid;
   gap: 0.875rem;
   padding: 1.375rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow);
+}
+
+.is-themed article {
+  padding: 1.25rem 1.375rem;
+  box-shadow: 0 0.125rem 0.625rem rgb(0 0 0 / 20%);
+}
+
+.is-themed article.lined {
+  padding-inline-start: 2.25rem;
 }
 
 article:hover {
@@ -31,6 +45,7 @@ h2 {
 }
 
 app-byline,
+app-comment-count,
 app-like-button,
 app-tag-list {
   position: relative;
@@ -38,7 +53,7 @@ app-tag-list {
 }
 
 .excerpt {
-  font-family: var(--serif);
+  font-family: var(--font, var(--serif));
   font-size: 1.0625rem;
   line-height: 1.65;
   overflow-wrap: anywhere;
@@ -49,4 +64,39 @@ footer {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 1.25rem;
+}
+
+/* The picture stands next to the text. */
+article:has(img) {
+  grid-template-columns: 1fr auto;
+}
+
+article:has(img) > :not(img) {
+  grid-column: 1;
+}
+
+img {
+  grid-area: 1 / 2 / span 4 / auto;
+  align-self: center;
+  width: 10rem;
+  aspect-ratio: 1;
+  border-radius: 0.625rem;
+  background-size: cover;
+  object-fit: cover;
+}
+
+@media (width < 40rem) {
+  article:has(img) {
+    column-gap: 0.75rem;
+  }
+
+  img {
+    grid-row-end: span 2;
+    align-self: start;
+    width: 6rem;
+  }
+
+  article:has(img) > :is(.excerpt, footer) {
+    grid-column: 1 / -1;
+  }
 }

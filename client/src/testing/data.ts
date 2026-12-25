@@ -1,4 +1,4 @@
-import type { Author, Post, PostSummary } from '../app/api/types';
+import type { Author, Comment, Picture, Post, PostSummary, Profile } from '../app/api/types';
 import type { StoryDocument } from '../app/document/document';
 
 /** Every text is a paragraph. */
@@ -24,6 +24,19 @@ export const JONAS: Author = {
   avatar: { emoji: '🐻', color: '#caffbf' },
 };
 
+export function aPicture(changes: Partial<Picture> = {}): Picture {
+  const id = changes.id ?? 3;
+  return {
+    id,
+    width: 1200,
+    height: 800,
+    placeholder: 'data:image/webp;base64,UklGRg==',
+    src: `/storage/pictures/${id}/1200.webp`,
+    srcset: `/storage/pictures/${id}/480.webp 480w, /storage/pictures/${id}/1200.webp 1200w`,
+    ...changes,
+  };
+}
+
 export function aSummary(changes: Partial<PostSummary> = {}): PostSummary {
   return {
     id: 7,
@@ -33,8 +46,11 @@ export function aSummary(changes: Partial<PostSummary> = {}): PostSummary {
     publishedAt: '2026-12-24T18:00:00Z',
     likes: 4,
     liked: false,
+    comments: 2,
     tags: [{ name: 'travel', slug: 'travel' }],
     author: SANDRA,
+    cover: null,
+    theme: null,
     ...changes,
   };
 }
@@ -43,9 +59,36 @@ export function aPost(changes: Partial<Post> = {}): Post {
   return {
     ...aSummary(),
     body: aStory('It rained every single day. We loved it.'),
+    pictures: [],
+    conversation: { comments: [], next: null },
     mine: false,
     older: null,
     newer: null,
+    ...changes,
+  };
+}
+
+export function aProfile(changes: Partial<Profile> = {}): Profile {
+  return {
+    ...SANDRA,
+    bio: 'I look at the sky.',
+    theme: null,
+    blast: null,
+    joinedAt: '2026-03-01T00:00:00Z',
+    stories: 1,
+    likes: 2,
+    mine: false,
+    ...changes,
+  };
+}
+
+export function aComment(changes: Partial<Comment> = {}): Comment {
+  return {
+    id: 1,
+    body: 'Nice!',
+    createdAt: '2026-12-24T19:00:00Z',
+    author: JONAS,
+    removable: false,
     ...changes,
   };
 }

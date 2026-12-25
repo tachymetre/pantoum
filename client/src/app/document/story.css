@@ -1,7 +1,8 @@
 /* What authors can make of their text. Colors come in pairs, for light and dark paper, so they can always be read. */
 
 .story {
-  display: block;
+  /* Pictures that float must not hang out of it at the end. */
+  display: flow-root;
   font-size: 1.125rem;
   line-height: 1.7;
   overflow-wrap: break-word;
@@ -93,6 +94,166 @@
   text-underline-offset: 0.15em;
 }
 
+/* Pictures */
+
+.story .picture {
+  display: flow-root;
+  width: var(--width);
+  margin-inline: auto;
+}
+
+.story .picture.left {
+  float: left;
+  margin: 0.4em 1.5em 0.75em 0;
+}
+
+.story .picture.right {
+  float: right;
+  margin: 0.4em 0 0.75em 1.5em;
+}
+
+/* The text next to a picture begins at the same height. */
+.story > .picture:is(.left, .right):first-child + * {
+  margin-block-start: 0;
+}
+
+/* Things that lie around need some more space, except where there is a lot of it already. */
+.story > .picture:is(.polaroid, .tape, .stamp):not(.left, .right) {
+  margin-block: 2em;
+}
+
+.story > .picture:is(.polaroid, .tape, .stamp):not(.left, .right):first-child {
+  margin-block-start: 0;
+}
+
+.story > .picture:is(.polaroid, .tape, .stamp):not(.left, .right):last-child {
+  margin-block-end: 0;
+}
+
+/* Next to a very narrow column, nobody wants to read. */
+@media (width < 30rem) {
+  .story .picture {
+    width: max(var(--width), 40%);
+  }
+}
+
+/* What does not flow around pictures starts below them. */
+.story > :is(hr, .picture:not(.left, .right)) {
+  clear: both;
+}
+
+.story .frame {
+  position: relative;
+  rotate: var(--tilt);
+}
+
+.story .picture img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background-size: cover;
+  color: transparent;
+}
+
+.story figcaption {
+  padding-block-start: 0.5em;
+  color: var(--ink-soft);
+  font-size: 0.875em;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.story figcaption:empty {
+  display: none;
+}
+
+.story .rounded img {
+  border-radius: 1.25rem;
+}
+
+.story .circle img {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+/* Prints are white, on every paper. */
+.story :is(.polaroid, .tape, .stamp) .frame {
+  background: #fff;
+  color: #2c2c34;
+}
+
+.story :is(.polaroid, .tape, .stamp) figcaption {
+  color: #2c2c34;
+}
+
+.story .polaroid .frame {
+  padding: 5% 5% 0;
+  box-shadow: 0 0.5em 1.5em rgb(0 0 0 / 28%);
+}
+
+.story .polaroid figcaption {
+  display: block;
+  min-height: 3.5em;
+  padding-block: 0.9em;
+  font-family: 'Patrick Hand', 'Segoe Print', 'Bradley Hand', cursive;
+  font-size: 1.05em;
+}
+
+.story .tape .frame {
+  padding: 0.5em;
+  box-shadow: 0 0.25em 0.75em rgb(0 0 0 / 25%);
+}
+
+.story .tape .frame::before,
+.story .tape .frame::after {
+  position: absolute;
+  top: -0.7em;
+  width: 5em;
+  height: 1.5em;
+  background: rgb(255 236 150 / 72%);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 15%);
+  content: '';
+}
+
+.story .tape .frame::before {
+  left: -1.6em;
+  rotate: -38deg;
+}
+
+.story .tape .frame::after {
+  right: -1.6em;
+  rotate: 38deg;
+}
+
+.story .tape figcaption {
+  padding-block: 0.5em 0.1em;
+}
+
+/* The teeth of a stamp are cut out with circles along the edges. */
+.story .stamp {
+  filter: drop-shadow(0 0.15em 0.35em rgb(0 0 0 / 35%));
+}
+
+.story .stamp .frame {
+  --hole: 0.42em;
+
+  padding: 1em;
+  background: radial-gradient(circle, transparent var(--hole), #fff calc(var(--hole) + 0.5px))
+    calc(var(--hole) * -1.7) calc(var(--hole) * -1.7) / calc(var(--hole) * 3.4)
+    calc(var(--hole) * 3.4) round;
+}
+
+.story .stamp img {
+  outline: 0.5em solid #fff;
+}
+
+.story .stamp figcaption {
+  margin: 0.5em -0.5em -0.5em;
+  padding: 0.25em 0.5em;
+  background: #fff;
+}
+
 /* Dividers */
 
 .story hr {
@@ -132,6 +293,35 @@
   background: currentColor;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='12' fill='none' stroke='%23000' stroke-width='2.5'%3E%3Cpath d='M0 6q10-9 20 0t20 0'/%3E%3C/svg%3E")
     center / 40px 12px repeat-x;
+}
+
+/* Stickers have a white edge, as if they were cut out of a sheet. The editor has the same on a layer of its own. */
+
+.has-stickers {
+  position: relative;
+}
+
+.sticker {
+  position: absolute;
+  z-index: 1;
+  filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff)
+    drop-shadow(0 -2px 0 #fff) drop-shadow(0 2px 3px rgb(0 0 0 / 40%));
+  font-family: system-ui, sans-serif;
+  /* They shrink with the text on small screens. */
+  font-size: calc(var(--size) * min(1px, 0.2vw));
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.15;
+  pointer-events: none;
+  translate: -50% -50%;
+  user-select: none;
+  white-space: nowrap;
+}
+
+/* The space between the parts of a list is not for them. */
+.story .sticker {
+  margin: 0;
 }
 
 /* Formats of text. The toolbar shows samples of them. */

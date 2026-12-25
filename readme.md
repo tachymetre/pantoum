@@ -1,14 +1,43 @@
 # Pantoum
 
-Pantoum is a blogging service: people write stories, and everybody can read them. As one might suggest, writing is the
-closest form to time-travel we have for human-beings.
+Pantoum is a blogging service where every story looks the way its author wants: with pictures, emoji and stickers, with
+nine fonts and ten looks, and with falling snow, if that is what the story needs. It is inspired by
+[Yahoo! 360°](https://en.wikipedia.org/wiki/Yahoo_360%C2%B0), where a blog was a place of one's own, and not one more form
+to fill in.
+
+As one might suggest, writing is the closest form to time-travel we have for human-beings.
+
+![The home page: every card already looks like its story](docs/home.webp)
+
+## What you can do
+
+![Writing a story: a smiley becomes an emoji, a photo becomes a polaroid next to the text, it starts to snow, and a snowman is stuck on the photo](docs/editor.webp)
+
+- **Format your text** in nine colors, with five kinds of highlights, and with effects such as a rainbow or a glow. A `:)`
+  turns into a 🙂, as it should.
+- **Add pictures** by choosing, dragging or pasting them. Turn them into a polaroid or a stamp, tilt them, make them
+  smaller, and let the text flow around them.
+- **Put stickers** wherever you like: every emoji can be one.
+- **Move everything around**, with a mouse, a finger or a keyboard.
+- **Choose a look**, or make your own from colors, patterns, paper, fonts and weather. Whatever you pick, everything can be
+  read: colors that are too close to each other are nudged apart.
+- **Have a page of your own**, with a look and a _blast_, a short message that everybody hears on the home page.
+- **Hear from your readers**: they like and comment on your stories, and a bell tells you.
+- **Find something to read** by topic, by author, or by searching while you type.
+
+![Six stories, and six looks: stars, a notebook, bubblegum, a terminal, winter and the nineties](docs/looks.webp)
+
+Readers do not need any of that, not even JavaScript. Pantoum works with the keyboard and with screen readers, it is dark
+when the system is, and nothing moves for people who do not want it to. And it fits into a pocket:
+
+![The home page, a recipe and the page of an author on a phone](docs/phones.webp)
 
 ## Getting started
 
 You need
 
 - [Node.js](https://nodejs.org) 22.22, 24.15, 26 or newer
-- [PHP](https://www.php.net) 8.3 or newer, with the `intl`, `mbstring` and `pdo_sqlite` extensions
+- [PHP](https://www.php.net) 8.3 or newer, with the `gd`, `intl`, `mbstring` and `pdo_sqlite` extensions
 - [Composer](https://getcomposer.org)
 
 ```bash
@@ -33,8 +62,40 @@ To see Pantoum as fast as its readers would, run `npm run preview`, and open htt
 | `npm test`        | Runs the unit, component and integration tests of the client, and those of the API |
 | `npm run e2e`     | Builds the app, and tests it in a real browser with the real API                   |
 | `npm run lint`    | Checks the code with ESLint, Prettier, Pint and PHPStan                            |
+| `npm run setup`   | Starts over: installs the packages of the API, and fills the database anew         |
 
-The browser tests need a browser: `npx playwright install chromium` downloads one.
+The browser tests need a browser: `npx playwright install chromium` downloads one. On GitHub, all of these checks run for
+every pull request.
+
+## How fast it is
+
+Pantoum began in 2016, with AngularJS 1.5 and Laravel 5.2. These are that version and this one on the same computer, one
+after the other: the list of stories on an emulated slow phone (a quarter of the computer's speed, 1.6 Mbit/s, 150 ms
+delay), with an empty cache, as the median of five visits.
+
+|                                                             | 2016           | Now                   |
+| ----------------------------------------------------------- | -------------- | --------------------- |
+| Something appears                                           | 3.1 s          | **0.5 s**             |
+| The stories can be read                                     | 3.6 s          | **0.5 s**             |
+| Downloads                                                   | 601 kB         | **337 kB**            |
+| … of which scripts                                          | 364 kB         | **121 kB**            |
+| Layout shifts (CLS)                                         | 0.085          | **0.007**             |
+| Time for which the page is too busy to react                | **0.1 s**      | 0.3 s                 |
+| Lighthouse: performance, accessibility, best practices, SEO | 64, 80, 96, 82 | **96, 100, 100, 100** |
+
+One number is worse: ten designed cards are more work for a phone than ten white ones. The work is split, so that the page
+can react in between, and nothing that somebody clicks in the first moments is lost. Lighthouse brings its own emulated
+phone; a story gets 100 for performance there, and so does the home page on a desktop computer.
+
+What makes the difference:
+
+- The server sends finished pages, together with their data. Guests get them from memory: about 800 home pages per second,
+  instead of 35 when each of them is made anew.
+- The text of a story is never built a second time in the browser.
+- Fonts, pictures and the editor are only loaded by those who need them, and pictures in the size in which they are shown.
+- A page only names fonts that are there. Before, browsers spent most of the first layout on searching the device for the
+  others.
+- Budgets for scripts, requests and layout shifts are part of the build and of the browser tests, so it stays that way.
 
 ## How it is built
 

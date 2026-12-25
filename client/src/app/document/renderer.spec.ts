@@ -1,11 +1,13 @@
 import everything from '../../../../server/tests/fixtures/everything.json';
+import { aPicture } from '../../testing/data';
+import type { Picture } from '../api/types';
 import type { Inline, StoryDocument } from './document';
 import { Renderer } from './renderer';
 
 describe('Renderer', () => {
-  function render(story: StoryDocument): string {
+  function render(story: StoryDocument, ...pictures: Picture[]): string {
     const host = document.createElement('div');
-    host.append(new Renderer(document).render(story));
+    host.append(new Renderer(document).render(story, pictures));
     return host.innerHTML;
   }
   const line = (...content: Inline[]) =>
@@ -19,10 +21,90 @@ describe('Renderer', () => {
         '<span class="ink red">red</span>, <span class="huge">huge</span><br>',
         '<mark class="marker yellow">marked <strong>and bold</strong></mark> and ',
         '<a href="https://example.com/?a=1&amp;b=2#c" rel="nofollow ugc">a link</a>. Tiếng Việt 🦊</p>',
-        '<blockquote class="right">Writing is a passion</blockquote>',
+        '<blockquote class="right has-stickers">Writing is a passion',
+        '<span class="sticker" aria-hidden="true" style="left: 90%; top: 20%; --size: 96; rotate: -12deg">🦄</span>',
+        '<span class="sticker" aria-hidden="true" style="left: 5%; top: 100%; --size: 40; rotate: 8deg">❤️</span>',
+        '</blockquote>',
         '<ul><li><p>One</p><ol><li><p>Inside</p></li></ol></li><li><p>Two</p></li></ul>',
         '<hr class="stars"><hr><p></p>',
       ].join(''),
+    );
+  });
+
+  describe('shows pictures', () => {
+    const story: StoryDocument = {
+      type: 'doc',
+      content: [
+        {
+          type: 'picture',
+          attrs: {
+            id: 3,
+            frame: 'polaroid',
+            tilt: -4,
+            width: 60,
+            align: 'left',
+            caption: '<Cat>',
+            alt: 'A cat',
+          },
+        },
+        { type: 'paragraph' },
+        { type: 'picture', attrs: { id: 4 } },
+      ],
+    };
+    const [first, , second] = (() => {
+      const host = document.createElement('div');
+      host.innerHTML = render(
+        story,
+        aPicture({ id: 3 }),
+        aPicture({ id: 4, src: '/party.gif', srcset: undefined, still: '/still.webp' }),
+      );
+      return [...host.children] as HTMLElement[];
+    })();
+
+    it('with the looks that their author wants', () => {
+      expect(first?.className).toBe('picture polaroid left');
+      expect(first?.getAttribute('style')).toBe('--width: 60%; --tilt: -4deg');
+      expect(first?.querySelector('figcaption')?.textContent).toBe('<Cat>');
+      expect(first?.querySelector('img')?.alt).toBe('A cat');
+    });
+
+    it('in the size that the screen needs, without moving the text when they arrive', () => {
+      const image = first?.querySelector('img');
+      expect(image?.srcset).toContain('/480.webp 480w');
+      expect(image?.sizes).toBe('(max-width: 48rem) 60vw, 384px');
+      expect([image?.width, image?.height]).toEqual([1200, 800]);
+    });
+
+    it('at once when they are at the top, and later when they are not', () => {
+      const [urgent, lazy] = [first, second].map((figure) => figure?.querySelector('img'));
+      expect(urgent?.getAttribute('loading')).toBe('eager');
+      expect(urgent?.getAttribute('fetchpriority')).toBe('high');
+      expect(lazy?.getAttribute('loading')).toBe('lazy');
+      expect(lazy?.hasAttribute('fetchpriority')).toBe(false);
+    });
+
+    it('and does not move them if nobody wants that', () => {
+      const still = second?.querySelector('picture > source');
+      expect(still?.getAttribute('media')).toBe('(prefers-reduced-motion: reduce)');
+      expect(still?.getAttribute('srcset')).toBe('/still.webp');
+      expect(second?.querySelector('picture > img')?.getAttribute('src')).toBe('/party.gif');
+    });
+
+    it('but only if there is one', () => {
+      expect(render(story)).toBe('<p></p>');
+    });
+  });
+
+  it('puts stickers on lists into the last item, because nothing else may be there', () => {
+    const sticker = { emoji: '🦄', x: 50, y: 50, size: 64, tilt: 0 };
+    const item = { type: 'listItem', content: [{ type: 'paragraph' }] } as const;
+    const list = {
+      type: 'bulletList',
+      attrs: { stickers: [sticker] },
+      content: [item, item],
+    } as const;
+    expect(render({ type: 'doc', content: [list] })).toMatch(
+      /^<ul class="has-stickers"><li><p><\/p><\/li><li><p><\/p><span class="sticker"[^>]*>🦄<\/span><\/li><\/ul>$/,
     );
   });
 

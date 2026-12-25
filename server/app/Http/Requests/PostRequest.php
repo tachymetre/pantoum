@@ -2,21 +2,25 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Picture;
 use App\Support\Document;
+use App\Support\Look;
 use App\Support\MalformedDocument;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rules\In;
 
 class PostRequest extends FormRequest
 {
     private Document $document;
 
     /**
-     * @return array<string, list<string|Closure>>
+     * @return array<string, list<string|Closure|In>>
      */
     public function rules(): array
     {
         return [
+            ...Look::rules(),
             'title' => ['required', 'string', 'max:120'],
             'body' => ['required', $this->checkDocument(...)],
             'tags' => ['array', 'max:5'],
@@ -27,6 +31,14 @@ class PostRequest extends FormRequest
     public function document(): Document
     {
         return $this->document;
+    }
+
+    /**
+     * @return array<string, string>|null
+     */
+    public function theme(): ?array
+    {
+        return Look::from($this->array('theme'));
     }
 
     /**
@@ -57,6 +69,14 @@ class PostRequest extends FormRequest
 
         if ($this->document->isBlank()) {
             $fail('There is nothing to read yet.');
+        }
+
+        // Nobody can use the pictures of others, or find out which ones there are.
+        $pictures = $this->document->pictures();
+        $own = Picture::query()->whereKey($pictures)->where('user_id', $this->user()?->id)->count();
+
+        if ($own !== count($pictures)) {
+            $fail('One of the pictures is not there any more.');
         }
     }
 }

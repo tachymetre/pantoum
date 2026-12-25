@@ -5,8 +5,8 @@ import { catchError, switchMap, throwError } from 'rxjs';
 const PAGE_EXPIRED = 419;
 
 /**
- * Laravel refuses changes without a valid CSRF token, for example when the session has expired. Asking for the session
- * brings a new token as a cookie, and then a second try works.
+ * Laravel refuses changes without a valid CSRF token, for example when the session has expired. With a new one, which comes
+ * as a cookie, a second try works.
  */
 export const csrfRetry: HttpInterceptorFn = (request, next) => {
   const http = inject(HttpClient);

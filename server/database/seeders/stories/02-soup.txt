@@ -1,0 +1,31 @@
+title: My grandmother's noodle soup
+author: Jonas Berg
+tags: food, family
+comments: I burned my onion by accident. Does that count? | It counts double. | My kitchen smells like this now, and the neighbours are already ringing. 🍜 | Only one star anise. I have learned that the hard way.
+page: #c9a97c
+backdrop: checks
+paper: #fffdf4
+texture: lined
+accent: #1b63bd
+font: hand
+titleFont: hand
+
+She never wrote it down. {line-yellow|"You will know when it is ready"} was the whole recipe, and for years I did not know.
+
+![noodles] width=45 align=right frame=circle alt="A bowl of noodle soup with an egg and chopsticks"
+
+Last Sunday I finally got it right. My kitchen smelled like her kitchen, and I had to sit down for a moment.
+
+## You need
+
+- Bones, and all the time in the world
+- One onion, {circle-red|burned on purpose}
+- Star anise, but only one. _Only one!_
+- Noodles, spring onions, an egg
+@🌶️ 90 70 60 24
+
+## You do
+
+Let it simmer until the neighbours ring the bell. {huge|🍜} Then invite them in, because there is always enough for everybody. That was the other half of the recipe.
+
+> Eat while it is hot. You can talk later.

@@ -1,0 +1,135 @@
+<div class="presets" role="group" aria-label="Looks">
+  <button type="button" [attr.aria-pressed]="theme() === null" (click)="theme.set(null)">
+    <span class="usual"><span>Pantoum</span></span>
+  </button>
+  @for (preset of presets; track preset.name) {
+    <button type="button" [attr.aria-pressed]="isCurrent(preset)" (click)="theme.set(preset.theme)">
+      <app-backdrop [theme]="preset.theme">
+        <span class="title" [appPaper]="preset.theme">{{ preset.name }}</span>
+      </app-backdrop>
+    </button>
+  }
+</div>
+
+<fieldset>
+  <legend>Page</legend>
+  <input
+    type="color"
+    aria-label="Color of the page"
+    [value]="current().page"
+    (input)="change({ page: valueOf($event) })"
+  />
+  <button
+    type="button"
+    class="swatch"
+    aria-label="plain"
+    title="plain"
+    [style.background]="current().page"
+    [attr.aria-pressed]="!current().backdrop"
+    (click)="change({ backdrop: null })"
+  ></button>
+  @for (backdrop of backdrops; track backdrop) {
+    <button
+      type="button"
+      class="swatch"
+      [attr.aria-label]="backdrop"
+      [title]="backdrop"
+      [attr.aria-pressed]="current().backdrop === backdrop"
+      (click)="change({ backdrop })"
+    >
+      <app-backdrop
+        [theme]="{
+          page: current().page,
+          paper: current().paper,
+          accent: current().accent,
+          backdrop,
+        }"
+      />
+    </button>
+  }
+</fieldset>
+
+<fieldset>
+  <legend>Paper</legend>
+  <input
+    type="color"
+    aria-label="Color of the paper"
+    [value]="current().paper"
+    (input)="change({ paper: valueOf($event) })"
+  />
+  <button
+    type="button"
+    class="word"
+    [attr.aria-pressed]="!current().texture"
+    (click)="change({ texture: null })"
+  >
+    blank
+  </button>
+  @for (texture of textures; track texture) {
+    <button
+      type="button"
+      class="word"
+      [attr.aria-pressed]="current().texture === texture"
+      (click)="change({ texture })"
+    >
+      {{ texture }}
+    </button>
+  }
+</fieldset>
+
+<fieldset>
+  <legend>Links and ornaments</legend>
+  <input
+    type="color"
+    aria-label="Color of links and ornaments"
+    [value]="current().accent"
+    (input)="change({ accent: valueOf($event) })"
+  />
+</fieldset>
+
+@for (kind of fontKinds; track kind.part) {
+  <fieldset>
+    <legend>{{ kind.name }}</legend>
+    <button
+      type="button"
+      class="word"
+      [attr.aria-pressed]="!current()[kind.part]"
+      (click)="setFont(kind.part, null)"
+    >
+      Usual
+    </button>
+    @for (font of fonts; track font[0]) {
+      <button
+        type="button"
+        class="word"
+        [style.font-family]="fontFamily(font[0])"
+        [attr.aria-pressed]="current()[kind.part] === font[0]"
+        (click)="setFont(kind.part, font[0])"
+      >
+        {{ font[1] }}
+      </button>
+    }
+  </fieldset>
+}
+
+<fieldset>
+  <legend>Weather</legend>
+  <button
+    type="button"
+    class="word"
+    [attr.aria-pressed]="!current().weather"
+    (click)="change({ weather: null })"
+  >
+    calm
+  </button>
+  @for (weather of weathers; track weather) {
+    <button
+      type="button"
+      class="word"
+      [attr.aria-pressed]="current().weather === weather"
+      (click)="change({ weather })"
+    >
+      {{ signs[weather] }} {{ weather }}
+    </button>
+  }
+</fieldset>

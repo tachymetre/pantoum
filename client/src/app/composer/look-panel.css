@@ -1,0 +1,87 @@
+:host {
+  display: grid;
+  gap: 1rem;
+  width: 22rem;
+  max-width: 100%;
+}
+
+.presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+  gap: 0.5rem;
+}
+
+.presets button {
+  overflow: hidden;
+  padding: 0;
+}
+
+.presets :is(.usual, app-backdrop) {
+  display: block;
+  padding: 0.5rem 0.375rem 0;
+  border-radius: 0.5rem;
+}
+
+.usual {
+  background: var(--page);
+}
+
+.presets .title,
+.usual span {
+  display: grid;
+  height: 2.75rem;
+  border-radius: 0.375rem 0.375rem 0 0;
+  background-color: var(--surface);
+  font-family: var(--title-font, inherit);
+  font-size: 1.0625rem;
+  place-items: center;
+}
+
+.presets .title.lined {
+  background-size: auto;
+}
+
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  margin-bottom: 0.375rem;
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+[type='color'] {
+  width: 3rem;
+  height: 2.25rem;
+  padding: 0.125rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.swatch {
+  overflow: hidden;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  outline: 1px solid var(--line);
+}
+
+.swatch app-backdrop {
+  height: 100%;
+}
+
+.word {
+  min-height: 2.25rem;
+  padding: 0.25rem 0.625rem;
+  outline: 1px solid var(--line);
+}
