@@ -1,6 +1,7 @@
 title: My grandmother's noodle soup
 author: Jonas Berg
 tags: food, family
+comments: I burned my onion by accident. Does that count? | It counts double. | My kitchen smells like this now, and the neighbours are already ringing. 🍜 | Only one star anise. I have learned that the hard way.
 page: #c9a97c
 backdrop: checks
 paper: #fffdf4

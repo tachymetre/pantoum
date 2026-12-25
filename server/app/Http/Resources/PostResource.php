@@ -8,6 +8,8 @@ use Illuminate\Http\Request;
 /**
  * A post on its own page.
  *
+ * @property Post $resource
+ *
  * @mixin Post
  */
 class PostResource extends PostSummaryResource
@@ -21,6 +23,8 @@ class PostResource extends PostSummaryResource
             ...parent::toArray($request),
             'body' => $this->body,
             'pictures' => PictureResource::collection($this->pictures),
+            // Most conversations are short, so this saves readers another request.
+            'conversation' => new ConversationResource($this->resource),
             'mine' => $this->user_id === $request->user()?->id,
             'older' => $this->neighbour('<', 'desc'),
             'newer' => $this->neighbour('>', 'asc'),

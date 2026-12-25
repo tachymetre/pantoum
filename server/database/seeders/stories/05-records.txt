@@ -1,6 +1,7 @@
 title: Side B is always better
 author: Anna Jansen
 tags: music
+comments: Song number three, always. You can hear the chair, too!
 page: #6769b0
 backdrop: stripes
 paper: #fffbd6

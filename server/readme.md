@@ -37,8 +37,11 @@ All addresses start with `/api/v1`. Everything is JSON.
 | `DELETE /session`            | Logs out                                                                | everybody        |
 | `POST /users`                | Creates an account with `name`, `email` and `password`                  | everybody        |
 | `GET /posts`                 | Lists posts, ten at a time: `?before=`, `?search=`, `?tag=`, `?author=` | everybody        |
-| `GET /posts/{id}`            | A post with its text and neighbours                                     | everybody        |
-| `POST /posts`                | Publishes a post with `title`, `body` (a document) and `tags`           | logged-in users  |
+| `GET /posts/{id}`            | A post with its text, first comments and neighbours                     | everybody        |
+| `GET /posts/{id}/comments`   | More comments on a post: `?after=` continues where the last ones ended  | everybody        |
+| `POST /posts/{id}/comments`  | Comments on a post with `body`                                          | logged-in users  |
+| `DELETE /comments/{id}`      | Removes a comment                                                       | its author, and the author of the post |
+| `POST /posts`                | Publishes a post with `title`, `body` (a document), `theme` and `tags`  | logged-in users  |
 | `PUT /posts/{id}`            | Changes a post                                                          | its author       |
 | `DELETE /posts/{id}`         | Deletes a post                                                          | its author       |
 | `PUT /posts/{id}/like`       | Likes a post                                                            | logged-in users  |

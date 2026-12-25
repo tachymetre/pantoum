@@ -1,6 +1,7 @@
 title: Three days at sea, and I only fell in once
 author: Carla Alonso
 tags: travel
+comments: Your uncle has sent me the photo. It is wonderful.
 page: #ff7a5c
 backdrop: sunset
 paper: #fff7ee

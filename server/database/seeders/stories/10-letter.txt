@@ -1,6 +1,7 @@
 title: A letter to myself, ten years ago
 author: Anna Jansen
 tags: writing
+comments: I am not crying. | You are. 💌
 page: #f9cfd9
 backdrop: flowers
 paper: #fffafb
