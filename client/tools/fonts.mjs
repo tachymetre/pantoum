@@ -9,12 +9,18 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 
 /**
- * Key, package, name, weights, and what to use until it is there. Every font that a browser has to look for on the device
- * takes time, just when the page is about to appear. So there is only one, and if possible one that is in use anyway.
+ * Key, package, name, weights, and what to use until it is there. That is always something that the page uses anyway:
+ * every font that a browser has to look for on the device takes time, just when the page is about to appear.
  */
 const FONTS = [
-  ['lora', '@fontsource-variable/lora', 'Lora', '400 700', 'serif'],
-  ['playfair', '@fontsource-variable/playfair-display', 'Playfair Display', '400 900', 'serif'],
+  ['lora', '@fontsource-variable/lora', 'Lora', '400 700', 'var(--serif)'],
+  [
+    'playfair',
+    '@fontsource-variable/playfair-display',
+    'Playfair Display',
+    '400 900',
+    'var(--serif)',
+  ],
   ['hand', '@fontsource/patrick-hand', 'Patrick Hand', '400', 'var(--sans)'],
   ['script', '@fontsource-variable/dancing-script', 'Dancing Script', '400 700', 'var(--sans)'],
   ['round', '@fontsource-variable/baloo-2', 'Baloo 2', '400 800', 'var(--sans)'],
@@ -50,7 +56,8 @@ for (const [key, name, family, weight, fallback] of FONTS) {
     return file;
   });
   lines.push(`  ${key}: {
-    family: ${JSON.stringify(`'${family}', ${fallback}`)},
+    name: ${JSON.stringify(family)},
+    fallback: ${JSON.stringify(fallback)},
     css: faces('${family}', '${weight}', ${JSON.stringify(files)}),
   },`);
   licenses.push(`${family}\n${readFileSync(join(source, 'LICENSE'), 'utf8').split('\n')[0]}`);

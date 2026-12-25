@@ -10,6 +10,9 @@
 i {
   position: absolute;
   top: 0;
+
+  /* It is the same for all. A browser has to look for the characters again in every size. */
+  font-size: 2.3rem;
   font-style: normal;
   line-height: 1;
   animation: fall linear infinite;
@@ -51,22 +54,22 @@ button {
 
 @keyframes fall {
   from {
-    transform: translate(0, -3rem);
+    transform: translate(0, -3rem) rotate(0deg) scale(var(--scale));
   }
 
   to {
-    transform: translate(var(--sway), 105vh) rotate(var(--spin));
+    transform: translate(var(--sway), 105vh) rotate(var(--spin)) scale(var(--scale));
   }
 }
 
 @keyframes twinkle {
   from {
     opacity: 0.1;
-    transform: scale(0.6);
+    transform: scale(calc(0.6 * var(--scale)));
   }
 
   to {
     opacity: 1;
-    transform: scale(1);
+    transform: scale(var(--scale));
   }
 }

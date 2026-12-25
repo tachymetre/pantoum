@@ -17,7 +17,8 @@ const faces = (family: string, weight: string, files: readonly string[]) =>
 
 export const FONT_FACES = {
   lora: {
-    family: "'Lora', serif",
+    name: 'Lora',
+    fallback: 'var(--serif)',
     css: faces('Lora', '400 700', [
       'lora-vietnamese-98C22DE8.woff2',
       'lora-latin-ext-2A2D9C22.woff2',
@@ -25,7 +26,8 @@ export const FONT_FACES = {
     ]),
   },
   playfair: {
-    family: "'Playfair Display', serif",
+    name: 'Playfair Display',
+    fallback: 'var(--serif)',
     css: faces('Playfair Display', '400 900', [
       'playfair-display-vietnamese-EF644622.woff2',
       'playfair-display-latin-ext-42898AD4.woff2',
@@ -33,7 +35,8 @@ export const FONT_FACES = {
     ]),
   },
   hand: {
-    family: "'Patrick Hand', var(--sans)",
+    name: 'Patrick Hand',
+    fallback: 'var(--sans)',
     css: faces('Patrick Hand', '400', [
       'patrick-hand-vietnamese-7813E19E.woff2',
       'patrick-hand-latin-ext-C16846BA.woff2',
@@ -41,7 +44,8 @@ export const FONT_FACES = {
     ]),
   },
   script: {
-    family: "'Dancing Script', var(--sans)",
+    name: 'Dancing Script',
+    fallback: 'var(--sans)',
     css: faces('Dancing Script', '400 700', [
       'dancing-script-vietnamese-AA3C9DAB.woff2',
       'dancing-script-latin-ext-35F77AD5.woff2',
@@ -49,7 +53,8 @@ export const FONT_FACES = {
     ]),
   },
   round: {
-    family: "'Baloo 2', var(--sans)",
+    name: 'Baloo 2',
+    fallback: 'var(--sans)',
     css: faces('Baloo 2', '400 800', [
       'baloo-2-vietnamese-FB54AF34.woff2',
       'baloo-2-latin-ext-DFD52EE2.woff2',
@@ -57,7 +62,8 @@ export const FONT_FACES = {
     ]),
   },
   comic: {
-    family: "'Bangers', var(--sans)",
+    name: 'Bangers',
+    fallback: 'var(--sans)',
     css: faces('Bangers', '400', [
       'bangers-vietnamese-3275F18F.woff2',
       'bangers-latin-ext-2C9576BB.woff2',
@@ -65,7 +71,8 @@ export const FONT_FACES = {
     ]),
   },
   poster: {
-    family: "'Lobster', var(--sans)",
+    name: 'Lobster',
+    fallback: 'var(--sans)',
     css: faces('Lobster', '400', [
       'lobster-vietnamese-9B4B385E.woff2',
       'lobster-latin-ext-51A1F5B2.woff2',
@@ -73,7 +80,8 @@ export const FONT_FACES = {
     ]),
   },
   typewriter: {
-    family: "'Space Mono', monospace",
+    name: 'Space Mono',
+    fallback: 'monospace',
     css: faces('Space Mono', '400', [
       'space-mono-vietnamese-A748973D.woff2',
       'space-mono-latin-ext-44AD50C7.woff2',
@@ -81,7 +89,8 @@ export const FONT_FACES = {
     ]),
   },
   pixel: {
-    family: "'VT323', monospace",
+    name: 'VT323',
+    fallback: 'monospace',
     css: faces('VT323', '400', [
       'vt323-vietnamese-84B335A5.woff2',
       'vt323-latin-ext-4435F062.woff2',

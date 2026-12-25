@@ -36,17 +36,27 @@ export function backdropStyle(theme: Theme | null): Record<string, string> {
   };
 }
 
-/** For the paper and everything on it. All other colors follow from the color scheme. */
-export function paperStyle(theme: Theme | null): Record<string, string> {
+/**
+ * For the paper and everything on it. All other colors follow from the color scheme.
+ *
+ * @param fonts Those that are loaded already
+ */
+export function paperStyle(theme: Theme | null, fonts: ReadonlySet<Font>): Record<string, string> {
   if (!theme) return {};
   const paper = legiblePaper(theme.paper);
   return {
     'color-scheme': isDark(paper) ? 'dark' : 'light',
     '--surface': paper,
     '--accent': legibleAccent(theme.accent, paper),
-    ...(theme.font && { '--font': fontFamily(theme.font) }),
-    ...(theme.titleFont && { '--title-font': fontFamily(theme.titleFont) }),
+    ...(theme.font && { '--font': fontFamily(theme.font, fonts.has(theme.font)) }),
+    ...(theme.titleFont && {
+      '--title-font': fontFamily(theme.titleFont, fonts.has(theme.titleFont)),
+    }),
   };
 }
 
-export const fontFamily = (font: Font) => FONT_FACES[font].family;
+/** Fonts that are not loaded yet are not even named, because browsers would look for them on the device. */
+export function fontFamily(font: Font, isLoaded = true): string {
+  const { name, fallback } = FONT_FACES[font];
+  return isLoaded ? `'${name}', ${fallback}` : fallback;
+}

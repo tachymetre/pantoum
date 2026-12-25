@@ -26,6 +26,17 @@ describe('fonts', () => {
     });
     fonts.load('lora');
     expect(loaded()).toEqual(['font-lora', 'font-pixel']);
+    expect([...fonts.loaded()]).toEqual(['lora', 'pixel']);
+  });
+
+  it('may have come from the server', () => {
+    const style = document.createElement('style');
+    style.id = 'font-round';
+    document.head.append(style);
+    const fonts = TestBed.inject(Fonts);
+    expect([...fonts.loaded()]).toEqual(['round']);
+    fonts.load('round');
+    expect(loaded()).toEqual(['font-round']);
   });
 
   it('all have a name, and files that exist', () => {
