@@ -26,19 +26,26 @@
       @for (news of notifications; track news.id) {
         <li [class.is-new]="news.isNew">
           <a
-            [routerLink]="news.post ? ['/post', news.post.id] : myPage()"
-            [fragment]="news.comment === null ? undefined : news.post ? 'comments' : 'guestbook'"
+            [routerLink]="placeOf(news).path"
+            [fragment]="placeOf(news).fragment"
             (click)="close()"
           >
             <app-avatar [avatar]="news.actor.avatar" />
             <span>
               <strong>{{ news.actor.name }}</strong>
-              @if (!news.post) {
-                has written in your guestbook
-              } @else if (news.comment === null) {
-                likes <em>{{ news.post.title }}</em>
-              } @else {
-                has commented on <em>{{ news.post.title }}</em>
+              @switch (news.about) {
+                @case ('friend') {
+                  has added you as a friend
+                }
+                @case ('guestbook') {
+                  has written in your guestbook
+                }
+                @case ('comment') {
+                  has commented on <em>{{ news.post?.title }}</em>
+                }
+                @case ('like') {
+                  likes <em>{{ news.post?.title }}</em>
+                }
               }
               @if (news.comment !== null) {
                 <q>{{ news.comment }}</q>

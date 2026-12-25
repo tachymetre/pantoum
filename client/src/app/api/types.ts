@@ -66,6 +66,8 @@ export interface Post extends PostSummary {
   readonly conversation: Conversation;
   /** Whether the visitor wrote it, and may change it. */
   readonly mine: boolean;
+  /** Whether the visitor has added the author as a friend. */
+  readonly isByFriend: boolean;
   readonly older: PostLink | null;
   readonly newer: PostLink | null;
 }
@@ -95,6 +97,8 @@ export interface PostDraft {
 }
 
 export interface PostPage {
+  /** The newest ones by friends of the visitor, at the beginning of the list of everything. They are in `posts`, too. */
+  readonly fromFriends: readonly PostSummary[];
   readonly posts: readonly PostSummary[];
   /** Continue with `before` set to this. It is null at the end. */
   readonly next: number | null;
@@ -104,6 +108,7 @@ export interface PostFilter {
   readonly search?: string;
   readonly tag?: string;
   readonly author?: string;
+  readonly from?: 'friends';
   /** Only posts that are older than this one. */
   readonly before?: number;
 }
@@ -121,7 +126,7 @@ export interface ListItem {
 
 /** Something that authors put on their page. */
 export type Box =
-  | { readonly kind: 'stories' | 'guestbook'; readonly title?: string }
+  | { readonly kind: 'stories' | 'guestbook' | 'friends'; readonly title?: string }
   | { readonly kind: 'note'; readonly text: string; readonly color: Color }
   | {
       readonly kind: 'list';
@@ -154,6 +159,13 @@ export interface Guestbook {
   readonly next: number | null;
 }
 
+/** A part of those whom somebody has added as friends, with the latest ones first. */
+export interface Friends {
+  readonly people: readonly Author[];
+  /** Continue with `before` set to this. It is null at the end. */
+  readonly next: number | null;
+}
+
 /** The page of a user. */
 export interface Profile extends Author {
   readonly bio: string | null;
@@ -167,18 +179,23 @@ export interface Profile extends Author {
   readonly boxes: Boxes;
   /** All pictures in the boxes. */
   readonly pictures: readonly Picture[];
-  /** Only there if one of the boxes is a guestbook. */
+  /** Only there if one of the boxes shows it, or if this is the page of the visitor. */
   readonly guestbook: Guestbook | null;
+  /** The same is true for these. */
+  readonly friends: Friends | null;
+  /** Whether the visitor has added them as a friend. */
+  readonly isFriend: boolean;
   readonly mine: boolean;
 }
 
-/** Somebody likes a story of the visitor, has commented on it, or has written in the guestbook. */
+/** Somebody has done something that concerns the visitor. */
 export interface Notification {
   readonly id: number;
+  readonly about: 'comment' | 'friend' | 'guestbook' | 'like';
   readonly actor: Author;
-  /** Without one, this is about the guestbook. */
+  /** What they like, or have commented on. */
   readonly post: PostLink | null;
-  /** The beginning of what somebody has written. Without it, this is about a like. */
+  /** The beginning of what they have written. */
   readonly comment: string | null;
   readonly at: string;
   readonly isNew: boolean;

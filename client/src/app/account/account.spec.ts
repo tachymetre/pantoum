@@ -2,7 +2,7 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import type { Router } from '@angular/router';
 import { answer, fill, find, logIn, provideApp, request, visit } from '../../testing/app';
-import { SANDRA } from '../../testing/data';
+import { aPage, SANDRA } from '../../testing/data';
 import { Session } from '../session/session';
 
 describe('the account pages', () => {
@@ -127,7 +127,7 @@ describe('the account pages', () => {
   it('are not for people who are logged in', async () => {
     await logIn(SANDRA);
     const { router } = await visit('/login', {
-      'GET posts': { posts: [], next: null },
+      'GET posts': aPage([]),
       'GET highlights': { tags: [], posts: [], blasts: [] },
     });
     expect(router.url).toBe('/');

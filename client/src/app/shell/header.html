@@ -39,6 +39,9 @@
       </p>
       <a [routerLink]="'/@' + user.handle"><app-icon [path]="icons.user" /> My page</a>
       <a routerLink="/write"><app-icon [path]="icons.pen" /> Write a story</a>
+      <a routerLink="/" [queryParams]="{ from: 'friends' }">
+        <app-icon [path]="icons.friends" /> Stories of my friends
+      </a>
       <button type="button" (click)="logOut()"><app-icon [path]="icons.logOut" /> Log out</button>
     </div>
   } @else {

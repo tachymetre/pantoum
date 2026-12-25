@@ -3,6 +3,7 @@ import type { Box, Profile } from '../api/types';
 import { PostList } from '../feed/post-list';
 import { Paper } from '../look/paper';
 import { Favourites } from './favourites';
+import { FriendsBox } from './friends-box';
 import { GuestbookBox } from './guestbook-box';
 import { Note } from './note';
 import { PhotoWall } from './photo-wall';
@@ -12,7 +13,7 @@ import { titleOf } from './titles';
 /** One box on the page of somebody. */
 @Component({
   selector: 'app-box',
-  imports: [Favourites, GuestbookBox, Note, Paper, PhotoWall, PostList, RecordPlayer],
+  imports: [Favourites, FriendsBox, GuestbookBox, Note, Paper, PhotoWall, PostList, RecordPlayer],
   template: `
     @let box = this.box();
     @switch (box.kind) {
@@ -44,6 +45,11 @@ import { titleOf } from './titles';
             }
             @case ('music') {
               <app-record-player [music]="box" />
+            }
+            @case ('friends') {
+              @if (profile().friends; as friends) {
+                <app-friends-box [owner]="profile().handle" [friends]="friends" />
+              }
             }
             @case ('guestbook') {
               @if (profile().guestbook; as guestbook) {

@@ -19,9 +19,20 @@ main {
   padding: 0.5rem 0.25rem;
 }
 
-.heading h1 {
+.heading h1,
+h2 {
   font-size: 1.375rem;
   overflow-wrap: anywhere;
+}
+
+main > h2 {
+  padding: 1rem 0.25rem 0.5rem;
+}
+
+section {
+  display: grid;
+  gap: 1rem;
+  container-type: inline-size;
 }
 
 @media (width >= 60rem) {

@@ -1,6 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { Profile } from '../api/types';
+import { FriendButton } from '../friends/friend-button';
 import { Avatar } from '../ui/avatar';
 import { Bubble } from '../ui/bubble';
 import { Icon } from '../ui/icon';
@@ -12,7 +13,7 @@ const MONTH = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric', ti
 /** Who somebody is, at the top of their page. */
 @Component({
   selector: 'app-profile-card',
-  imports: [Avatar, Bubble, Icon, RouterLink, TimeAgo],
+  imports: [Avatar, Bubble, FriendButton, Icon, RouterLink, TimeAgo],
   template: `
     <app-avatar [avatar]="profile().avatar" />
     <div class="about">
@@ -20,6 +21,8 @@ const MONTH = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric', ti
         <h1>{{ profile().name }}</h1>
         @if (profile().mine) {
           <a class="button plain" routerLink="/me"><app-icon [path]="icons.pen" /> Change</a>
+        } @else {
+          <app-friend-button [handle]="profile().handle" />
         }
       </div>
       @if (profile().blast; as blast) {

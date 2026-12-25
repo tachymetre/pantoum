@@ -1,4 +1,12 @@
-import type { Author, Message, Picture, Post, PostSummary, Profile } from '../app/api/types';
+import type {
+  Author,
+  Message,
+  Picture,
+  Post,
+  PostPage,
+  PostSummary,
+  Profile,
+} from '../app/api/types';
 import type { StoryDocument } from '../app/document/document';
 
 /** Every text is a paragraph. */
@@ -62,6 +70,7 @@ export function aPost(changes: Partial<Post> = {}): Post {
     pictures: [],
     conversation: { comments: [], next: null },
     mine: false,
+    isByFriend: false,
     older: null,
     newer: null,
     ...changes,
@@ -80,6 +89,8 @@ export function aProfile(changes: Partial<Profile> = {}): Profile {
     boxes: { side: [], main: [{ kind: 'stories' }] },
     pictures: [],
     guestbook: null,
+    friends: null,
+    isFriend: false,
     mine: false,
     ...changes,
   };
@@ -94,6 +105,15 @@ export function aMessage(changes: Partial<Message> = {}): Message {
     removable: false,
     ...changes,
   };
+}
+
+/** A part of the list that the API sends. */
+export function aPage(
+  posts: readonly PostSummary[],
+  next: number | null = null,
+  fromFriends: readonly PostSummary[] = [],
+): PostPage {
+  return { fromFriends, posts, next };
 }
 
 /** A page of the feed, with the newest post first. */

@@ -163,6 +163,29 @@ describe('a box', () => {
     expect(dialog.querySelector('img')).toBeNull();
   });
 
+  it('can show friends, a few at a time', async () => {
+    const names = (section: HTMLElement) =>
+      [...section.querySelectorAll('li a')].map(({ textContent }) => textContent.trim());
+    const { section } = await show(
+      { kind: 'friends', title: 'My crew' },
+      { friends: { people: [JONAS], next: 7 } },
+    );
+    expect(find(section, 'h2').textContent).toBe('My crew');
+    expect(names(section)).toEqual(['🐻Jonas Berg']);
+    expect(find<HTMLAnchorElement>(section, 'li a').pathname).toBe('/@jonas-berg');
+
+    find(section, 'button', 'Show more friends').click();
+    await answer('GET users/sandra-dang/friends?before=7', { people: [SANDRA], next: null });
+    await vi.waitFor(() => expect(names(section)).toEqual(['🐻Jonas Berg', '🦊Sandra Dang']));
+    expect(section.querySelector('button')).toBeNull();
+  });
+
+  it('does not hide that there are no friends yet', async () => {
+    const { section } = await show({ kind: 'friends' }, { friends: { people: [], next: null } });
+    expect(find(section, 'h2').textContent).toBe('Friends');
+    expect(section.textContent).toContain('Nobody yet.');
+  });
+
   describe('for guests', () => {
     const open = (entries = [aMessage({ id: 5, body: 'Hello!' })], next: number | null = null) =>
       show({ kind: 'guestbook', title: 'Say hi' }, { guestbook: { entries, next } });

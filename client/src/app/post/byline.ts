@@ -16,9 +16,10 @@ import { ExactTime, TimeAgo } from '../ui/time-ago';
         <time [attr.datetime]="post().publishedAt" [title]="post().publishedAt | exactTime">{{
           post().publishedAt | timeAgo
         }}</time>
-        · {{ post().minutes }} min read
+        · <span>{{ post().minutes }} min read</span>
       </p>
     </div>
+    <ng-content />
   `,
   styles: `
     :host {
@@ -35,6 +36,10 @@ import { ExactTime, TimeAgo } from '../ui/time-ago';
     p {
       color: var(--ink-soft);
       font-size: 0.875rem;
+    }
+
+    span {
+      white-space: nowrap;
     }
   `,
 })

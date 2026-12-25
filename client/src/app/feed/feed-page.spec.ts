@@ -1,7 +1,7 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { answer, fill, find, provideApp, request, visit } from '../../testing/app';
-import { aPicture, aProfile, aSummary, SANDRA, summaries } from '../../testing/data';
+import { answer, fill, find, logIn, provideApp, request, visit } from '../../testing/app';
+import { aPage, aPicture, aProfile, aSummary, JONAS, SANDRA, summaries } from '../../testing/data';
 
 const HIGHLIGHTS = {
   tags: [
@@ -42,7 +42,7 @@ describe('the home page', () => {
     what = 'GET posts',
     posts = summaries(30, 21),
     next: number | null = 21,
-  ) => visit(url, { [what]: { posts, next }, 'GET highlights': HIGHLIGHTS });
+  ) => visit(url, { [what]: aPage(posts, next), 'GET highlights': HIGHLIGHTS });
   const titles = (page: Element) =>
     [...page.querySelectorAll('[data-testid=post-title]')].map((title) => title.textContent);
   const heading = (page: Element) => page.querySelector('h1')?.textContent;
@@ -88,8 +88,78 @@ describe('the home page', () => {
     expect(link.ariaLabel ?? link.getAttribute('aria-label')).toBe('Sandra Dang');
   });
 
+  describe('for people with friends', () => {
+    const friends = [30, 27, 14].map((id) => aSummary({ id, title: `Story ${id}`, author: JONAS }));
+
+    it('begins with what these have written, and shows nothing twice', async () => {
+      await logIn(SANDRA);
+      const { page, settle } = await visit('/', {
+        'GET posts': aPage(summaries(30, 21), 21, friends),
+        'GET highlights': HIGHLIGHTS,
+      });
+      const section = find(page, 'section[aria-labelledby=from-friends]');
+      expect(titles(section)).toEqual(['Story 30', 'Story 27', 'Story 14']);
+      expect(find(page, 'main > h2').textContent).toBe('From everybody');
+      const others = () => titles(find(page, 'app-post-list'));
+      expect(others()).toEqual([29, 28, 26, 25, 24, 23, 22, 21].map((id) => `Story ${id}`));
+      expect(find<HTMLAnchorElement>(section, 'a', 'Show all of them').search).toBe(
+        '?from=friends',
+      );
+
+      reachEnd();
+      await answer('GET posts?before=21', aPage(summaries(20, 11)));
+      await vi.waitFor(() => expect(others()).toHaveLength(17));
+      await settle();
+      expect(others()).not.toContain('Story 14');
+      expect(titles(section)).toHaveLength(3);
+    });
+
+    it('loads only those pictures at once that can be seen', async () => {
+      await logIn(SANDRA);
+      const cover = aPicture();
+      const { page } = await visit('/', {
+        'GET posts': aPage(
+          [aSummary({ id: 9, cover }), aSummary({ id: 8, cover })],
+          null,
+          friends.map((post) => ({ ...post, cover })),
+        ),
+        'GET highlights': HIGHLIGHTS,
+      });
+      const loading = [...page.querySelectorAll('article img')].map((image) =>
+        image.getAttribute('loading'),
+      );
+      expect(loading).toEqual(['eager', 'eager', 'lazy', 'lazy', 'lazy']);
+    });
+
+    it('can show nothing else', async () => {
+      await logIn(SANDRA);
+      const { page } = await visit('/?from=friends', {
+        'GET posts?from=friends': aPage(friends),
+        'GET highlights': HIGHLIGHTS,
+      });
+      expect(heading(page)).toBe('Stories of your friends');
+      expect(titles(page)).toHaveLength(3);
+      expect(page.querySelector('#from-friends')).toBeNull();
+      expect(find<HTMLAnchorElement>(page, 'a', 'Show all stories').search).toBe('');
+    });
+
+    it('explains how to find some', async () => {
+      await logIn(SANDRA);
+      const { page } = await visit('/?from=friends', {
+        'GET posts?from=friends': aPage([]),
+        'GET highlights': HIGHLIGHTS,
+      });
+      expect(page.textContent).toContain('add them as a friend');
+    });
+
+    it('is not for guests', async () => {
+      const { router } = await visit('/?from=friends');
+      expect(router.url).toBe('/login?next=%2F%3Ffrom%3Dfriends');
+    });
+  });
+
   it('works without recommendations', async () => {
-    const opening = visit('/', { 'GET posts': { posts: summaries(3, 1), next: null } });
+    const opening = visit('/', { 'GET posts': aPage(summaries(3, 1)) });
     await answer('GET highlights', null, 502);
     const { page } = await opening;
     expect(titles(page)).toHaveLength(3);
@@ -98,7 +168,7 @@ describe('the home page', () => {
   it('loads more before the visitor reaches the end', async () => {
     const { page, settle } = await open();
     reachEnd();
-    await answer('GET posts?before=21', { posts: summaries(20, 19), next: null });
+    await answer('GET posts?before=21', aPage(summaries(20, 19)));
     await vi.waitFor(() => expect(titles(page)).toHaveLength(12));
     await settle();
     expect(page.querySelector('.end')).toBeNull();
@@ -114,14 +184,11 @@ describe('the home page', () => {
         boxes: { side: [], main: [{ kind: 'stories' }, { kind: 'guestbook' }] },
         guestbook,
       }),
-      'GET posts?author=sandra-dang': { posts: summaries(30, 21), next: 21 },
+      'GET posts?author=sandra-dang': aPage(summaries(30, 21), 21),
     });
     expect(reachEnd).toThrow('Nobody was watching the end.');
     find(page, 'a', 'Load more').click();
-    await answer('GET posts?author=sandra-dang&before=21', {
-      posts: summaries(20, 19),
-      next: null,
-    });
+    await answer('GET posts?author=sandra-dang&before=21', aPage(summaries(20, 19)));
     await vi.waitFor(() => expect(titles(page)).toHaveLength(12));
     await settle();
   });
@@ -134,19 +201,16 @@ describe('the home page', () => {
           main: [{ kind: 'stories' }],
         },
       }),
-      'GET posts?author=sandra-dang': { posts: summaries(30, 21), next: 21 },
+      'GET posts?author=sandra-dang': aPage(summaries(30, 21), 21),
     });
     reachEnd();
-    await answer('GET posts?author=sandra-dang&before=21', {
-      posts: summaries(20, 19),
-      next: null,
-    });
+    await answer('GET posts?author=sandra-dang&before=21', aPage(summaries(20, 19)));
   });
 
   it('goes on where the link without scripts leads', async () => {
     const { page } = await visit('/@sandra-dang?before=21', {
       'GET users/sandra-dang': aProfile(),
-      'GET posts?author=sandra-dang&before=21': { posts: summaries(20, 19), next: null },
+      'GET posts?author=sandra-dang&before=21': aPage(summaries(20, 19)),
     });
     expect(titles(page)).toEqual(['Story 20', 'Story 19']);
   });
@@ -160,7 +224,7 @@ describe('the home page', () => {
     reachEnd();
     TestBed.inject(HttpTestingController).verify();
     find(page, 'button', 'Try again').click();
-    await answer('GET posts?before=21', { posts: summaries(20, 19), next: null });
+    await answer('GET posts?before=21', aPage(summaries(20, 19)));
     await vi.waitFor(() => expect(titles(page)).toHaveLength(12));
   });
 
@@ -184,7 +248,7 @@ describe('the home page', () => {
     const { page, router } = await open();
     fill(page, '[type=search]', 'c');
     fill(page, '[type=search]', 'cats ');
-    await answer('GET posts?search=cats', { posts: summaries(3, 3), next: null });
+    await answer('GET posts?search=cats', aPage(summaries(3, 3)));
     await vi.waitFor(() => expect(heading(page)).toBe('Stories with “cats”'));
     expect(router.url).toBe('/?search=cats');
     // The answer must not take away what the visitor is typing.
@@ -196,7 +260,7 @@ describe('the home page', () => {
     const field = find<HTMLInputElement>(page, '[type=search]');
     await vi.waitFor(() => expect(field.value).toBe('cats'));
     const done = router.navigateByUrl('/');
-    (await request('GET posts')).flush({ posts: summaries(30, 21), next: 21 });
+    (await request('GET posts')).flush(aPage(summaries(30, 21), 21));
     await done;
     await settle();
     expect(field.value).toBe('');

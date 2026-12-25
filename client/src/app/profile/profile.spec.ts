@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Meta, Title } from '@angular/platform-browser';
 import { UrlSegment } from '@angular/router';
 import { answer, fill, find, logIn, provideApp, visit } from '../../testing/app';
-import { aPicture, aProfile, SANDRA, summaries } from '../../testing/data';
+import { aPage, aPicture, aProfile, JONAS, SANDRA, summaries } from '../../testing/data';
 import type { Boxes, Profile } from '../api/types';
 import { matchProfile } from '../app.routes';
 import { PRESETS } from '../look/theme';
@@ -27,7 +27,7 @@ describe('the page of an author', () => {
   const open = (profile: Profile) =>
     visit('/@sandra-dang', {
       'GET users/sandra-dang': profile,
-      'GET posts?author=sandra-dang': { posts: summaries(3, 1), next: null },
+      'GET posts?author=sandra-dang': aPage(summaries(3, 1)),
     });
 
   it('says who it is, and shows the stories', async () => {
@@ -95,6 +95,7 @@ describe('the page of an author', () => {
 
 describe('the page to change a profile', () => {
   const guestbook = { entries: [], next: null };
+  const friends = { people: [JONAS], next: null };
 
   beforeEach(() => {
     // jsdom does not know any of these.
@@ -113,7 +114,7 @@ describe('the page to change a profile', () => {
   async function open(changes: Partial<Profile> = {}) {
     await logIn(SANDRA);
     const { harness, page, router, settle } = await visit('/me', {
-      'GET users/sandra-dang': aProfile({ mine: true, ...changes }),
+      'GET users/sandra-dang': aProfile({ mine: true, friends, guestbook, ...changes }),
     });
     const click = async (selector: string, text = '') => {
       find(page, selector, text).click();
@@ -190,6 +191,10 @@ describe('the page to change a profile', () => {
     await openMenu('add');
     await click('.kinds button', 'Guestbook');
     expect(find(page, 'app-box').textContent).toContain('Nobody has written anything yet.');
+    await click('[aria-label="Remove Guestbook"]');
+    await click('.kinds button', 'Friends');
+    expect(find(page, 'app-box').textContent).toContain('Jonas Berg');
+    await click('[aria-label="Remove Friends"]');
     await click('.kinds button', 'Photos');
     const field = find<HTMLInputElement>(page, 'app-box-form [type=file]');
     const files = [new File(['x'], 'a.gif', { type: 'image/gif' })];
@@ -267,6 +272,7 @@ describe('the page to change a profile', () => {
       ['Photos', false],
       ['Music', false],
       ['Guestbook', true],
+      ['Friends', false],
     ]);
     expect(page.textContent).not.toContain('Your page is full.');
   });
@@ -349,7 +355,7 @@ describe('the page to change a profile', () => {
       await click('[popover] button', 'To the side column');
       find(page, 'button', 'Leave it as it was').click();
       await answer('GET users/sandra-dang', aProfile({ mine: true }));
-      await answer('GET posts?author=sandra-dang', { posts: [], next: null });
+      await answer('GET posts?author=sandra-dang', aPage([]));
       await vi.waitFor(() => expect(router.url).toBe('/@sandra-dang'));
       expect(ask).not.toHaveBeenCalled();
     });
