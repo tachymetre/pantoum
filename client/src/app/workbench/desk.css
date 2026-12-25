@@ -1,0 +1,57 @@
+:host {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1.5rem;
+}
+
+.column {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+@media (width >= 60rem) {
+  :host {
+    grid-template-columns: 20rem minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+}
+
+.column > p {
+  padding: 3rem 1rem;
+  border: 2px dashed light-dark(#8d8fa8, #a9abc6);
+  border-radius: var(--radius);
+  background: light-dark(rgb(255 255 255 / 60%), rgb(31 33 59 / 60%));
+  color: light-dark(#4d4f66, #c9cbe2);
+  text-align: center;
+}
+
+.is-lifted {
+  opacity: 0.35;
+}
+
+/* Next to the pointer, tall boxes would hide everything else. */
+.ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  max-height: 20rem;
+  overflow: hidden;
+  border-radius: var(--radius);
+  filter: drop-shadow(0 0.75rem 1.5rem rgb(20 20 50 / 35%));
+  pointer-events: none;
+}
+
+.line {
+  position: absolute;
+  z-index: 4;
+  height: 5px;
+  margin-top: -2.5px;
+  border-radius: 3px;
+  background: light-dark(#5557a5, #b3b5f2);
+  box-shadow: 0 0 0 2px light-dark(#fff, #1f213b);
+  pointer-events: none;
+}

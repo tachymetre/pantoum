@@ -1,0 +1,327 @@
+import { HttpTestingController } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { answer, fill, find, provideApp } from '../../testing/app';
+import { aPicture, aProfile } from '../../testing/data';
+import type { Box, Boxes } from '../api/types';
+import { Desk } from './desk';
+import { Workbench } from './workbench';
+
+const note = (text: string): Box => ({ kind: 'note', text, color: 'blue' });
+const boxes: Boxes = { side: [note('One'), note('Two')], main: [{ kind: 'stories' }] };
+
+describe('Desk', () => {
+  const animate = vi.fn();
+  const scrollIntoView = vi.fn();
+  const hidePopover = vi.fn();
+
+  beforeEach(() => {
+    // jsdom does not know any of these.
+    Object.assign(HTMLElement.prototype, {
+      animate,
+      scrollIntoView,
+      hidePopover,
+      getAnimations: () => [],
+      setPointerCapture: vi.fn(),
+    });
+    vi.stubGlobal('scrollBy', vi.fn());
+    TestBed.configureTestingModule({ providers: [...provideApp(), Workbench] });
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+    TestBed.inject(HttpTestingController).verify();
+  });
+
+  async function open(changes: Partial<Boxes> = {}) {
+    const bench = TestBed.inject(Workbench);
+    const pictures = [aPicture({ id: 1 }), aPicture({ id: 2 })];
+    bench.start({ boxes: { ...boxes, ...changes }, pictures });
+    const fixture = TestBed.createComponent(Desk);
+    fixture.componentRef.setInput('profile', aProfile({ pictures }));
+    const desk = fixture.nativeElement as HTMLElement;
+    document.body.append(desk);
+    await fixture.whenStable();
+    return { bench, desk, settle: () => fixture.whenStable() };
+  }
+
+  const names = (desk: HTMLElement) =>
+    [...desk.querySelectorAll('.column')].map((column) =>
+      [...column.querySelectorAll('.handle')].map((handle) => handle.textContent.trim()),
+    );
+  const handleOf = (desk: HTMLElement, name: string) =>
+    find<HTMLButtonElement>(desk, `[aria-label="Move ${name}"]`);
+
+  describe('moves boxes', () => {
+    it('with the arrow keys, and they keep the focus', async () => {
+      const { desk, settle } = await open();
+      handleOf(desk, 'One').focus();
+      const walk: unknown[] = [];
+      for (const key of [
+        'ArrowDown',
+        'ArrowDown',
+        'ArrowRight',
+        'ArrowDown',
+        'ArrowLeft',
+        'ArrowUp',
+      ]) {
+        const event = new KeyboardEvent('keydown', { key, cancelable: true });
+        handleOf(desk, 'One').dispatchEvent(event);
+        await settle();
+        // Otherwise, the page would scroll, too.
+        expect(event.defaultPrevented).toBe(true);
+        expect(document.activeElement).toBe(handleOf(desk, 'One'));
+        walk.push([...names(desk), find(desk, '[role=status]').textContent]);
+      }
+      expect(walk).toEqual([
+        [['Two', 'One'], ['Stories'], 'One: number 2 of 2 in the side column.'],
+        [['Two'], ['One', 'Stories'], 'One: number 1 of 2 in the main column.'],
+        [['Two'], ['One', 'Stories'], 'One: number 1 of 2 in the main column.'],
+        [['Two'], ['Stories', 'One'], 'One: number 2 of 2 in the main column.'],
+        [['Two', 'One'], ['Stories'], 'One: number 2 of 2 in the side column.'],
+        [['One', 'Two'], ['Stories'], 'One: number 1 of 2 in the side column.'],
+      ]);
+    });
+
+    it('with a menu', async () => {
+      const { desk, settle } = await open();
+      const menu = (name: string) =>
+        find(desk, `#${handleOf(desk, name).getAttribute('popovertarget')}`);
+      find(menu('Two'), 'button', 'Move up').click();
+      await settle();
+      expect(names(desk)).toEqual([['Two', 'One'], ['Stories']]);
+      find(menu('Two'), 'button', 'Move down').click();
+      await settle();
+      expect(names(desk)).toEqual([['One', 'Two'], ['Stories']]);
+      find(menu('Two'), 'button', 'To the main column').click();
+      await settle();
+      expect(names(desk)).toEqual([['One'], ['Stories', 'Two']]);
+      expect(document.activeElement).toBe(handleOf(desk, 'Two'));
+      find(menu('Two'), 'button', 'To the side column').click();
+      await settle();
+      expect(names(desk)).toEqual([['One', 'Two'], ['Stories']]);
+      expect(hidePopover).toHaveBeenCalledTimes(4);
+    });
+
+    describe('with the pointer', () => {
+      const place = (element: HTMLElement, x: number, y: number, width: number, height: number) => {
+        element.getBoundingClientRect = () => new DOMRect(x, y, width, height);
+      };
+
+      async function grab() {
+        const page = await open();
+        const { desk, settle } = page;
+        place(desk, 0, 0, 900, 400);
+        place(find(desk, '[data-column=side]'), 0, 0, 300, 220);
+        place(find(desk, '[data-column=main]'), 320, 0, 580, 100);
+        const [one, two, stories] = desk.querySelectorAll<HTMLElement>('app-box-frame');
+        if (!one || !two || !stories) throw new Error('There should be three boxes.');
+        place(one, 0, 0, 300, 100);
+        place(two, 0, 120, 300, 100);
+        place(stories, 320, 0, 580, 100);
+
+        const handle = handleOf(desk, 'One');
+        const point = (type: string, x: number, y: number) =>
+          handle.dispatchEvent(
+            new PointerEvent(type, { clientX: x, clientY: y, bubbles: true, cancelable: true }),
+          );
+        const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+        const move = async (x: number, y: number) => {
+          point('pointermove', x, y);
+          await frame();
+          await settle();
+        };
+        point('pointerdown', 20, 10);
+        return { ...page, handle, move, point };
+      }
+
+      it('to where they are dropped', async () => {
+        const { desk, handle, move, point, settle } = await grab();
+        // This could still become a click.
+        await move(22, 12);
+        expect(desk.querySelector('.ghost')).toBeNull();
+
+        await move(520, 90);
+        expect(find(desk, '.ghost').textContent).toContain('One');
+        expect(find(desk, '.is-lifted').textContent).toContain('One');
+        const { left, top, width } = find(desk, '.line').style;
+        expect([left, top, width]).toEqual(['320px', '106px', '580px']);
+
+        point('pointerup', 520, 90);
+        // The click that comes right after this must not open the menu.
+        const click = new MouseEvent('click', { cancelable: true });
+        handle.dispatchEvent(click);
+        expect(click.defaultPrevented).toBe(true);
+        await settle();
+        expect(names(desk)).toEqual([['Two'], ['Stories', 'One']]);
+        expect(desk.querySelector('.ghost, .line, .is-lifted')).toBeNull();
+        expect(find(desk, '[role=status]').textContent).toMatch(/^One: number 2 of 2 in the main/);
+        // From there, it glides to its new place, which is at 0, 0 for jsdom.
+        expect(animate).toHaveBeenCalledWith(
+          [{ transform: 'translate(500px, 80px)' }, { transform: 'none' }],
+          expect.objectContaining({ id: 'glide' }),
+        );
+      });
+
+      it('but not if somebody changes their mind', async () => {
+        const { bench, desk, move, point, settle } = await grab();
+        await move(520, 90);
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        await settle();
+        expect(desk.querySelector('.ghost, .line, .is-lifted')).toBeNull();
+        point('pointerup', 520, 90);
+        await settle();
+        expect(names(desk)).toEqual([['One', 'Two'], ['Stories']]);
+        expect(bench.canUndo()).toBe(false);
+      });
+
+      it('and still opens the menu when it is clicked', async () => {
+        const { desk, handle, point } = await grab();
+        point('pointerup', 21, 11);
+        const click = new MouseEvent('click', { cancelable: true });
+        handle.dispatchEvent(click);
+        expect(click.defaultPrevented).toBe(false);
+        expect(names(desk)).toEqual([['One', 'Two'], ['Stories']]);
+      });
+    });
+  });
+
+  it('removes boxes, but never the stories', async () => {
+    const { desk, settle } = await open();
+    expect(desk.querySelector('[aria-label="Remove Stories"]')).toBeNull();
+    find(desk, '[aria-label="Remove One"]').click();
+    await settle();
+    expect(names(desk)).toEqual([['Two'], ['Stories']]);
+    expect(find(desk, '[role=status]').textContent).toBe('One is gone.');
+    expect(document.activeElement).toBe(handleOf(desk, 'Two'));
+    find(desk, '[aria-label="Remove Two"]').click();
+    await settle();
+    expect(document.activeElement).toBe(handleOf(desk, 'Stories'));
+    expect(find(desk, '[data-column=side]').textContent).toContain('There is room for more');
+  });
+
+  describe('changes', () => {
+    async function change(box: Box, name: string) {
+      const page = await open({ side: [box] });
+      find(page.desk, `[aria-label="Change ${name}"]`).click();
+      await page.settle();
+      const current = () => page.bench.boxes().side[0];
+      const form = find(page.desk, 'app-box-form');
+      const buttonNames = () =>
+        [...form.querySelectorAll('button')].map((button) => button.textContent.trim());
+      return { ...page, current, form, buttonNames };
+    }
+
+    it('a note', async () => {
+      const { current, desk, form, settle } = await change(note('Milk'), 'Milk');
+      const field = find<HTMLTextAreaElement>(form, 'textarea');
+      expect(field.value).toBe('Milk');
+      expect(document.activeElement).toBe(field);
+      expect(scrollIntoView).toHaveBeenCalledOnce();
+      fill(form, 'textarea', 'Milk <3');
+      find(form, '[aria-label=pink]').click();
+      await settle();
+      expect(current()).toEqual({ kind: 'note', text: 'Milk ❤️', color: 'pink' });
+      expect(find(form, '[aria-pressed=true]').getAttribute('aria-label')).toBe('pink');
+      // The note below the form is what others are going to see.
+      expect(find(desk, 'app-note').textContent).toBe('Milk ❤️');
+      expect(find<HTMLTextAreaElement>(form, 'textarea').value).toBe('Milk <3');
+
+      find(form, 'button', 'Done').click();
+      await settle();
+      expect(desk.querySelector('app-box-form')).toBeNull();
+    });
+
+    it('a list', async () => {
+      const list: Box = {
+        kind: 'list',
+        title: 'Films',
+        items: [{ text: 'Amélie', href: 'https://example.com/amelie' }],
+      };
+      const { buttonNames, current, desk, form, settle } = await change(list, 'Films');
+      const field = find<HTMLTextAreaElement>(form, 'textarea');
+      expect(field.value).toBe('Amélie https://example.com/amelie');
+      expect(buttonNames()).toEqual(['🎬 Choose a sign', 'Done']);
+
+      find(form, 'button', 'Choose a sign').click();
+      await vi.waitFor(() => find(form, 'app-emoji-picker [aria-label="grinning face"]').click());
+      await settle();
+      expect(form.querySelector('app-emoji-picker')).toBeNull();
+      expect(buttonNames()).toEqual(['😀 Choose a sign', 'Use numbers', 'Done']);
+
+      fill(form, 'textarea', '  Up\n\n');
+      await settle();
+      // The list is tidy, but the field stays as it is while somebody types.
+      expect(field.value).toBe('  Up\n\n');
+      expect(current()).toEqual({
+        kind: 'list',
+        title: 'Films',
+        marker: '😀',
+        items: [{ text: 'Up' }],
+      });
+      expect(find(desk, 'app-favourites li').textContent).toContain('Up');
+
+      find(form, 'button', 'Use numbers').click();
+      fill(form, 'input', ' ');
+      await settle();
+      expect(current()).toEqual({ kind: 'list', items: [{ text: 'Up' }] });
+      expect(names(desk)[0]).toEqual(['My favourites']);
+    });
+
+    it('photos', async () => {
+      const { bench, buttonNames, current, form, settle } = await change(
+        { kind: 'photos', pictures: [2, 1] },
+        'Photos',
+      );
+      find(form, '[aria-label="Remove photo 1"]').click();
+      await settle();
+      expect(current()).toEqual({ kind: 'photos', pictures: [1] });
+
+      const field = find<HTMLInputElement>(form, '[type=file]');
+      const files = [new File(['x'], 'a.gif', { type: 'image/gif' })];
+      Object.defineProperty(field, 'files', { value: files });
+      field.dispatchEvent(new Event('change'));
+      await settle();
+      expect(buttonNames()).toContain('One moment…');
+      await answer('POST pictures', aPicture({ id: 3 }), 201);
+      await vi.waitFor(() => expect(bench.isUploading()).toBe(false));
+      await settle();
+      expect(current()).toEqual({ kind: 'photos', pictures: [1, 3] });
+      expect(buttonNames()).toContain('Add photos');
+    });
+
+    it('music, and says what is wrong with it', async () => {
+      const { bench, current, desk, form, settle } = await change(
+        { kind: 'music', song: 'La mer' },
+        'Music',
+      );
+      const [title, song, artist, address] = form.querySelectorAll('input');
+      const type = (field: HTMLInputElement | undefined, value: string) => {
+        if (!field) throw new Error('A field is missing.');
+        field.value = value;
+        field.dispatchEvent(new Event('input'));
+      };
+      type(title, 'Listen');
+      type(song, 'La mer ');
+      type(artist, 'Charles Trenet');
+      type(address, 'example.com');
+      expect(bench.check()).toBe(false);
+      await settle();
+      expect(find(form, '[role=alert]').textContent).toBe('This does not look like a web address.');
+      type(address, 'https://example.com');
+      await settle();
+      expect(form.querySelector('[role=alert]')).toBeNull();
+      expect(current()).toEqual({
+        kind: 'music',
+        title: 'Listen',
+        song: 'La mer',
+        artist: 'Charles Trenet',
+        href: 'https://example.com',
+      });
+
+      // Enter means that somebody is done, but not in a text that can have several lines.
+      artist?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await settle();
+      expect(desk.querySelector('app-box-form')).toBeNull();
+    });
+  });
+});

@@ -1,0 +1,147 @@
+@let box = item().box;
+@if (box.kind !== 'note') {
+  <label>
+    Title
+    <input
+      [attr.maxlength]="max.title"
+      autocomplete="off"
+      [placeholder]="usualTitle()"
+      [value]="box.title ?? ''"
+      (input)="type({ title: valueOf($event) })"
+    />
+  </label>
+}
+@switch (box.kind) {
+  @case ('note') {
+    <label>
+      Text
+      <textarea
+        rows="4"
+        [attr.maxlength]="max.note"
+        [value]="box.text"
+        (input)="type({ text: valueOf($event) })"
+      ></textarea>
+    </label>
+    <div class="colors" role="group" aria-label="Color of the paper">
+      @for (color of colors; track color) {
+        <button
+          type="button"
+          [style.background]="papers[color]"
+          [attr.aria-label]="color"
+          [title]="color"
+          [attr.aria-pressed]="box.color === color"
+          (click)="set({ color: color })"
+        ></button>
+      }
+    </div>
+  }
+  @case ('list') {
+    <label>
+      One thing in each line
+      <textarea
+        rows="6"
+        [value]="text()"
+        (input)="type({ items: itemsOf(valueOf($event)) })"
+      ></textarea>
+    </label>
+    <p class="hint">A web address at the end of a line makes it a link.</p>
+    <div class="buttons">
+      <button
+        type="button"
+        class="button plain"
+        [attr.aria-expanded]="isChoosing()"
+        (click)="isChoosing.set(!isChoosing())"
+      >
+        {{ box.marker ?? '🎬' }} Choose a sign
+      </button>
+      @if (box.marker) {
+        <button type="button" class="button plain" (click)="set({ marker: undefined })">
+          Use numbers
+        </button>
+      }
+    </div>
+    @if (isChoosing()) {
+      <app-emoji-picker (pick)="set({ marker: $event }); isChoosing.set(false)" />
+    }
+  }
+  @case ('photos') {
+    @if (photos().length > 0) {
+      <ul>
+        @for (photo of photos(); track photo.id) {
+          <li>
+            <img
+              sizes="5rem"
+              [alt]="'Photo ' + ($index + 1)"
+              [attr.srcset]="photo.srcset"
+              [src]="photo.still ?? photo.src"
+            />
+            <button
+              type="button"
+              [attr.aria-label]="'Remove photo ' + ($index + 1)"
+              (click)="bench.takeDown(item().id, photo.id)"
+            >
+              <app-icon [path]="icons.close" />
+            </button>
+          </li>
+        }
+      </ul>
+    }
+    <div class="buttons">
+      <button
+        type="button"
+        class="button plain"
+        [disabled]="photos().length >= max.photos"
+        (click)="file.click()"
+      >
+        {{ bench.isUploading() ? 'One moment…' : 'Add photos' }}
+      </button>
+    </div>
+    <input
+      #file
+      type="file"
+      hidden
+      multiple
+      aria-label="Photos"
+      [accept]="pictureTypes"
+      (change)="choosePhotos($event)"
+    />
+  }
+  @case ('music') {
+    <label>
+      Song
+      <input
+        [attr.maxlength]="max.song"
+        autocomplete="off"
+        [value]="box.song"
+        (input)="type({ song: valueOf($event) })"
+      />
+    </label>
+    <label>
+      Artist
+      <input
+        [attr.maxlength]="max.song"
+        autocomplete="off"
+        [value]="box.artist ?? ''"
+        (input)="type({ artist: valueOf($event) })"
+      />
+    </label>
+    <label>
+      Web address
+      <input
+        inputmode="url"
+        [attr.maxlength]="max.address"
+        autocomplete="off"
+        placeholder="https://"
+        [value]="box.href ?? ''"
+        (input)="type({ href: valueOf($event) })"
+      />
+    </label>
+    <p class="hint">Songs from YouTube and Spotify play right on your page.</p>
+  }
+}
+@if (bench.problem(); as problem) {
+  <p class="error" role="alert">{{ problem }}</p>
+}
+<div class="buttons end">
+  <button type="button" class="button" (click)="bench.edit(null)">Done</button>
+</div>

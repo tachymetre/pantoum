@@ -1,57 +1,133 @@
-<app-header />
-<app-backdrop [theme]="theme()">
-  @if (theme()?.weather; as weather) {
-    <app-weather [kind]="weather" />
-  }
-  <main id="main" tabindex="-1">
-    <h1 class="visually-hidden">Change my page</h1>
-    <section class="card" [appPaper]="theme()" aria-label="Preview">
-      <app-profile-card [profile]="preview()" />
-    </section>
-    <form class="settings" [formRoot]="form">
-      <div class="field">
-        <label for="name">Name</label>
-        <input id="name" autocomplete="name" [formField]="form.name" />
-        <app-field-error for="name" [field]="form.name" />
-      </div>
-      <div class="field">
-        <label for="bio">About you</label>
-        <textarea id="bio" rows="3" [formField]="form.bio"></textarea>
-        <app-field-error for="bio" [field]="form.bio" />
-      </div>
-      <fieldset>
-        <legend>Avatar</legend>
-        <div class="avatar">
+<app-header [isEditor]="true" />
+<main id="main" tabindex="-1">
+  <h1 class="visually-hidden">Change my page</h1>
+  <div class="bar">
+    <app-tool-strip>
+      <app-tool-menu #add name="add" label="Add a box" text="Add a box" [icon]="icons.add">
+        <ng-template>
+          <div class="kinds">
+            @for (option of kinds; track option.kind) {
+              <button
+                type="button"
+                [disabled]="!bench.canAdd(option.kind)"
+                (click)="add.close(); bench.add(option.kind)"
+              >
+                <app-icon [path]="kindIcons[option.kind]" />
+                <span>
+                  <strong>{{ option.name }}</strong>&ngsp;<small>{{ option.hint }}</small>
+                </span>
+              </button>
+            }
+          </div>
+          @if (bench.isFull()) {
+            <p class="hint">Your page is full. Remove something to make room for a new box.</p>
+          }
+        </ng-template>
+      </app-tool-menu>
+      <app-tool-menu name="look" label="Look" text="Look" [icon]="icons.look" [isOn]="!!theme()">
+        <ng-template>
+          <app-look-panel [(theme)]="theme" />
+        </ng-template>
+      </app-tool-menu>
+      <button
+        type="button"
+        class="tool"
+        aria-label="Undo"
+        title="Undo"
+        [disabled]="!bench.canUndo()"
+        (click)="bench.undo()"
+      >
+        <app-icon [path]="icons.undo" />
+      </button>
+      <button
+        type="button"
+        class="tool"
+        aria-label="Redo"
+        title="Redo"
+        [disabled]="!bench.canRedo()"
+        (click)="bench.redo()"
+      >
+        <app-icon [path]="icons.redo" />
+      </button>
+    </app-tool-strip>
+    <div class="buttons">
+      <button type="button" class="button plain" (click)="leave()">Leave it as it was</button>
+      <button
+        type="submit"
+        form="about"
+        class="button"
+        [disabled]="form().submitting() || bench.isUploading()"
+      >
+        Save my page
+      </button>
+    </div>
+  </div>
+  <app-backdrop [theme]="theme()">
+    @if (theme()?.weather; as weather) {
+      <app-weather [kind]="weather" />
+    }
+    <div class="page">
+      @for (error of form().errors(); track $index) {
+        <p class="error form" role="alert">{{ error.message }}</p>
+      }
+      <!-- Boxes have forms, too, and a form cannot be within another one. -->
+      <form id="about" aria-label="About me" [formRoot]="form">
+        <div class="strip">
+          <div class="name">
+            <app-icon class="kind" [path]="icons.user" />
+            <span>About me</span>
+          </div>
           <button
             type="button"
-            class="button plain"
-            [attr.aria-expanded]="isChoosing()"
-            (click)="isChoosing.set(!isChoosing())"
+            title="Change"
+            aria-label="Change what it says about me"
+            [attr.aria-expanded]="isAboutOpen()"
+            (click)="toggleAbout()"
           >
-            {{ avatar().emoji }} Choose an emoji
+            <app-icon [path]="icons.pen" />
           </button>
-          <input
-            type="color"
-            aria-label="Color of the avatar"
-            [value]="avatar().color"
-            (input)="setColor($event)"
-          />
         </div>
-        @if (isChoosing()) {
-          <app-emoji-picker (pick)="setEmoji($event)" />
+        @if (isAboutOpen()) {
+          <div class="form">
+            <div class="field">
+              <label for="name">Name</label>
+              <input id="name" autocomplete="name" [formField]="form.name" />
+              <app-field-error for="name" [field]="form.name" />
+            </div>
+            <div class="field">
+              <label for="bio">About you</label>
+              <textarea id="bio" rows="3" [formField]="form.bio"></textarea>
+              <app-field-error for="bio" [field]="form.bio" />
+            </div>
+            <div class="buttons" role="group" aria-label="Avatar">
+              <button
+                type="button"
+                class="button plain"
+                [attr.aria-expanded]="isChoosing()"
+                (click)="isChoosing.set(!isChoosing())"
+              >
+                {{ avatar().emoji }} Choose an emoji
+              </button>
+              <input
+                type="color"
+                aria-label="Color of the avatar"
+                [value]="avatar().color"
+                (input)="setColor($event)"
+              />
+            </div>
+            @if (isChoosing()) {
+              <app-emoji-picker (pick)="setEmoji($event)" />
+            }
+            <div class="buttons end">
+              <button type="button" class="button" (click)="toggleAbout()">Done</button>
+            </div>
+          </div>
         }
-      </fieldset>
-      <fieldset>
-        <legend>Look</legend>
-        <app-look-panel [(theme)]="theme" />
-      </fieldset>
-      @for (error of form().errors(); track $index) {
-        <p class="error" role="alert">{{ error.message }}</p>
-      }
-      <div class="actions">
-        <a class="button plain" [routerLink]="'/@' + profile().handle">Leave it as it was</a>
-        <button type="submit" class="button" [disabled]="form().submitting()">Save my page</button>
-      </div>
-    </form>
-  </main>
-</app-backdrop>
+        <div class="card" inert [appPaper]="theme()">
+          <app-profile-card [profile]="preview()" />
+        </div>
+      </form>
+      <app-desk [profile]="preview()" />
+    </div>
+  </app-backdrop>
+</main>
