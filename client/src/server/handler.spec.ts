@@ -5,9 +5,10 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { brotliCompressSync } from 'node:zlib';
+import type { Mock } from 'vitest';
 import { loadAssets } from './assets';
 import { createHandler } from './handler';
-import { protectPage } from './security';
+import type { Render } from './pages';
 
 const SCRIPT = 'console.log("Hello, Pantoum!");';
 
@@ -37,17 +38,16 @@ describe('the Node server', () => {
     body: string;
   }[];
   let answer: (response: ServerResponse) => void;
-  let renderPage: (request: IncomingMessage, response: ServerResponse) => Promise<void>;
+  let render: Mock<Render>;
   let api: string;
   let web: string;
 
   beforeEach(async () => {
     received = [];
     answer = (response) => response.end('{}');
-    renderPage = (_, response) => {
-      response.end(protectPage('<script nonce="%csp-nonce%"></script>', response));
-      return Promise.resolve();
-    };
+    render = vi.fn<Render>(() =>
+      Promise.resolve(new Response('<script nonce="%csp-nonce%"></script>')),
+    );
 
     const upstream = await listen((request, response) => {
       let body = '';
@@ -61,7 +61,7 @@ describe('the Node server', () => {
     const handler = createHandler({
       api: new URL(api),
       assets: makeAssets(),
-      renderPage: (request, response) => renderPage(request, response),
+      render,
     });
     const server = await listen(handler);
     web = server.url;
@@ -220,11 +220,99 @@ describe('the Node server', () => {
 
     it('and keeps the reason to itself when that fails', async () => {
       const log = vi.spyOn(console, 'error').mockReturnValue();
-      renderPage = () => Promise.reject(new Error('a secret'));
+      render.mockRejectedValueOnce(new Error('a secret'));
       const response = await fetch(`${web}/post/7`);
       expect(response.status).toBe(500);
       expect(await response.text()).toBe('Something went wrong. Please try again.');
       expect(log).toHaveBeenCalledOnce();
+      // It has not been kept.
+      expect((await fetch(`${web}/post/7`)).status).toBe(200);
+    });
+
+    it('with the status and the headers that the app wants', async () => {
+      const gone = { status: 302, headers: { Location: '/login' } };
+      render.mockResolvedValueOnce(new Response(null, gone));
+      const response = await fetch(`${web}/write`, { redirect: 'manual' });
+      expect(response.status).toBe(302);
+      expect(response.headers.get('location')).toBe('/login');
+      expect(response.headers.get('cache-control')).toBe('private, no-cache');
+    });
+  });
+
+  describe('keeps pages for guests', () => {
+    const visit = async (path = '/', cookie?: string) => {
+      const response = await fetch(web + path, { headers: cookie ? { cookie } : {} });
+      return response.text();
+    };
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('and makes each of them only once', async () => {
+      const pages = await Promise.all([visit(), visit(), visit()]);
+      expect(new Set(pages).size).toBe(3);
+      expect(render).toHaveBeenCalledTimes(1);
+      await visit('/?tag=cats');
+      expect(render).toHaveBeenCalledTimes(2);
+    });
+
+    it('but not for users', async () => {
+      await visit();
+      await visit('/', 'session=abc');
+      await visit('/', 'session=abc');
+      expect(render).toHaveBeenCalledTimes(3);
+      expect(render.mock.lastCall?.[0].headers.get('cookie')).toBe('session=abc');
+      await visit();
+      expect(render).toHaveBeenCalledTimes(3);
+    });
+
+    it('until something changes', async () => {
+      await visit();
+      await fetch(`${web}/api/v1/posts`);
+      await visit();
+      expect(render).toHaveBeenCalledTimes(1);
+      await fetch(`${web}/api/v1/posts/7/like`, { method: 'PUT' });
+      await visit();
+      expect(render).toHaveBeenCalledTimes(2);
+    });
+
+    it('unless something changes while they are made', async () => {
+      let finish: (page: Response) => void = () => undefined;
+      render.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+      const first = visit();
+      await vi.waitFor(() => {
+        expect(render).toHaveBeenCalledTimes(1);
+      });
+      await fetch(`${web}/api/v1/posts/7`, { method: 'DELETE' });
+      finish(new Response('old'));
+      expect(await first).toBe('old');
+      expect(await visit()).not.toBe('old');
+    });
+
+    it('but not for long', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      await visit();
+      vi.advanceTimersByTime(9_000);
+      await visit();
+      expect(render).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(1_000);
+      await visit();
+      expect(render).toHaveBeenCalledTimes(2);
+    });
+
+    it('and not too many of them', async () => {
+      for (let i = 0; i <= 200; i++) await visit(`/post/${i}`);
+      await visit('/post/200');
+      expect(render).toHaveBeenCalledTimes(201);
+      await visit('/post/0');
+      expect(render).toHaveBeenCalledTimes(202);
+    });
+
+    it('if they are fine', async () => {
+      render.mockResolvedValueOnce(new Response('The API is away', { status: 503 }));
+      expect(await visit()).toBe('The API is away');
+      expect(await visit()).toContain('nonce');
     });
   });
 });
