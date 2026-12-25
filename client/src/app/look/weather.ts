@@ -55,7 +55,7 @@ export class WeatherLayer {
       const duration = 9 + scatter(i, 1) * 12;
       const style = {
         left: `${((i + scatter(i, 2)) * 100) / COUNT}%`,
-        'font-size': `${0.9 + scatter(i, 3) * 1.4}rem`,
+        '--scale': `${0.4 + scatter(i, 3) * 0.6}`,
         'animation-duration': `${duration}s`,
         // They have been falling for a while when the page opens.
         'animation-delay': `-${scatter(i, 4) * duration}s`,

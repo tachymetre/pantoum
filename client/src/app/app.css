@@ -19,10 +19,9 @@
   --shadow-raised: 0 0.5rem 1.5rem rgb(20 20 50 / 18%);
   --radius: 0.75rem;
 
-  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
-  --serif:
-    Charter, 'Bitstream Charter', 'Iowan Old Style', 'Palatino Linotype', Georgia, 'Noto Serif',
-    serif;
+  /* Browsers go through the whole list for every character that a font does not have, such as emoji. */
+  --sans: system-ui, sans-serif;
+  --serif: Georgia, serif;
 
   background: var(--page);
   color: var(--ink);

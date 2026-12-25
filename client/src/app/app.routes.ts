@@ -8,7 +8,6 @@ import {
   type UrlMatchResult,
   UrlSegment,
 } from '@angular/router';
-import { FeedPage } from './feed/feed-page';
 import { openAuthor, openFeed } from './feed/feed';
 import { loadHighlights } from './feed/highlights';
 import { loadPost } from './post/post-loader';
@@ -28,12 +27,14 @@ export const routes: Routes = [
     path: '',
     pathMatch: 'full',
     title: 'Pantoum – Writing is a passion',
-    component: FeedPage,
+    loadComponent: () => import('./feed/feed-page').then((module) => module.FeedPage),
+    data: { isForReaders: true },
     resolve: { feed: openFeed, highlights: loadHighlights },
     runGuardsAndResolvers: 'paramsOrQueryParamsChange',
   },
   {
     path: 'post/:id',
+    data: { isForReaders: true },
     loadComponent: () => import('./post/post-page').then((module) => module.PostPage),
     resolve: { post: loadPost },
   },
@@ -46,6 +47,7 @@ export const routes: Routes = [
   },
   {
     matcher: matchProfile,
+    data: { isForReaders: true },
     loadComponent: () => import('./profile/profile-page').then((module) => module.ProfilePage),
     resolve: { profile: loadProfile, feed: openAuthor },
     runGuardsAndResolvers: 'paramsOrQueryParamsChange',

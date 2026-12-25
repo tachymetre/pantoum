@@ -25,7 +25,7 @@ function inksIn(file: string, name: string): readonly (readonly [string, string]
 describe('the look of a story', () => {
   it('is the usual one without a theme', () => {
     expect(backdropStyle(null)).toEqual({});
-    expect(paperStyle(null)).toEqual({});
+    expect(paperStyle(null, new Set())).toEqual({});
   });
 
   it('can be read, whatever colors somebody chooses', async () => {
@@ -65,7 +65,7 @@ describe('the look of a story', () => {
   });
 
   it.each(PRESETS)('$name looks just as it was made', ({ theme }) => {
-    const style = paperStyle(theme);
+    const style = paperStyle(theme, new Set());
     expect(style['--surface']).toBe(theme.paper);
     expect(style['--accent']).toBe(theme.accent);
   });
@@ -73,7 +73,12 @@ describe('the look of a story', () => {
   it('follows the paper, not the reader', () => {
     const theme = { page: '#ffffff', paper: '#101010', accent: '#ff8800', font: 'hand' } as const;
     expect(backdropStyle(theme)['color-scheme']).toBe('light');
-    expect(paperStyle(theme)['color-scheme']).toBe('dark');
-    expect(paperStyle(theme)['--font']).toContain("'Patrick Hand'");
+    expect(paperStyle(theme, new Set())['color-scheme']).toBe('dark');
+  });
+
+  it('only names fonts that are there', () => {
+    const theme = { page: '#ffffff', paper: '#ffffff', accent: '#000000', font: 'hand' } as const;
+    expect(paperStyle(theme, new Set())['--font']).toBe('var(--sans)');
+    expect(paperStyle(theme, new Set(['hand']))['--font']).toBe("'Patrick Hand', var(--sans)");
   });
 });

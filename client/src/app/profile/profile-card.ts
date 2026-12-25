@@ -1,5 +1,4 @@
-import { DatePipe } from '@angular/common';
-import { Component, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { Profile } from '../api/types';
 import { Avatar } from '../ui/avatar';
@@ -8,10 +7,12 @@ import { Icon } from '../ui/icon';
 import { icons } from '../ui/icons';
 import { TimeAgo } from '../ui/time-ago';
 
+const MONTH = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
 /** Who somebody is, at the top of their page. */
 @Component({
   selector: 'app-profile-card',
-  imports: [Avatar, Bubble, DatePipe, Icon, RouterLink, TimeAgo],
+  imports: [Avatar, Bubble, Icon, RouterLink, TimeAgo],
   template: `
     <app-avatar [avatar]="profile().avatar" />
     <div class="about">
@@ -38,7 +39,7 @@ import { TimeAgo } from '../ui/time-ago';
         <li>
           <strong>{{ profile().likes }}</strong> {{ profile().likes === 1 ? 'like' : 'likes' }}
         </li>
-        <li>Here since {{ profile().joinedAt | date: 'MMMM y' : 'UTC' }}</li>
+        <li>Here since {{ joined() }}</li>
       </ul>
     </div>
   `,
@@ -46,6 +47,8 @@ import { TimeAgo } from '../ui/time-ago';
 })
 export class ProfileCard {
   readonly profile = input.required<Profile>();
+
+  protected readonly joined = computed(() => MONTH.format(Date.parse(this.profile().joinedAt)));
 
   protected readonly icons = icons;
 }

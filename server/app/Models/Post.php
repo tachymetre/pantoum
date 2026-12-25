@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -129,6 +130,30 @@ class Post extends Model
             ->with(['author:id,name,handle,avatar_emoji,avatar_color', 'tags:id,name,slug', 'cover'])
             ->withCount(['likes', 'comments'])
             ->withExists(['likes as liked' => fn (Builder $likes) => $likes->where('user_id', $reader?->id)]);
+    }
+
+    /**
+     * Keeps the posts of an author. The database can go straight to them, no matter how many others there are.
+     *
+     * @param  Builder<Post>  $query
+     */
+    #[Scope]
+    protected function by(Builder $query, string $handle): void
+    {
+        $query->where('user_id', User::query()->select('id')->where('handle', $handle));
+    }
+
+    /**
+     * Keeps the posts with a tag, in the same way.
+     *
+     * @param  Builder<Post>  $query
+     */
+    #[Scope]
+    protected function about(Builder $query, string $slug): void
+    {
+        $query->whereIn('posts.id', DB::table('post_tag')
+            ->select('post_id')
+            ->where('tag_id', Tag::query()->select('id')->where('slug', $slug)));
     }
 
     /**

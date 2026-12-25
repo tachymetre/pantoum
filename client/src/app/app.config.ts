@@ -11,11 +11,13 @@ import {
   withComponentInputBinding,
   withInMemoryScrolling,
   withNavigationErrorHandler,
+  withPreloading,
   withRouterConfig,
   withViewTransitions,
 } from '@angular/router';
 import { csrfRetry } from './api/csrf-retry';
 import { routes, showErrorPage } from './app.routes';
+import { ReadersFirst } from './readers-first';
 import { noticeExpiry } from './session/notice-expiry';
 import { Session } from './session/session';
 
@@ -31,6 +33,7 @@ export const appConfig: ApplicationConfig = {
       withComponentInputBinding(),
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' }),
       withNavigationErrorHandler(showErrorPage),
+      withPreloading(ReadersFirst),
       withRouterConfig({ resolveNavigationPromiseOnError: true }),
       withViewTransitions({ skipInitialTransition: true }),
     ),
