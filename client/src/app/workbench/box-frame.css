@@ -7,11 +7,19 @@
 .handle {
   cursor: grab;
   scroll-margin-block: 5rem;
-  touch-action: none;
 }
 
 .handle:active {
   cursor: grabbing;
+}
+
+/* It is larger than it looks, because fingers are, too. */
+.grip {
+  align-self: stretch;
+  align-items: center;
+  margin-inline: -0.625rem -0.5rem;
+  padding-inline: 0.75rem;
+  touch-action: none;
 }
 
 .moves {

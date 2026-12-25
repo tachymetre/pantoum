@@ -32,6 +32,7 @@ test.describe('boxes', () => {
     const { side, main, handle, add, done, save } = await openWorkbench(page, 'Mia Mover');
     await add('Guestbook');
     await add('Note');
+    await expect(page.getByLabel('Text')).toBeFocused();
     await page.keyboard.type('Hello world :)');
     await done();
     await expect(side).toHaveText(['Hello world 🙂', 'Guestbook']);
@@ -78,17 +79,28 @@ test.describe('boxes', () => {
     const to = await handle('Stories').boundingBox();
     if (!from || !to) throw new Error('There should be two boxes.');
     const touch = await page.context().newCDPSession(page);
-    const move = (type: string, y?: number) =>
+    const point = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) =>
       touch.send('Input.dispatchTouchEvent', {
-        type: type as 'touchStart',
-        touchPoints: y === undefined ? [] : [{ x: from.x + 40, y }],
+        type,
+        touchPoints: type === 'touchEnd' ? [] : [{ x: from.x + x, y: from.y + y }],
       });
-    await move('touchStart', from.y + 20);
-    for (let step = 1; step <= 8; step++) {
-      await move('touchMove', from.y + 20 + ((to.y + 90 - from.y) * step) / 8);
-    }
+    const swipe = async (x: number, distance: number) => {
+      await point('touchStart', x, 20);
+      for (let step = 1; step <= 8; step++) await point('touchMove', x, 20 + (distance * step) / 8);
+    };
+
+    // On the name, a finger only scrolls.
+    await swipe(120, -60);
+    await expect(page.locator('.ghost')).toHaveCount(0);
+    await point('touchEnd');
+    await page.evaluate(() => {
+      scrollTo(0, 0);
+    });
+    await expect(side).toHaveText(['Catch me']);
+
+    await swipe(15, to.y + 90 - from.y);
     await expect(page.locator('.ghost')).toBeVisible();
-    await move('touchEnd');
+    await point('touchEnd');
     await expect(main).toHaveText(['Stories', 'Catch me']);
     await expect(side).toHaveCount(0);
     await expect(page.getByText('There is room for more boxes.')).toBeVisible();

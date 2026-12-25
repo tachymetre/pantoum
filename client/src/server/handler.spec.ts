@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -21,7 +21,10 @@ function makeAssets() {
   writeFileSync(join(folder, 'web-manifest.json'), '{}');
   writeFileSync(join(folder, 'robots.txt'), 'User-agent: *');
   writeFileSync(join(folder, 'secret.key'), 'not for you');
-  return loadAssets(folder);
+  const assets = loadAssets(folder);
+  // They are in memory now.
+  rmSync(folder, { recursive: true });
+  return assets;
 }
 
 async function listen(handler: (request: IncomingMessage, response: ServerResponse) => void) {

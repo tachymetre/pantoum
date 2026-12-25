@@ -20,16 +20,16 @@ import { Workbench } from './workbench';
       <button
         type="button"
         class="name handle"
-        title="Drag to move, click for more"
+        title="Drag it, click it, or use the arrow keys"
         [attr.popovertarget]="'moves-' + id"
         [attr.aria-label]="'Move ' + name()"
-        (pointerdown)="grabbed.emit($event)"
+        (pointerdown)="grab($event)"
         (keydown.arrowUp)="$event.preventDefault(); stepped.emit(-1)"
         (keydown.arrowDown)="$event.preventDefault(); stepped.emit(1)"
         (keydown.arrowLeft)="$event.preventDefault(); crossed.emit('side')"
         (keydown.arrowRight)="$event.preventDefault(); crossed.emit('main')"
       >
-        <app-icon [path]="icons.grip" />
+        <app-icon class="grip" [path]="icons.grip" />
         <app-icon class="kind" [path]="kindIcons[box().kind]" />
         <span>{{ name() }}</span>
       </button>
@@ -99,4 +99,10 @@ export class BoxFrame {
   protected readonly name = computed(() => nameOf(this.box()));
   protected readonly isOpen = computed(() => this.bench.open() === this.item().id);
   protected readonly otherColumn = computed(() => (this.column() === 'side' ? 'main' : 'side'));
+
+  /** A finger on the name scrolls the page, as it does everywhere else. */
+  protected grab(event: PointerEvent): void {
+    const isOnGrip = (event.target as Element).closest('.grip') !== null;
+    if (event.pointerType !== 'touch' || isOnGrip) this.grabbed.emit(event);
+  }
 }

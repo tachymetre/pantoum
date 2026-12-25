@@ -120,22 +120,22 @@ describe('Desk', () => {
         place(stories, 320, 0, 580, 100);
 
         const handle = handleOf(desk, 'One');
-        const point = (type: string, x: number, y: number) =>
-          handle.dispatchEvent(
-            new PointerEvent(type, { clientX: x, clientY: y, bubbles: true, cancelable: true }),
-          );
+        const point = (type: string, x: number, y: number, pointerType = 'mouse', on = 'span') => {
+          const init = { clientX: x, clientY: y, bubbles: true, cancelable: true, pointerType };
+          find(handle, on).dispatchEvent(new PointerEvent(type, init));
+        };
         const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
         const move = async (x: number, y: number) => {
           point('pointermove', x, y);
           await frame();
           await settle();
         };
-        point('pointerdown', 20, 10);
         return { ...page, handle, move, point };
       }
 
       it('to where they are dropped', async () => {
         const { desk, handle, move, point, settle } = await grab();
+        point('pointerdown', 20, 10);
         // This could still become a click.
         await move(22, 12);
         expect(desk.querySelector('.ghost')).toBeNull();
@@ -164,6 +164,7 @@ describe('Desk', () => {
 
       it('but not if somebody changes their mind', async () => {
         const { bench, desk, move, point, settle } = await grab();
+        point('pointerdown', 20, 10);
         await move(520, 90);
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
         await settle();
@@ -176,11 +177,24 @@ describe('Desk', () => {
 
       it('and still opens the menu when it is clicked', async () => {
         const { desk, handle, point } = await grab();
+        point('pointerdown', 20, 10);
         point('pointerup', 21, 11);
         const click = new MouseEvent('click', { cancelable: true });
         handle.dispatchEvent(click);
         expect(click.defaultPrevented).toBe(false);
         expect(names(desk)).toEqual([['One', 'Two'], ['Stories']]);
+      });
+
+      it('but a finger scrolls the page, unless it is on the grip', async () => {
+        const { desk, move, point } = await grab();
+        point('pointerdown', 20, 10, 'touch');
+        await move(520, 90);
+        expect(desk.querySelector('.ghost')).toBeNull();
+        point('pointerdown', 20, 10, 'touch', '.grip');
+        await move(520, 90);
+        expect(desk.querySelector('.ghost')).not.toBeNull();
+        point('pointercancel', 520, 90);
+        expect(desk.querySelector('.ghost')).toBeNull();
       });
     });
   });
