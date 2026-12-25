@@ -1,0 +1,240 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Post;
+use App\Models\Tag;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\TestWith;
+use Tests\TestCase;
+
+class PostsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const array STORY = ['title' => 'A day at the sea', 'body' => 'We left early.', 'tags' => ['Travel', '#family']];
+
+    public function test_guests_read_posts_from_new_to_old(): void
+    {
+        $posts = Post::factory(3)->create();
+
+        $this->getJson(self::API.'/posts')
+            ->assertOk()
+            ->assertJsonPath('posts.*.id', $posts->pluck('id')->reverse()->values()->all())
+            ->assertJsonPath('next', null);
+    }
+
+    public function test_a_post_in_the_list_has_what_a_card_shows_and_not_the_whole_text(): void
+    {
+        $this->travelTo('2026-12-24 18:30:00');
+        $author = User::factory()->create(['name' => 'Kate Hill', 'avatar_emoji' => '🦋', 'avatar_color' => '#a0c4ff']);
+        $post = Post::factory()->for($author, 'author')->tagged('Slow food', 'Đà Lạt')->likedBy(User::factory(2)->create())
+            ->create(['title' => 'Dinner', 'body' => str_repeat('seven words are in this short sentence ', 100)]);
+
+        $response = $this->getJson(self::API.'/posts')->assertOk();
+
+        $response->assertJsonPath('posts.0', [
+            'id' => $post->id,
+            'title' => 'Dinner',
+            'excerpt' => $response->json('posts.0.excerpt'),
+            'minutes' => 3,
+            'publishedAt' => '2026-12-24T18:30:00Z',
+            'likes' => 2,
+            'liked' => false,
+            'tags' => [['name' => 'Slow food', 'slug' => 'slow-food'], ['name' => 'Đà Lạt', 'slug' => 'da-lat']],
+            'author' => ['name' => 'Kate Hill', 'handle' => 'kate-hill', 'avatar' => ['emoji' => '🦋', 'color' => '#a0c4ff']],
+        ]);
+        $this->assertLessThanOrEqual(201, mb_strlen($response->json('posts.0.excerpt')));
+        $this->assertStringEndsWith('…', $response->json('posts.0.excerpt'));
+    }
+
+    public function test_pages_continue_where_the_last_one_ended_even_if_something_is_published_in_between(): void
+    {
+        $posts = Post::factory(25)->create();
+        $newestFirst = $posts->pluck('id')->reverse()->values();
+
+        $first = $this->getJson(self::API.'/posts')->assertJsonPath('posts.*.id', $newestFirst->take(10)->all());
+        Post::factory()->create();
+        $second = $this->getJson(self::API.'/posts?before='.$first->json('next'))
+            ->assertJsonPath('posts.*.id', $newestFirst->slice(10, 10)->values()->all());
+        $this->getJson(self::API.'/posts?before='.$second->json('next'))
+            ->assertJsonPath('posts.*.id', $newestFirst->slice(20)->values()->all())
+            ->assertJsonPath('next', null);
+    }
+
+    public function test_exactly_one_full_page_has_no_next_page(): void
+    {
+        Post::factory(10)->create();
+
+        $this->getJson(self::API.'/posts')->assertJsonCount(10, 'posts')->assertJsonPath('next', null);
+    }
+
+    public function test_the_number_of_queries_does_not_grow_with_the_number_of_posts(): void
+    {
+        $count = function (): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->getJson(self::API.'/posts')->assertOk();
+
+            return count(DB::getQueryLog());
+        };
+
+        Post::factory()->tagged('one')->create();
+        $forOne = $count();
+        Post::factory(8)->tagged('one', 'two')->create();
+
+        $this->assertSame($forOne, $count());
+        $this->assertLessThanOrEqual(3, $forOne);
+    }
+
+    #[TestWith(['sea', ['A day at the sea']])]
+    #[TestWith(['SEA early', ['A day at the sea']])]
+    #[TestWith(['da lat', ['Đà Lạt in the rain']])]
+    #[TestWith(['Đà Lạt', ['Đà Lạt in the rain']])]
+    #[TestWith(['travel', ['Đà Lạt in the rain', 'A day at the sea']])]
+    #[TestWith(['100%', ['100% cotton']])]
+    #[TestWith(['a_day', []])]
+    #[TestWith(['sea mountains', []])]
+    #[TestWith(['   ', ['100% cotton', 'Đà Lạt in the rain', 'A day at the sea']])]
+    public function test_search_finds_posts_that_contain_every_word(string $search, array $titles): void
+    {
+        Post::factory()->tagged('travel')->create(['title' => 'A day at the sea', 'body' => 'We left early.']);
+        Post::factory()->tagged('travel')->create(['title' => 'Đà Lạt in the rain', 'body' => 'Coffee.']);
+        Post::factory()->create(['title' => '100% cotton', 'body' => 'Shirts.']);
+
+        $this->getJson(self::API.'/posts?'.http_build_query(['search' => $search]))
+            ->assertOk()
+            ->assertJsonPath('posts.*.title', $titles);
+    }
+
+    public function test_posts_can_be_filtered_by_tag_and_author(): void
+    {
+        $kate = User::factory()->create(['name' => 'Kate Hill']);
+        $byKate = Post::factory()->for($kate, 'author')->tagged('music')->create();
+        $byOther = Post::factory()->tagged('music', 'film')->create();
+        Post::factory()->create();
+
+        $this->getJson(self::API.'/posts?tag=music')->assertJsonPath('posts.*.id', [$byOther->id, $byKate->id]);
+        $this->getJson(self::API.'/posts?author=kate-hill')->assertJsonPath('posts.*.id', [$byKate->id]);
+        $this->getJson(self::API.'/posts?tag=film&author=kate-hill')->assertJsonPath('posts', []);
+        $this->getJson(self::API.'/posts?tag=nothing-has-this-tag')->assertOk()->assertJsonPath('posts', []);
+    }
+
+    #[TestWith(['before=0'])]
+    #[TestWith(['before=soon'])]
+    #[TestWith(['search[]=a'])]
+    #[TestWith(['tag[]=a'])]
+    public function test_a_senseless_list_request_is_refused(string $query): void
+    {
+        $this->getJson(self::API.'/posts?'.$query)->assertUnprocessable();
+    }
+
+    public function test_a_post_has_its_own_page_with_its_neighbours_by_the_same_author(): void
+    {
+        $author = User::factory()->create();
+        [$older, $post, $newer] = Post::factory(3)->for($author, 'author')->create()->all();
+        Post::factory()->create();
+
+        $this->getJson(self::API.'/posts/'.$post->id)
+            ->assertOk()
+            ->assertJsonPath('id', $post->id)
+            ->assertJsonPath('body', $post->body)
+            ->assertJsonPath('mine', false)
+            ->assertJsonPath('older', ['id' => $older->id, 'title' => $older->title])
+            ->assertJsonPath('newer', ['id' => $newer->id, 'title' => $newer->title]);
+
+        $this->actingAs($author)->getJson(self::API.'/posts/'.$newer->id)
+            ->assertJsonPath('mine', true)
+            ->assertJsonPath('newer', null);
+    }
+
+    public function test_writing_a_post(): void
+    {
+        $author = User::factory()->create();
+
+        $response = $this->actingAs($author)->postJson(self::API.'/posts', [...self::STORY, 'user_id' => 999, 'likes' => 999])
+            ->assertCreated()
+            ->assertJsonPath('title', 'A day at the sea')
+            ->assertJsonPath('body', 'We left early.')
+            ->assertJsonPath('tags.*.slug', ['travel', 'family'])
+            ->assertJsonPath('likes', 0)
+            ->assertJsonPath('mine', true);
+
+        $this->assertDatabaseHas('posts', ['id' => $response->json('id'), 'user_id' => $author->id]);
+    }
+
+    public function test_the_same_tag_is_only_stored_once(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->postJson(self::API.'/posts', [...self::STORY, 'tags' => ['Café', 'cafe', ' #CAFE ']])->assertJsonCount(1, 'tags');
+        $this->postJson(self::API.'/posts', [...self::STORY, 'tags' => ['cafe']])->assertJsonPath('tags.0.name', 'Café');
+
+        $this->assertSame(1, Tag::count());
+    }
+
+    public function test_editing_a_post(): void
+    {
+        $author = User::factory()->create();
+        $post = Post::factory()->for($author, 'author')->tagged('old')->create();
+
+        $this->actingAs($author)->putJson(self::API.'/posts/'.$post->id, self::STORY)
+            ->assertOk()
+            ->assertJsonPath('title', 'A day at the sea')
+            ->assertJsonPath('excerpt', 'We left early.')
+            ->assertJsonPath('tags.*.slug', ['travel', 'family']);
+
+        $this->getJson(self::API.'/posts?search=early')->assertJsonPath('posts.*.id', [$post->id]);
+    }
+
+    public function test_deleting_a_post_takes_its_likes_along(): void
+    {
+        $author = User::factory()->create();
+        $post = Post::factory()->for($author, 'author')->tagged('old')->likedBy([$author])->create();
+
+        $this->actingAs($author)->deleteJson(self::API.'/posts/'.$post->id)->assertNoContent();
+
+        $this->getJson(self::API.'/posts/'.$post->id)->assertNotFound();
+        $this->assertDatabaseEmpty('likes');
+        $this->assertDatabaseEmpty('post_tag');
+    }
+
+    public function test_nobody_can_change_the_posts_of_others(): void
+    {
+        $post = Post::factory()->create(['title' => 'Mine']);
+        $this->actingAs(User::factory()->create());
+
+        $this->putJson(self::API.'/posts/'.$post->id, self::STORY)->assertForbidden();
+        $this->deleteJson(self::API.'/posts/'.$post->id)->assertForbidden();
+
+        $this->assertDatabaseHas('posts', ['id' => $post->id, 'title' => 'Mine']);
+    }
+
+    public function test_guests_cannot_write(): void
+    {
+        $post = Post::factory()->create();
+
+        $this->postJson(self::API.'/posts', self::STORY)->assertUnauthorized();
+        $this->putJson(self::API.'/posts/'.$post->id, self::STORY)->assertUnauthorized();
+        $this->deleteJson(self::API.'/posts/'.$post->id)->assertUnauthorized();
+
+        $this->assertDatabaseCount('posts', 1);
+    }
+
+    #[TestWith([['title' => ''], 'title'])]
+    #[TestWith([['title' => ['a']], 'title'])]
+    #[TestWith([['body' => "  \n "], 'body'])]
+    #[TestWith([['tags' => ['a', 'b', 'c', 'd', 'e', 'f']], 'tags'])]
+    #[TestWith([['tags' => [['a']]], 'tags.0'])]
+    public function test_incomplete_posts_are_refused(array $change, string $field): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->postJson(self::API.'/posts', [...self::STORY, ...$change])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors($field);
+
+        $this->assertDatabaseEmpty('posts');
+    }
+}
