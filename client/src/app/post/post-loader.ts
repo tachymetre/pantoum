@@ -25,7 +25,7 @@ export class PostLoader {
   prefetch(id: number): void {
     if (this.isFresh(this.early.get(id))) return;
 
-    const post = this.api.get(id).pipe(shareReplay(1));
+    const post = this.request(id).pipe(shareReplay(1));
     this.early.set(id, { post, at: Date.now(), edition: this.api.edition });
     post.subscribe({ error: () => this.early.delete(id) });
   }
@@ -33,7 +33,12 @@ export class PostLoader {
   load(id: number): Observable<Post> {
     const known = this.early.get(id);
     this.early.delete(id);
-    return (this.isFresh(known) ? known.post : this.api.get(id)).pipe(
+    return this.isFresh(known) ? known.post : this.request(id);
+  }
+
+  /** What the answer says is news at the moment when it arrives. Later, the visitor may have changed it. */
+  private request(id: number): Observable<Post> {
+    return this.api.get(id).pipe(
       tap((post) => {
         this.likes.learn([post]);
       }),
