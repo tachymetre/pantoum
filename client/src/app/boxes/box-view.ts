@@ -40,7 +40,7 @@ import { titleOf } from './titles';
               <app-favourites [list]="box" />
             }
             @case ('photos') {
-              <app-photo-wall [pictures]="pictures()" />
+              <app-photo-wall [pictures]="pictures()" [isUrgent]="isFirst()" />
             }
             @case ('music') {
               <app-record-player [music]="box" />
@@ -61,6 +61,8 @@ export class BoxView {
   readonly box = input.required<Box>();
   /** The page that it is on. */
   readonly profile = input.required<Profile>();
+  /** Whether nothing comes before it, at least not in its column. */
+  readonly isFirst = input(false);
   /** Whether nothing comes after it. */
   readonly isLast = input(false);
 

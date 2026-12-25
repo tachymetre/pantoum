@@ -42,7 +42,12 @@ import { ProfileCard } from './profile-card';
         @for (column of columns; track column) {
           <div [class]="column">
             @for (box of current().boxes[column]; track $index) {
-              <app-box [box]="box" [profile]="current()" [isLast]="box === last()" />
+              <app-box
+                [box]="box"
+                [profile]="current()"
+                [isFirst]="$first"
+                [isLast]="box === last()"
+              />
             }
           </div>
         }

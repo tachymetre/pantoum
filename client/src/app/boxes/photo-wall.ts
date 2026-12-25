@@ -17,7 +17,7 @@ import { Lightbox } from './lightbox';
           >
             <img
               alt=""
-              loading="lazy"
+              [attr.loading]="isUrgent() && $index < 4 ? 'eager' : 'lazy'"
               decoding="async"
               sizes="(width < 60rem) 50vw, 18rem"
               [attr.width]="picture.width"
@@ -96,4 +96,6 @@ import { Lightbox } from './lightbox';
 })
 export class PhotoWall {
   readonly pictures = input.required<readonly Picture[]>();
+  /** Whether visitors see the first of them at once, without scrolling. */
+  readonly isUrgent = input(false);
 }

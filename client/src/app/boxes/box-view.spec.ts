@@ -116,6 +116,18 @@ describe('a box', () => {
     });
   });
 
+  it('has photos that wait until somebody scrolls to them, but not at the top', async () => {
+    const pictures = [1, 2, 3, 4, 5].map((id) => aPicture({ id }));
+    const box: Box = { kind: 'photos', pictures: pictures.map(({ id }) => id) };
+    const { fixture, section, settle } = await show(box, { pictures });
+    const loading = () =>
+      [...section.querySelectorAll('li img')].map((image) => image.getAttribute('loading'));
+    expect(loading()).toEqual(Array(5).fill('lazy'));
+    fixture.componentRef.setInput('isFirst', true);
+    await settle();
+    expect(loading()).toEqual(['eager', 'eager', 'eager', 'eager', 'lazy']);
+  });
+
   it('can be full of photos that open large', async () => {
     const pictures = [aPicture({ id: 1 }), aPicture({ id: 2 }), aPicture({ id: 3 })];
     const { section, settle } = await show(
