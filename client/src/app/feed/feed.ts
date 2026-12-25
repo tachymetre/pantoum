@@ -1,5 +1,5 @@
 import { computed, inject, Service, signal } from '@angular/core';
-import { type ResolveFn, Router } from '@angular/router';
+import { type ParamMap, type ResolveFn, Router } from '@angular/router';
 import { firstValueFrom, map, of, tap, type Observable } from 'rxjs';
 import { PostsApi } from '../api/posts-api';
 import type { PostFilter, PostPage } from '../api/types';
@@ -88,18 +88,20 @@ export class Feed {
 
 const isReturn = () => inject(Router).currentNavigation()?.trigger === 'popstate';
 
+/** This is where "Load more" leads as long as there are no scripts. */
+function beforeIn(queryParamMap: ParamMap): number | undefined {
+  const before = Number(queryParamMap.get('before'));
+  return before > 0 ? before : undefined;
+}
+
 export const openFeed: ResolveFn<true> = ({ queryParamMap }) => {
   const read = (name: string) => queryParamMap.get(name) ?? undefined;
-  // This is where "Load more" leads as long as there are no scripts.
-  const before = Number(read('before'));
-  const filter = {
-    search: read('search'),
-    tag: read('tag'),
-    before: before > 0 ? before : undefined,
-  };
+  const filter = { search: read('search'), tag: read('tag'), before: beforeIn(queryParamMap) };
   return inject(Feed).open(filter, isReturn());
 };
 
 /** The stories on the page of their author. */
-export const openAuthor: ResolveFn<true> = ({ paramMap }) =>
-  inject(Feed).open({ author: paramMap.get('handle') ?? '' }, isReturn());
+export const openAuthor: ResolveFn<true> = ({ paramMap, queryParamMap }) => {
+  const filter = { author: paramMap.get('handle') ?? '', before: beforeIn(queryParamMap) };
+  return inject(Feed).open(filter, isReturn());
+};

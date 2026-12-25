@@ -1,32 +1,35 @@
-import { afterRenderEffect, Component, type ElementRef, inject, viewChild } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import {
+  afterRenderEffect,
+  Component,
+  computed,
+  type ElementRef,
+  inject,
+  input,
+  viewChild,
+} from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Feed } from './feed';
 import { PostCard } from './post-card';
 
 /** The posts of the feed. More of them come before the visitor reaches the end. */
 @Component({
   selector: 'app-post-list',
-  imports: [PostCard, RouterLink],
+  imports: [PostCard],
   template: `
     @for (post of feed.posts(); track post.id) {
       <app-post-card [post]="post" [isUrgent]="$index < 2" />
     } @empty {
       <p class="nothing">There is nothing here yet.</p>
     }
-    @if (feed.next(); as next) {
+    @if (feed.next()) {
       <p #end class="end" aria-live="polite">
         @if (feed.status() === 'failed') {
           That did not work.
           <button type="button" class="button plain" (click)="feed.loadMore()">Try again</button>
         } @else {
-          <a
-            class="button plain"
-            [routerLink]="[]"
-            queryParamsHandling="merge"
-            [queryParams]="{ before: next }"
-            (click)="loadMore($event)"
-            >{{ feed.status() === 'loading' ? 'Loading…' : 'Load more' }}</a
-          >
+          <a class="button plain" [href]="older()" (click)="loadMore($event)">{{
+            feed.status() === 'loading' ? 'Loading…' : 'Load more'
+          }}</a>
         }
       </p>
     }
@@ -35,6 +38,7 @@ import { PostCard } from './post-card';
     :host {
       display: grid;
       gap: 1rem;
+      container-type: inline-size;
     }
 
     .nothing,
@@ -46,16 +50,31 @@ import { PostCard } from './post-card';
   `,
 })
 export class PostList {
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly end = viewChild<ElementRef<HTMLElement>>('end');
 
+  /** Whether more of them may come without being asked. If something follows below the list, nobody would get there. */
+  readonly isEndless = input(true);
+
   protected readonly feed = inject(Feed);
+  /** For those who have no scripts. A router link would go there in any case. */
+  protected readonly older = computed(() =>
+    this.router
+      .createUrlTree([], {
+        relativeTo: this.route,
+        queryParams: { before: this.feed.next() },
+        queryParamsHandling: 'merge',
+      })
+      .toString(),
+  );
 
   constructor() {
     afterRenderEffect((onCleanup) => {
       const end = this.end()?.nativeElement;
       // Look again after every page: it may have been too short to push the end out of sight.
       this.feed.posts();
-      if (!end || typeof IntersectionObserver === 'undefined') return;
+      if (!end || !this.isEndless() || typeof IntersectionObserver === 'undefined') return;
 
       const observer = new IntersectionObserver(
         ([entry]) => {

@@ -85,7 +85,8 @@ img {
   object-fit: cover;
 }
 
-@media (width < 40rem) {
+/* On a phone, or in a narrow column */
+@container (width < 38rem) {
   article:has(img) {
     column-gap: 0.75rem;
   }
