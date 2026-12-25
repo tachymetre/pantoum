@@ -7,6 +7,7 @@ import {
   input,
   ViewEncapsulation,
 } from '@angular/core';
+import type { Picture } from '../api/types';
 import type { StoryDocument } from './document';
 import { Renderer } from './renderer';
 
@@ -21,6 +22,7 @@ import { Renderer } from './renderer';
 })
 export class Story {
   readonly document = input.required<StoryDocument>();
+  readonly pictures = input<readonly Picture[]>([]);
 
   constructor() {
     const { nativeElement: host } = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -29,10 +31,11 @@ export class Story {
 
     effect(() => {
       const story = this.document();
+      const pictures = this.pictures();
       // The first time, the story may have come with the page.
       if (!isThere) {
         host.textContent = '';
-        host.appendChild(renderer.render(story));
+        host.appendChild(renderer.render(story, pictures));
       }
       isThere = false;
     });

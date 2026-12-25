@@ -1,12 +1,21 @@
 <app-header [isEditor]="true" />
 <main id="main" tabindex="-1">
-  <form [formRoot]="form">
+  <form [formRoot]="form" (dragover)="composer.drop($event)" (drop)="composer.drop($event)">
     <div class="bar">
-      <app-toolbar [editor]="composer.editor()" />
+      <app-toolbar [editor]="composer.editor()" (pictures)="composer.addPictures($event)" />
       <p class="status" role="status">{{ status() }}</p>
-      <button type="submit" class="button" [disabled]="form().submitting()">
+      <button
+        type="submit"
+        class="button"
+        [disabled]="form().submitting() || !!composer.editor()?.isUploading()"
+      >
         {{ isNew() ? 'Publish' : 'Save the changes' }}
       </button>
+      @if (composer.editor(); as editor) {
+        @if (editor.picture(); as picture) {
+          <app-picture-panel [editor]="editor" [picture]="picture" />
+        }
+      }
     </div>
     <div class="desk">
       @if (draft(); as draft) {
@@ -33,7 +42,7 @@
           ></textarea>
         </div>
         <app-field-error for="title" [field]="form.title" />
-        <app-composer #composer [document]="body()" (changed)="touch()" />
+        <app-composer #composer [document]="body()" [pictures]="pictures()" (changed)="touch()" />
         <div class="field">
           <label for="tags">Topics</label>
           <input

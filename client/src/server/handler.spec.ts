@@ -180,6 +180,16 @@ describe('the Node server', () => {
       }
     });
 
+    it('with pictures that browsers can keep', async () => {
+      const cache = async (path: string) => (await fetch(web + path)).headers.get('cache-control');
+      expect(await cache('/storage/pictures/abc/480.webp')).toBe(
+        'public, max-age=31536000, immutable',
+      );
+      expect(await cache('/api/v1/posts')).toBeNull();
+      answer = (response) => response.writeHead(404).end();
+      expect(await cache('/storage/pictures/abc/480.webp')).toBeNull();
+    });
+
     it('and admits it when nobody answers', async () => {
       servers[0]?.close();
       servers[0]?.closeAllConnections();

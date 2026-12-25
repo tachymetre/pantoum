@@ -50,3 +50,38 @@ footer {
   align-items: center;
   gap: 0.5rem 1.25rem;
 }
+
+/* The picture stands next to the text. */
+article:has(img) {
+  grid-template-columns: 1fr auto;
+}
+
+article:has(img) > :not(img) {
+  grid-column: 1;
+}
+
+img {
+  grid-area: 1 / 2 / span 4 / auto;
+  align-self: center;
+  width: 10rem;
+  aspect-ratio: 1;
+  border-radius: 0.625rem;
+  background-size: cover;
+  object-fit: cover;
+}
+
+@media (width < 40rem) {
+  article:has(img) {
+    column-gap: 0.75rem;
+  }
+
+  img {
+    grid-row-end: span 2;
+    align-self: start;
+    width: 6rem;
+  }
+
+  article:has(img) > :is(.excerpt, footer) {
+    grid-column: 1 / -1;
+  }
+}

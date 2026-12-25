@@ -1,7 +1,7 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { answer, fill, find, provideApp, request, visit } from '../../testing/app';
-import { aSummary, summaries } from '../../testing/data';
+import { aPicture, aSummary, summaries } from '../../testing/data';
 
 const HIGHLIGHTS = {
   tags: [
@@ -57,6 +57,18 @@ describe('the home page', () => {
     expect(card.textContent).toContain('3 min read');
     expect(card.textContent).toContain('It rained every single day.');
     expect(find<HTMLAnchorElement>(card, 'a.title').pathname).toBe('/post/7');
+  });
+
+  it('shows the first picture of a story, but never a moving one', async () => {
+    const { page } = await open('/', 'GET posts', [
+      aSummary({ cover: aPicture() }),
+      aSummary({ id: 6, cover: aPicture({ still: '/still.webp' }) }),
+      aSummary({ id: 5 }),
+    ]);
+    const covers = [...page.querySelectorAll('article')].map((card) => card.querySelector('img'));
+    expect(covers[0]?.getAttribute('src')).toBe('/storage/pictures/3/1200.webp');
+    expect(covers[1]?.getAttribute('src')).toBe('/still.webp');
+    expect(covers[2]).toBeNull();
   });
 
   it('recommends topics and stories', async () => {

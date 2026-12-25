@@ -6,7 +6,7 @@ export interface StoryDocument {
   readonly content: readonly Block[];
 }
 
-export type Block = TextBlock | List | Divider;
+export type Block = TextBlock | List | Divider | PictureBlock;
 
 export type TextBlock = Paragraph | Heading | Quote;
 
@@ -41,6 +41,26 @@ export interface ListItem {
 export interface Divider {
   readonly type: 'divider';
   readonly attrs?: { readonly look?: DividerLook };
+}
+
+export interface PictureBlock {
+  readonly type: 'picture';
+  readonly attrs: PictureAttrs;
+}
+
+/** How a picture looks in a story. The same picture can look different somewhere else. */
+export interface PictureAttrs {
+  readonly id: number;
+  readonly frame?: Frame | null;
+  /** In percent of the width of the text. */
+  readonly width?: number | null;
+  /** In degrees, clockwise. */
+  readonly tilt?: number | null;
+  /** The text flows around pictures on a side. Others are in the middle, with nothing next to them. */
+  readonly align?: 'left' | 'right' | null;
+  readonly caption?: string | null;
+  /** What is to be seen, for those who cannot see it. */
+  readonly alt?: string | null;
 }
 
 export type Inline = Text | Break;
@@ -92,6 +112,12 @@ export type Size = (typeof SIZES)[number];
 
 export const EFFECTS = ['rainbow', 'glow', 'shadow', 'outline', 'bounce'] as const;
 export type Effect = (typeof EFFECTS)[number];
+
+export const FRAMES = ['polaroid', 'tape', 'rounded', 'circle', 'stamp'] as const;
+export type Frame = (typeof FRAMES)[number];
+
+export const MIN_WIDTH = 20;
+export const MAX_TILT = 15;
 
 export const DIVIDER_LOOKS = ['dots', 'wave', 'stars', 'hearts', 'flowers'] as const;
 export type DividerLook = (typeof DIVIDER_LOOKS)[number];

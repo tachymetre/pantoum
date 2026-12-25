@@ -22,6 +22,18 @@ import { TagList } from '../post/tag-list';
         >
       </h2>
       <app-byline [post]="post()" />
+      @if (post().cover; as cover) {
+        <!-- It says nothing that the title does not say. -->
+        <img
+          alt=""
+          loading="lazy"
+          decoding="async"
+          sizes="(width < 40rem) 6rem, 10rem"
+          [attr.srcset]="cover.srcset"
+          [src]="cover.still ?? cover.src"
+          [style.background-image]="'url(' + cover.placeholder + ')'"
+        />
+      }
       <p class="excerpt">{{ post().excerpt }}</p>
       <footer>
         <app-like-button [post]="post().id" />

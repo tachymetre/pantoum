@@ -7,7 +7,7 @@
       </h1>
       <app-byline [post]="post()" />
     </header>
-    <app-story [document]="post().body" />
+    <app-story [document]="post().body" [pictures]="post().pictures" />
     <footer>
       <app-like-button [post]="post().id" />
       @if (post().tags.length > 0) {

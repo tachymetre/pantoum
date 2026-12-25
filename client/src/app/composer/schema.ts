@@ -104,6 +104,27 @@ const nodes = {
     parseDOM: [{ tag: 'hr', getAttrs: (element) => ({ look: classIn(element, DIVIDER_LOOKS) }) }],
     toDOM: ({ attrs }) => toElement('hr', attrs['look']),
   },
+  picture: {
+    group: 'block',
+    atom: true,
+    attrs: {
+      id: {},
+      frame: { default: null },
+      width: { default: null },
+      tilt: { default: null },
+      align: { default: null },
+      caption: { default: null },
+      alt: { default: null },
+    },
+    // This is only for copying inside of the editor. What it looks like is up to the `PictureView`.
+    parseDOM: [
+      {
+        tag: 'figure[data-picture]',
+        getAttrs: ({ dataset }) => JSON.parse(dataset['picture'] ?? '{}') as Attrs,
+      },
+    ],
+    toDOM: ({ attrs }) => ['figure', { 'data-picture': JSON.stringify(attrs) }],
+  },
   break: {
     group: 'inline',
     inline: true,

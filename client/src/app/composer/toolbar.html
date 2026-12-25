@@ -180,6 +180,26 @@
   </ng-template>
 </app-tool-menu>
 
+<button
+  type="button"
+  class="tool"
+  aria-label="Pictures"
+  title="Pictures"
+  [disabled]="isOff()"
+  (click)="file.click()"
+>
+  <app-icon [path]="icons.picture" />
+</button>
+<input
+  #file
+  type="file"
+  hidden
+  multiple
+  aria-label="Pictures"
+  [accept]="pictureTypes"
+  (change)="choosePictures($event)"
+/>
+
 <app-tool-menu name="emoji" label="Emoji" [icon]="icons.emoji" [disabled]="isOff()">
   <ng-template>
     <app-emoji-picker (pick)="insertText($event)" />
