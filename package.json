@@ -30,7 +30,7 @@
     "test": "concurrently --group npm:test:*",
     "test:client": "npm test --workspace=client",
     "test:server": "composer --working-dir=server run test",
-    "e2e": "playwright test"
+    "e2e": "npm run build && playwright test"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
