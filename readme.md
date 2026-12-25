@@ -1,9 +1,10 @@
 # Pantoum
 
 Pantoum is a blogging service where every story looks the way its author wants: with pictures, emoji and stickers, with
-nine fonts and ten looks, and with falling snow, if that is what the story needs. It is inspired by
-[Yahoo! 360°](https://en.wikipedia.org/wiki/Yahoo_360%C2%B0), where a blog was a place of one's own, and not one more form
-to fill in.
+nine fonts and ten looks, and with falling snow, if that is what the story needs. Every author has a page to arrange
+like a room, too, from notes, photos, music and a guestbook. It is inspired by [Yahoo!
+360°](https://en.wikipedia.org/wiki/Yahoo_360%C2%B0), where a blog was a place of one's own, and not one more form to
+fill in.
 
 As one might suggest, writing is the closest form to time-travel we have for human-beings.
 
@@ -21,11 +22,28 @@ As one might suggest, writing is the closest form to time-travel we have for hum
 - **Move everything around**, with a mouse, a finger or a keyboard.
 - **Choose a look**, or make your own from colors, patterns, paper, fonts and weather. Whatever you pick, everything can be
   read: colors that are too close to each other are nudged apart.
-- **Have a page of your own**, with a look and a _blast_, a short message that everybody hears on the home page.
 - **Hear from your readers**: they like and comment on your stories, and a bell tells you.
 - **Find something to read** by topic, by author, or by searching while you type.
 
 ![Six stories, and six looks: stars, a notebook, bubblegum, a terminal, winter and the nineties](docs/looks.webp)
+
+### A page of your own
+
+Your page is made of boxes. Drag them around until everything is where you want it, and see at once what your visitors
+are going to see:
+
+![Arranging a page: the record player moves to the other column, a new note is written, and the page turns into a night sky](docs/page.webp)
+
+- **Sticky notes** for whatever comes to your mind, and **lists** of the best films or the worst jokes.
+- **Photos** on a wall that open large.
+- **Music** on a record player. Songs from YouTube and Spotify play right on your page, but nothing is loaded from there
+  before a visitor wants to hear them.
+- **A guestbook**, as in the old days.
+- **A blast**, a short message that everybody hears on the home page.
+
+Boxes move with a mouse, a finger, the arrow keys or a menu, and every step can be taken back.
+
+### For everybody
 
 Readers do not need any of that, not even JavaScript. Pantoum works with the keyboard and with screen readers, it is dark
 when the system is, and nothing moves for people who do not want it to. And it fits into a pocket:
@@ -77,15 +95,16 @@ delay), with an empty cache, as the median of five visits.
 | ----------------------------------------------------------- | -------------- | --------------------- |
 | Something appears                                           | 3.1 s          | **0.5 s**             |
 | The stories can be read                                     | 3.6 s          | **0.5 s**             |
-| Downloads                                                   | 601 kB         | **337 kB**            |
-| … of which scripts                                          | 364 kB         | **121 kB**            |
+| Downloads                                                   | 601 kB         | **344 kB**            |
+| … of which scripts                                          | 364 kB         | **127 kB**            |
 | Layout shifts (CLS)                                         | 0.085          | **0.007**             |
 | Time for which the page is too busy to react                | **0.1 s**      | 0.3 s                 |
 | Lighthouse: performance, accessibility, best practices, SEO | 64, 80, 96, 82 | **96, 100, 100, 100** |
 
-One number is worse: ten designed cards are more work for a phone than ten white ones. The work is split, so that the page
-can react in between, and nothing that somebody clicks in the first moments is lost. Lighthouse brings its own emulated
-phone; a story gets 100 for performance there, and so does the home page on a desktop computer.
+One number is worse: ten designed cards are more work for a phone than ten white ones. The work is split, so that the
+page can react in between, and nothing that somebody clicks in the first moments is lost. Lighthouse brings its own
+emulated phone; a story gets 100 for performance there, the pages of authors get 99, and the home page gets 100 on a
+desktop computer.
 
 What makes the difference:
 

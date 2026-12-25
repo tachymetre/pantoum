@@ -47,19 +47,24 @@ All addresses start with `/api/v1`. Everything is JSON.
 | `PUT /posts/{id}/like`       | Likes a post                                                            | logged-in users  |
 | `DELETE /posts/{id}/like`    | Takes the like back                                                     | logged-in users  |
 | `POST /pictures`             | Stores a `picture` (JPEG, PNG, WebP or GIF, 2 MB at most)               | logged-in users  |
-| `GET /users/{handle}`        | The page of a user                                                      | everybody        |
-| `PATCH /profile`             | Changes `name`, `bio`, `avatar`, `theme` or `blast` (a status message)  | logged-in users  |
-| `GET /notifications`         | The latest likes and comments on one's own posts                        | logged-in users  |
+| `GET /users/{handle}`        | The page of a user, with its boxes and the latest guestbook entries     | everybody        |
+| `PATCH /profile`             | Changes `name`, `bio`, `avatar`, `theme`, `boxes` or `blast` (a status message) | logged-in users  |
+| `GET /users/{handle}/guestbook` | More entries: `?before=` continues where the last ones ended         | everybody        |
+| `POST /users/{handle}/guestbook` | Writes `body` into the guestbook, if the user has one               | logged-in users  |
+| `DELETE /guestbook/{id}`     | Removes an entry                                                        | its author, and the owner of the guestbook |
+| `GET /notifications`         | The latest likes, comments and guestbook entries for the user           | logged-in users  |
 | `POST /notifications/read`   | Marks them as read, up to the one with the id in `until`                | logged-in users  |
 | `GET /highlights`            | The most used tags, the most liked posts and the latest blasts          | everybody        |
 
 The text of a post is a document: a tree of blocks and formatted text, as the editor of the client makes it.
-`app/Support/Document.php` has the list of everything that can be in it, and refuses the rest.
+`app/Support/Document.php` has the list of everything that can be in it, and refuses the rest. In the same way,
+`app/Support/Boxes.php` knows what can be on the page of a user: a `side` and a `main` column with up to twelve boxes,
+which are `stories`, a `guestbook`, or any number of `note`, `list`, `photos` and `music`.
 
 Uploaded pictures are painted anew, as WebP in up to three sizes. So browsers can choose the one that they need, and
-nothing that was hidden in a photo gets out, such as the place where it was taken. Animated GIFs stay as they are, with a
-still picture for people who do not want to see things move. Pictures that no post uses are deleted after a month, if
-[the scheduler runs](https://laravel.com/docs/13.x/scheduling#running-the-scheduler).
+nothing that was hidden in a photo gets out, such as the place where it was taken. Animated GIFs stay as they are, with
+a still picture for people who do not want to see things move. Pictures that no post and no page uses are deleted after
+a month, if [the scheduler runs](https://laravel.com/docs/13.x/scheduling#running-the-scheduler).
 
 ## Putting it online
 
