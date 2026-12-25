@@ -15,6 +15,39 @@
   </ng-template>
 </app-tool-menu>
 
+<!-- What makes a story special comes first, so that it can be found on a phone. -->
+<button
+  type="button"
+  class="tool"
+  aria-label="Pictures"
+  title="Pictures"
+  [disabled]="isOff()"
+  (click)="file.click()"
+>
+  <app-icon [path]="icons.picture" />
+</button>
+<input
+  #file
+  type="file"
+  hidden
+  multiple
+  aria-label="Pictures"
+  [accept]="pictureTypes"
+  (change)="choosePictures($event)"
+/>
+
+<app-tool-menu name="emoji" label="Emoji" [icon]="icons.emoji" [disabled]="isOff()">
+  <ng-template>
+    <app-emoji-picker (pick)="insertText($event)" />
+  </ng-template>
+</app-tool-menu>
+
+<app-tool-menu #sticker name="sticker" label="Stickers" [icon]="icons.sticker" [disabled]="isOff()">
+  <ng-template>
+    <app-emoji-picker (pick)="addSticker($event); sticker.close()" />
+  </ng-template>
+</app-tool-menu>
+
 <span class="tools">
   @for (tool of basics; track tool.name) {
     <button
@@ -177,38 +210,6 @@
 >
   <ng-template>
     <app-link-form [address]="formats().link ?? ''" (changed)="setLink($event); link.close()" />
-  </ng-template>
-</app-tool-menu>
-
-<button
-  type="button"
-  class="tool"
-  aria-label="Pictures"
-  title="Pictures"
-  [disabled]="isOff()"
-  (click)="file.click()"
->
-  <app-icon [path]="icons.picture" />
-</button>
-<input
-  #file
-  type="file"
-  hidden
-  multiple
-  aria-label="Pictures"
-  [accept]="pictureTypes"
-  (change)="choosePictures($event)"
-/>
-
-<app-tool-menu name="emoji" label="Emoji" [icon]="icons.emoji" [disabled]="isOff()">
-  <ng-template>
-    <app-emoji-picker (pick)="insertText($event)" />
-  </ng-template>
-</app-tool-menu>
-
-<app-tool-menu #sticker name="sticker" label="Stickers" [icon]="icons.sticker" [disabled]="isOff()">
-  <ng-template>
-    <app-emoji-picker (pick)="addSticker($event); sticker.close()" />
   </ng-template>
 </app-tool-menu>
 
