@@ -30,7 +30,13 @@
     },
     {
       "type": "quote",
-      "attrs": { "align": "right" },
+      "attrs": {
+        "align": "right",
+        "stickers": [
+          { "emoji": "🦄", "x": 90, "y": 20, "size": 96, "tilt": -12 },
+          { "emoji": "❤️", "x": 5, "y": 100, "size": 40, "tilt": 8 }
+        ]
+      },
       "content": [{ "type": "text", "text": "Writing is a passion" }]
     },
     {

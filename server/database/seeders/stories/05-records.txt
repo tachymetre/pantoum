@@ -10,6 +10,7 @@ titleFont: comic
 weather: confetti
 
 {huge rainbow|Turn it over!} That is all I want to say, really.
+@🎶 92 40 90 10
 
 ![records] width=55 tilt=4 frame=stamp alt="A record is turning on a purple record player"
 
@@ -20,6 +21,7 @@ Everybody knows the hit. It is on side A, it is on the radio, it is in the super
 1. The one with the _wrong_ piano that they kept
 2. The one that is eleven minutes long, for no reason at all
 3. The one where you can hear somebody laugh at the end
+@🕺 90 50 120 -8
 
 --- dots
 

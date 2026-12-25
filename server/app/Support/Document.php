@@ -11,7 +11,8 @@ use JsonSerializable;
  * The text of a post: a tree of blocks and formatted text, as the editor of the web app describes it. It never contains
  * HTML, and nothing that is not listed here. So nobody has to trust an author to show a post safely.
  *
- * @phpstan-type Node array{type: string, attrs?: array<string, int|string>, content?: list<mixed>, text?: string, marks?: list<mixed>}
+ * @phpstan-type Sticker array{emoji: string, x: int, y: int, size: int, tilt: int}
+ * @phpstan-type Node array{type: string, attrs?: array<string, int|string|list<Sticker>>, content?: list<mixed>, text?: string, marks?: list<mixed>}
  */
 final readonly class Document implements Castable, JsonSerializable
 {
@@ -52,6 +53,15 @@ final readonly class Document implements Castable, JsonSerializable
     ];
 
     private const array COLORS = ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink', 'gray'];
+
+    /** Stickers belong to a block, wherever it moves. Dividers have no room for them. */
+    private const array CAN_HAVE_STICKERS = [
+        'paragraph', 'heading', 'quote', 'bulletList', 'orderedList', 'picture',
+    ];
+
+    private const int MAX_STICKERS = 12;
+
+    private const string EMOJI = '/^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}|[0-9#*]\x{FE0F}?\x{20E3})/u';
 
     private const string WEB_ADDRESS = '~^(https?://|mailto:)[^\s<>"]+$~i';
 
@@ -113,9 +123,9 @@ final readonly class Document implements Castable, JsonSerializable
      */
     public function captions(): string
     {
-        $captions = array_map(fn (array $block) => $block['attrs']['caption'] ?? '', $this->blocks);
+        $captions = array_map(fn (array $block) => $block['attrs']['caption'] ?? null, $this->blocks);
 
-        return trim(implode("\n", array_filter($captions, fn (int|string $caption) => $caption !== '')));
+        return implode("\n", array_filter($captions, is_string(...)));
     }
 
     /**
@@ -207,7 +217,18 @@ final readonly class Document implements Castable, JsonSerializable
             throw MalformedDocument::because('it is too complicated');
         }
 
-        $result = ['type' => $type, ...self::attributes($type, $node['attrs'] ?? [])];
+        $attributes = is_array($node['attrs'] ?? null) ? $node['attrs'] : [];
+        $stickers = $depth === 1 ? self::stickers($type, $attributes['stickers'] ?? []) : [];
+
+        if ($stickers !== []) {
+            unset($attributes['stickers']);
+        }
+
+        $result = ['type' => $type, ...self::attributes($type, $attributes)];
+
+        if ($stickers !== []) {
+            $result['attrs']['stickers'] = $stickers;
+        }
 
         if ($type === 'text') {
             $text = $node['text'] ?? null;
@@ -234,6 +255,65 @@ final readonly class Document implements Castable, JsonSerializable
         }
 
         return $result;
+    }
+
+    /**
+     * @return list<array{emoji: string, x: int, y: int, size: int, tilt: int}>
+     *
+     * @throws MalformedDocument
+     */
+    private static function stickers(string $type, mixed $stickers): array
+    {
+        if ($stickers === [] || $stickers === null) {
+            return [];
+        }
+
+        if (! is_array($stickers) || ! in_array($type, self::CAN_HAVE_STICKERS, true) || count($stickers) > self::MAX_STICKERS) {
+            throw MalformedDocument::because('there are too many stickers, or they are in a strange place');
+        }
+
+        return array_values(array_map(self::sticker(...), $stickers));
+    }
+
+    /**
+     * The place is in percent of the block, the size in pixels, and the tilt in degrees.
+     *
+     * @return array{emoji: string, x: int, y: int, size: int, tilt: int}
+     *
+     * @throws MalformedDocument
+     */
+    private static function sticker(mixed $sticker): array
+    {
+        $emoji = is_array($sticker) ? ($sticker['emoji'] ?? null) : null;
+
+        if (! is_array($sticker) || ! is_string($emoji) || grapheme_strlen($emoji) !== 1 || preg_match(self::EMOJI, $emoji) !== 1) {
+            throw MalformedDocument::because('a sticker is not an emoji');
+        }
+
+        return [
+            'emoji' => $emoji,
+            'x' => self::number($sticker, 'x', -20, 120),
+            // A line of text is not high, so there is more room above and below.
+            'y' => self::number($sticker, 'y', -200, 300),
+            'size' => self::number($sticker, 'size', 24, 160),
+            'tilt' => self::number($sticker, 'tilt', -180, 180),
+        ];
+    }
+
+    /**
+     * @param  array<mixed>  $sticker
+     *
+     * @throws MalformedDocument
+     */
+    private static function number(array $sticker, string $name, int $min, int $max): int
+    {
+        $number = $sticker[$name] ?? null;
+
+        if (! is_int($number) || $number < $min || $number > $max) {
+            throw MalformedDocument::because("a sticker has a strange \"$name\"");
+        }
+
+        return $number;
     }
 
     /**
