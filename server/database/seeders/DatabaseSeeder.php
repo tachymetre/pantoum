@@ -78,6 +78,7 @@ class DatabaseSeeder extends Seeder
                 ]],
                 ['kind' => 'note', 'text' => "The key is under the mat.\nThe soup is on the stove.", 'color' => 'orange'],
                 ['kind' => 'guestbook', 'title' => 'Complaints about the soup'],
+                ['kind' => 'friends', 'title' => 'They never leave hungry'],
             ],
             'main' => [['kind' => 'stories']],
         ],
@@ -90,12 +91,14 @@ class DatabaseSeeder extends Seeder
                     ['text' => 'Dracula', 'href' => 'https://en.wikipedia.org/wiki/Dracula'],
                     ['text' => 'The manual of the washing machine'],
                 ]],
+                ['kind' => 'friends', 'title' => 'They may feed the cat'],
             ],
             'main' => [['kind' => 'guestbook', 'title' => 'Write something in my book'], ['kind' => 'stories']],
         ],
         'Carla Alonso' => [
             'side' => [
                 ['kind' => 'note', 'text' => 'If you read this, I am probably on a boat.', 'color' => 'teal'],
+                ['kind' => 'friends', 'title' => 'My crew'],
                 ['kind' => 'guestbook'],
             ],
             'main' => [
@@ -128,6 +131,15 @@ class DatabaseSeeder extends Seeder
         ],
     ];
 
+    /** Whom they have added, from old to new. Nobody has to add anybody back. */
+    private const array FRIENDS = [
+        'Sandra Dang' => ['Anna Jansen', 'Jonas Berg', 'Carla Alonso'],
+        'Jonas Berg' => ['Kate Hill', 'Sandra Dang', 'Carla Alonso', 'Anna Jansen'],
+        'Kate Hill' => ['Sandra Dang', 'Carla Alonso'],
+        'Carla Alonso' => ['Jonas Berg', 'Kate Hill', 'Sandra Dang'],
+        'Anna Jansen' => ['Sandra Dang'],
+    ];
+
     private const array LOOK = ['page', 'backdrop', 'paper', 'texture', 'accent', 'font', 'titleFont', 'weather'];
 
     /**
@@ -154,6 +166,22 @@ class DatabaseSeeder extends Seeder
         $this->writeOldStories($people);
         $this->writeStories($people);
         $this->arrangePages($people);
+        $this->makeFriends($people);
+    }
+
+    /**
+     * @param  Collection<string, User>  $people
+     */
+    private function makeFriends(Collection $people): void
+    {
+        foreach (self::FRIENDS as $name => $friends) {
+            foreach ($friends as $friend) {
+                $people->firstOrFail('name', $name)->friendships()->create(['friend_id' => $people->firstOrFail('name', $friend)->id]);
+            }
+        }
+
+        // The others have known each other for so long that this is no news.
+        Notification::aboutFriendship($people->firstOrFail('name', 'Carla Alonso')->friendships()->latest('id')->firstOrFail());
     }
 
     /**

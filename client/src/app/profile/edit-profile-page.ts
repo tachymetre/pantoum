@@ -95,7 +95,6 @@ export class EditProfilePage implements OnInit {
     avatar: this.avatar(),
     theme: this.theme(),
     pictures: this.bench.pictures(),
-    guestbook: this.profile().guestbook ?? { entries: [], next: null },
     mine: false,
   }));
 

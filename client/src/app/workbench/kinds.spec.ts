@@ -12,7 +12,7 @@ describe('what can be in a box', () => {
     for (const { kind } of KINDS) {
       const box = blank(kind);
       expect(box.kind).toBe(kind);
-      expect(isBlank(box)).toBe(kind !== 'guestbook');
+      expect(isBlank(box)).toBe(kind !== 'guestbook' && kind !== 'friends');
       // Whatever is empty cannot be saved, and the other way around.
       expect(problemOf(box) === null).toBe(!isBlank(box));
     }
@@ -52,6 +52,10 @@ describe('what can be in a box', () => {
 
   it.each<[Box, Box]>([
     [{ kind: 'stories', title: ' ' }, { kind: 'stories' }],
+    [
+      { kind: 'friends', title: ' My crew' },
+      { kind: 'friends', title: 'My crew' },
+    ],
     [
       { kind: 'guestbook', title: ' Say hi :) ' },
       { kind: 'guestbook', title: 'Say hi 🙂' },

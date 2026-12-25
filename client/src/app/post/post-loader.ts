@@ -4,6 +4,7 @@ import type { ResolveFn } from '@angular/router';
 import { shareReplay, tap, throwError, type Observable } from 'rxjs';
 import { PostsApi } from '../api/posts-api';
 import type { Post } from '../api/types';
+import { FriendsStore } from '../friends/friends-store';
 import { ReactionsStore } from './reactions';
 
 /** How long a post may wait for its reader, in milliseconds. */
@@ -20,12 +21,13 @@ interface Early {
 export class PostLoader {
   private readonly api = inject(PostsApi);
   private readonly likes = inject(ReactionsStore);
+  private readonly friends = inject(FriendsStore);
   private readonly early = new Map<number, Early>();
 
   prefetch(id: number): void {
     if (this.isFresh(this.early.get(id))) return;
 
-    const post = this.api.get(id).pipe(shareReplay(1));
+    const post = this.request(id).pipe(shareReplay(1));
     this.early.set(id, { post, at: Date.now(), edition: this.api.edition });
     post.subscribe({ error: () => this.early.delete(id) });
   }
@@ -33,9 +35,15 @@ export class PostLoader {
   load(id: number): Observable<Post> {
     const known = this.early.get(id);
     this.early.delete(id);
-    return (this.isFresh(known) ? known.post : this.api.get(id)).pipe(
+    return this.isFresh(known) ? known.post : this.request(id);
+  }
+
+  /** What the answer says is news at the moment when it arrives. Later, the visitor may have changed it. */
+  private request(id: number): Observable<Post> {
+    return this.api.get(id).pipe(
       tap((post) => {
         this.likes.learn([post]);
+        this.friends.learn(post.author.handle, post.isByFriend);
       }),
     );
   }

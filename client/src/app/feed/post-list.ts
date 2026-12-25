@@ -17,9 +17,9 @@ import { PostCard } from './post-card';
   imports: [PostCard],
   template: `
     @for (post of feed.posts(); track post.id) {
-      <app-post-card [post]="post" [isUrgent]="$index < 2" />
+      <app-post-card [post]="post" [isUrgent]="isFirst() && $index < 2" />
     } @empty {
-      <p class="nothing">There is nothing here yet.</p>
+      <p class="nothing">{{ nothing() }}</p>
     }
     @if (feed.next()) {
       <p #end class="end" aria-live="polite">
@@ -54,6 +54,10 @@ export class PostList {
   private readonly route = inject(ActivatedRoute);
   private readonly end = viewChild<ElementRef<HTMLElement>>('end');
 
+  /** Whether visitors see the first of them at once, without scrolling. */
+  readonly isFirst = input(true);
+  /** What to say if there are none. */
+  readonly nothing = input('There is nothing here yet.');
   /** Whether more of them may come without being asked. If something follows below the list, nobody would get there. */
   readonly isEndless = input(true);
 

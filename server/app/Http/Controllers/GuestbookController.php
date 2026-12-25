@@ -48,7 +48,7 @@ class GuestbookController
      */
     private function withGuestbook(User $user): User
     {
-        abort_unless($user->hasGuestbook(), 404);
+        abort_unless($user->hasBox('guestbook'), 404);
 
         return $user;
     }

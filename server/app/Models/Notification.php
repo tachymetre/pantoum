@@ -8,9 +8,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Tells an author that somebody likes a post, has commented on it, or has written in the guestbook.
+ * Tells an author that somebody likes a post, has commented on it, has written in the guestbook, or is a new friend.
  *
  * @property int $id
+ * @property int|null $comment_id
+ * @property int|null $guestbook_entry_id
+ * @property int|null $friendship_id
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable|null $read_at
  * @property-read User $actor
@@ -18,7 +21,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read Comment|null $comment
  * @property-read GuestbookEntry|null $guestbookEntry
  */
-#[Fillable(['user_id', 'actor_id', 'post_id', 'comment_id', 'guestbook_entry_id'])]
+#[Fillable(['user_id', 'actor_id', 'post_id', 'comment_id', 'guestbook_entry_id', 'friendship_id'])]
 class Notification extends Model
 {
     public const UPDATED_AT = null;
@@ -61,6 +64,15 @@ class Notification extends Model
         }
     }
 
+    public static function aboutFriendship(Friendship $friendship): void
+    {
+        self::create([
+            'user_id' => $friendship->friend_id,
+            'actor_id' => $friendship->user_id,
+            'friendship_id' => $friendship->id,
+        ]);
+    }
+
     /**
      * @return BelongsTo<User, $this>
      */
@@ -94,7 +106,20 @@ class Notification extends Model
     }
 
     /**
-     * What the actor has written, unless this is about a like.
+     * @return 'comment'|'friend'|'guestbook'|'like'
+     */
+    public function about(): string
+    {
+        return match (true) {
+            $this->comment_id !== null => 'comment',
+            $this->guestbook_entry_id !== null => 'guestbook',
+            $this->friendship_id !== null => 'friend',
+            default => 'like',
+        };
+    }
+
+    /**
+     * What the actor has written, if this is about something written.
      */
     public function message(): ?string
     {

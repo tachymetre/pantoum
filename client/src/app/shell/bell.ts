@@ -33,7 +33,6 @@ export class Bell {
     const count = this.count();
     return count === 0 ? 'News' : `News, ${count} of them unread`;
   });
-  protected readonly myPage = computed(() => `/@${this.session.user()?.handle ?? ''}`);
   protected readonly notifications = signal<readonly Notification[] | undefined>(undefined);
   protected readonly error = signal('');
 
@@ -49,6 +48,20 @@ export class Bell {
       this.session.catchUp();
     } catch (error) {
       this.error.set(messageOf(error));
+    }
+  }
+
+  /** Where to see what the news are about. */
+  protected placeOf({ about, actor, post }: Notification): { path: string; fragment?: string } {
+    switch (about) {
+      case 'friend':
+        return { path: `/@${actor.handle}` };
+      case 'guestbook':
+        return { path: `/@${this.session.user()?.handle ?? ''}`, fragment: 'guestbook' };
+      case 'comment':
+        return { path: `/post/${post?.id}`, fragment: 'comments' };
+      case 'like':
+        return { path: `/post/${post?.id}` };
     }
   }
 

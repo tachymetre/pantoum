@@ -8,6 +8,7 @@ import { Bell } from './bell';
 
 const like: Notification = {
   id: 1,
+  about: 'like',
   actor: JONAS,
   post: { id: 7, title: 'A week in Lisbon' },
   comment: null,
@@ -40,7 +41,7 @@ describe('Bell', () => {
     expect(find(bell, '.count').textContent).toBe('9+');
     expect(label()).toBe('News, 12 of them unread');
     open();
-    const comment = { ...like, id: 5, comment: 'So good!', isNew: true };
+    const comment = { ...like, id: 5, about: 'comment', comment: 'So good!', isNew: true };
     await answer('GET notifications', { notifications: [comment, like] });
     const read = await answer('POST notifications/read', null, 204);
     expect(read.request.body).toEqual({ until: 5 });
@@ -61,11 +62,22 @@ describe('Bell', () => {
   it('leads to the guestbook', async () => {
     const { bell, open } = await setUp(0);
     open();
-    const entry = { ...like, post: null, comment: 'Hello!' };
+    const entry = { ...like, about: 'guestbook', post: null, comment: 'Hello!' };
     await answer('GET notifications', { notifications: [entry] });
     await vi.waitFor(() => find(bell, 'li', 'Jonas Berg has written in your guestbook'));
     expect(find(bell, 'q').textContent).toBe('Hello!');
     expect(find(bell, 'li a').getAttribute('href')).toBe('/@sandra-dang#guestbook');
+  });
+
+  it('leads to new friends', async () => {
+    const { bell, open } = await setUp(0);
+    open();
+    await answer('GET notifications', {
+      notifications: [{ ...like, about: 'friend', post: null }],
+    });
+    await vi.waitFor(() => find(bell, 'li', 'Jonas Berg has added you as a friend'));
+    expect(bell.querySelector('q')).toBeNull();
+    expect(find(bell, 'li a').getAttribute('href')).toBe('/@jonas-berg');
   });
 
   it('has something to say even when there is nothing', async () => {

@@ -21,6 +21,8 @@ class ProfileResource extends AuthorResource
     {
         /** @var User $user */
         $user = $this->resource;
+        $reader = $request->user();
+        $isMine = $user->is($reader);
 
         return [
             ...parent::toArray($request),
@@ -32,8 +34,11 @@ class ProfileResource extends AuthorResource
             'likes' => Like::query()->whereIn('post_id', $this->posts()->select('id'))->count(),
             'boxes' => $this->boxes ?? Boxes::USUAL,
             'pictures' => PictureResource::collection($this->pagePictures),
-            'guestbook' => $user->hasGuestbook() ? new GuestbookResource($user) : null,
-            'mine' => $this->id === $request->user()?->id,
+            // While authors arrange their page, they can see what is in a box before others can.
+            'guestbook' => $isMine || $user->hasBox('guestbook') ? new GuestbookResource($user) : null,
+            'friends' => $isMine || $user->hasBox('friends') ? new FriendsResource($user) : null,
+            'isFriend' => $reader?->hasFriend($user) ?? false,
+            'mine' => $isMine,
         ];
     }
 }

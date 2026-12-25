@@ -34,8 +34,8 @@ class NotificationController
                 ->get()
                 ->map(fn (Notification $notification) => [
                     'id' => $notification->id,
+                    'about' => $notification->about(),
                     'actor' => new AuthorResource($notification->actor),
-                    // Without a post, it is about the guestbook.
                     'post' => $notification->post?->only(['id', 'title']),
                     'comment' => $this->shorten($notification->message()),
                     'at' => $notification->created_at->toIso8601ZuluString(),

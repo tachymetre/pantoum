@@ -40,8 +40,8 @@ class NotificationsTest extends TestCase
         $this->actingAs($this->author);
         $this->getJson(self::API.'/session')->assertJsonPath('news', 2);
         $this->getJson(self::API.'/notifications')->assertOk()->assertExactJson(['notifications' => [
-            ['id' => 2, 'actor' => $kate, 'post' => $soup, 'comment' => 'So good!', 'at' => $time, 'isNew' => true],
-            ['id' => 1, 'actor' => $kate, 'post' => $soup, 'comment' => null, 'at' => $time, 'isNew' => true],
+            ['id' => 2, 'about' => 'comment', 'actor' => $kate, 'post' => $soup, 'comment' => 'So good!', 'at' => $time, 'isNew' => true],
+            ['id' => 1, 'about' => 'like', 'actor' => $kate, 'post' => $soup, 'comment' => null, 'at' => $time, 'isNew' => true],
         ]]);
     }
 

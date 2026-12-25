@@ -94,9 +94,27 @@ class User extends Authenticatable
         return $this->hasMany(GuestbookEntry::class);
     }
 
-    public function hasGuestbook(): bool
+    /**
+     * Whether a certain kind of box is on the page of the user.
+     */
+    public function hasBox(string $kind): bool
     {
-        return Boxes::has('guestbook', $this->boxes ?? Boxes::USUAL);
+        return Boxes::has($kind, $this->boxes ?? Boxes::USUAL);
+    }
+
+    /**
+     * Whom the user has added as a friend.
+     *
+     * @return HasMany<Friendship, $this>
+     */
+    public function friendships(): HasMany
+    {
+        return $this->hasMany(Friendship::class);
+    }
+
+    public function hasFriend(User $user): bool
+    {
+        return $this->friendships()->where('friend_id', $user->id)->exists();
     }
 
     /**

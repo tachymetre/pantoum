@@ -13,7 +13,7 @@ import { loadHighlights } from './feed/highlights';
 import { loadPost } from './post/post-loader';
 import type { EditProfilePage } from './profile/edit-profile-page';
 import { loadOwnProfile, loadProfile } from './profile/load-profile';
-import { forGuests, forUsers } from './session/guards';
+import { forGuests, forUsers, membersHaveFriends } from './session/guards';
 
 /** Matches "/@kate-hill". */
 export function matchProfile(segments: UrlSegment[]): UrlMatchResult | null {
@@ -28,6 +28,7 @@ export const routes: Routes = [
     path: '',
     pathMatch: 'full',
     title: 'Pantoum – Writing is a passion',
+    canActivate: [membersHaveFriends],
     loadComponent: () => import('./feed/feed-page').then((module) => module.FeedPage),
     data: { isForReaders: true },
     resolve: { feed: openFeed, highlights: loadHighlights },

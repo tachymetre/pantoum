@@ -9,7 +9,11 @@
         <h1 data-testid="post-title" [style.view-transition-name]="'post-' + post().id">
           {{ post().title }}
         </h1>
-        <app-byline [post]="post()" />
+        <app-byline [post]="post()">
+          @if (!post().mine) {
+            <app-friend-button [handle]="post().author.handle" />
+          }
+        </app-byline>
       </header>
       <app-story [document]="post().body" [pictures]="post().pictures" />
       <footer>

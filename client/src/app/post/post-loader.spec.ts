@@ -66,4 +66,15 @@ describe('PostLoader', () => {
     await answer('GET posts/7', aPost());
     expect(await post).toEqual(aPost());
   });
+
+  it('does not bring back what the visitor has changed in the meantime', async () => {
+    const store = TestBed.inject(ReactionsStore);
+    loader.prefetch(7);
+    await answer('GET posts/7', aPost({ likes: 4, liked: false }));
+    const done = store.toggleLike(7);
+    await answer('PUT posts/7/like', { likes: 5, liked: true });
+    await done;
+    await load();
+    expect(store.of(7)()).toMatchObject({ likes: 5, liked: true });
+  });
 });

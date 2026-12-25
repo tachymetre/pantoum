@@ -24,7 +24,7 @@ final class Boxes
     private const int MAX_PICTURES = 12;
 
     /** Nobody needs two of these. */
-    private const array ONLY_ONCE = ['stories', 'guestbook'];
+    private const array ONLY_ONCE = ['stories', 'guestbook', 'friends'];
 
     /**
      * Builds a copy of what somebody has sent, from nothing but what is allowed.
@@ -103,7 +103,7 @@ final class Boxes
         $kind = $box['kind'] ?? null;
 
         return match ($kind) {
-            'stories', 'guestbook' => ['kind' => $kind, ...self::title($box)],
+            'stories', 'guestbook', 'friends' => ['kind' => $kind, ...self::title($box)],
             'note' => ['kind' => $kind, 'text' => self::required($box, 'text', 500), 'color' => self::color($box)],
             'list' => ['kind' => $kind, ...self::title($box), ...self::marker($box), 'items' => self::items($box)],
             'photos' => ['kind' => $kind, ...self::title($box), 'pictures' => self::picturesOf($box)],

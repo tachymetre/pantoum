@@ -144,6 +144,17 @@ class Post extends Model
     }
 
     /**
+     * Keeps the posts of everybody whom a user has added as a friend.
+     *
+     * @param  Builder<Post>  $query
+     */
+    #[Scope]
+    protected function byFriendsOf(Builder $query, User $user): void
+    {
+        $query->whereIn('user_id', $user->friendships()->select('friend_id'));
+    }
+
+    /**
      * Keeps the posts with a tag, in the same way.
      *
      * @param  Builder<Post>  $query

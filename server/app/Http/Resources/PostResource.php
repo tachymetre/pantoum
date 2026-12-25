@@ -26,6 +26,7 @@ class PostResource extends PostSummaryResource
             // Most conversations are short, so this saves readers another request.
             'conversation' => new ConversationResource($this->resource),
             'mine' => $this->user_id === $request->user()?->id,
+            'isByFriend' => $request->user()?->hasFriend($this->author) ?? false,
             'older' => $this->neighbour('<', 'desc'),
             'newer' => $this->neighbour('>', 'asc'),
         ];

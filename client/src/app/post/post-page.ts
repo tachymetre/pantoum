@@ -14,6 +14,7 @@ import { messageOf } from '../api/errors';
 import { PostsApi } from '../api/posts-api';
 import type { Post } from '../api/types';
 import { Story } from '../document/story';
+import { FriendButton } from '../friends/friend-button';
 import { Backdrop } from '../look/backdrop';
 import { Paper } from '../look/paper';
 import { WeatherLayer } from '../look/weather';
@@ -35,6 +36,7 @@ import { TagList } from './tag-list';
     Byline,
     CommentCount,
     Comments,
+    FriendButton,
     Header,
     Icon,
     LikeButton,

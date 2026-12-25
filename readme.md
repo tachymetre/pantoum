@@ -8,7 +8,7 @@ fill in.
 
 As one might suggest, writing is the closest form to time-travel we have for human-beings.
 
-![The home page: every card already looks like its story](docs/home.webp)
+![The home page: friends come first, and every card already looks like its story](docs/home.webp)
 
 ## What you can do
 
@@ -23,6 +23,7 @@ As one might suggest, writing is the closest form to time-travel we have for hum
 - **Choose a look**, or make your own from colors, patterns, paper, fonts and weather. Whatever you pick, everything can be
   read: colors that are too close to each other are nudged apart.
 - **Hear from your readers**: they like and comment on your stories, and a bell tells you.
+- **Add friends** with one click. From then on, your home page begins with what they have written.
 - **Find something to read** by topic, by author, or by searching while you type.
 
 ![Six stories, and six looks: stars, a notebook, bubblegum, a terminal, winter and the nineties](docs/looks.webp)
@@ -38,7 +39,7 @@ are going to see:
 - **Photos** on a wall that open large.
 - **Music** on a record player. Songs from YouTube and Spotify play right on your page, but nothing is loaded from there
   before a visitor wants to hear them.
-- **A guestbook**, as in the old days.
+- **A guestbook**, as in the old days, and **your friends**, if you want to show them.
 - **A blast**, a short message that everybody hears on the home page.
 
 Boxes move with a mouse, a finger, the arrow keys or a menu, and every step can be taken back.
@@ -95,9 +96,9 @@ delay), with an empty cache, as the median of five visits.
 | ----------------------------------------------------------- | -------------- | --------------------- |
 | Something appears                                           | 3.1 s          | **0.5 s**             |
 | The stories can be read                                     | 3.6 s          | **0.5 s**             |
-| Downloads                                                   | 601 kB         | **344 kB**            |
-| … of which scripts                                          | 364 kB         | **127 kB**            |
-| Layout shifts (CLS)                                         | 0.085          | **0.007**             |
+| Downloads                                                   | 601 kB         | **337 kB**            |
+| … of which scripts                                          | 364 kB         | **128 kB**            |
+| Layout shifts (CLS)                                         | 0.085          | **0.021**             |
 | Time for which the page is too busy to react                | **0.1 s**      | 0.3 s                 |
 | Lighthouse: performance, accessibility, best practices, SEO | 64, 80, 96, 82 | **96, 100, 100, 100** |
 

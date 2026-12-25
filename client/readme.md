@@ -46,6 +46,7 @@ Browsers only talk to one server, so there is no CORS, and the session cookie ju
 | `src/app/composer/`  | The editor: [ProseMirror](https://prosemirror.net), a toolbar, and moving blocks |
 | `src/app/look/`      | What makes a story look like itself: colors, patterns, fonts and weather         |
 | `src/app/write/`     | The page to write and edit a story                                               |
+| `src/app/friends/`   | Adding authors as friends, and remembering who they are                          |
 | `src/app/profile/`   | The page of an author, and the page to change it                                 |
 | `src/app/boxes/`     | What can be on the page of an author, such as notes, photos and a guestbook      |
 | `src/app/workbench/` | Where authors arrange their page: moving boxes, changing them, and undoing that  |

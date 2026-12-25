@@ -19,15 +19,17 @@ export const KINDS: readonly KindInfo[] = [
   { kind: 'photos', name: 'Photos', hint: 'Up to twelve of them on a wall' },
   { kind: 'music', name: 'Music', hint: 'A song on a record player' },
   { kind: 'guestbook', name: 'Guestbook', hint: 'For messages from your visitors' },
+  { kind: 'friends', name: 'Friends', hint: 'Whose stories you like to read' },
 ];
 
 /** Nobody needs two of these. */
-export const ONLY_ONCE: readonly Kind[] = ['stories', 'guestbook'];
+export const ONLY_ONCE: readonly Kind[] = ['stories', 'guestbook', 'friends'];
 
 export function blank(kind: Kind): Box {
   switch (kind) {
     case 'stories':
     case 'guestbook':
+    case 'friends':
       return { kind };
     case 'note':
       return { kind, text: '', color: 'yellow' };
@@ -45,6 +47,7 @@ export function isBlank(box: Box): boolean {
   switch (box.kind) {
     case 'stories':
     case 'guestbook':
+    case 'friends':
       return false;
     case 'note':
       return box.text.trim() === '';
@@ -88,6 +91,7 @@ export function neat(box: Box): Box {
   switch (box.kind) {
     case 'stories':
     case 'guestbook':
+    case 'friends':
       return { kind: box.kind, ...titled(box) };
     case 'note':
       return { kind: 'note', text: withEmoji(box.text.trim()), color: box.color };

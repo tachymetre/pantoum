@@ -25,6 +25,7 @@ class BoxesTest extends TestCase
                 ['kind' => 'photos', 'title' => 'Last summer', 'pictures' => [3, 1, 2]],
                 ['kind' => 'stories', 'title' => 'All my stories'],
                 ['kind' => 'photos', 'pictures' => [2, 9]],
+                ['kind' => 'friends', 'title' => 'My crew'],
             ],
         ];
 
@@ -111,6 +112,7 @@ class BoxesTest extends TestCase
         yield 'a box without a kind' => $with(['text' => 'Hi']);
         yield 'an unknown kind' => $with(['kind' => 'script']);
         yield 'two guestbooks' => [['side' => [['kind' => 'guestbook']], 'main' => [['kind' => 'guestbook']]]];
+        yield 'friends twice' => $with(['kind' => 'friends'], ['kind' => 'friends', 'title' => 'And more']);
         yield 'the stories twice' => $with(['kind' => 'stories'], ['kind' => 'stories']);
         yield 'too many boxes' => $with(...array_fill(0, 13, $note));
         yield 'a title that is a story' => $with(['kind' => 'stories', 'title' => str_repeat('a', 41)]);

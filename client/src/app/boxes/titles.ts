@@ -4,6 +4,7 @@ import type { Box } from '../api/types';
 const TITLES: Readonly<Record<Box['kind'], string>> = {
   stories: 'Stories',
   guestbook: 'Guestbook',
+  friends: 'Friends',
   note: 'Note',
   list: 'My favourites',
   photos: 'Photos',
