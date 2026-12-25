@@ -1,6 +1,7 @@
 <div #area class="area" (pointermove)="follow($event)" (pointerleave)="leave()">
   <div #story class="story"></div>
-  @if (editor()) {
+  @if (editor(); as editor) {
+    <app-sticker-layer [editor]="editor" />
     <div #handle class="handle">
       <button
         type="button"

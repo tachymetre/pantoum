@@ -31,9 +31,19 @@ function alignOf(element: HTMLElement): string | null {
   return isAligned ? element.style.textAlign : classIn(element, ALIGNMENTS);
 }
 
-function toElement(tag: string, look: unknown, ...content: 0[]): DOMOutputSpec {
-  return typeof look === 'string' ? [tag, { class: look }, ...content] : [tag, ...content];
+function toElement(tag: string, look: unknown, stickers: unknown, ...content: 0[]): DOMOutputSpec {
+  const attributes = {
+    ...(typeof look === 'string' && { class: look }),
+    // They have a layer of their own. This is only for copying.
+    ...(stickers !== null && { 'data-stickers': JSON.stringify(stickers) }),
+  };
+  return [tag, attributes, ...content];
 }
+
+/** Blocks keep their stickers when they are cut out and pasted somewhere else. */
+const stickersOf = ({ dataset }: HTMLElement) => ({
+  stickers: JSON.parse(dataset['stickers'] ?? 'null') as unknown,
+});
 
 function textBlock(
   tag: string | ((attrs: Attrs) => string),
@@ -43,17 +53,18 @@ function textBlock(
   return {
     group: 'block',
     content: 'inline*',
-    attrs: { align: { default: null } },
+    attrs: { align: { default: null }, stickers: { default: null } },
     parseDOM: elements.map((element) => ({
       tag: element,
       // The longer, the more precise.
       priority: 50 + element.split(' ').length,
       getAttrs: (found) => {
         const attrs = attrsOf(found);
-        return attrs && { align: alignOf(found), ...attrs };
+        return attrs && { align: alignOf(found), ...stickersOf(found), ...attrs };
       },
     })),
-    toDOM: ({ attrs }) => toElement(typeof tag === 'string' ? tag : tag(attrs), attrs['align'], 0),
+    toDOM: ({ attrs }) =>
+      toElement(typeof tag === 'string' ? tag : tag(attrs), attrs['align'], attrs['stickers'], 0),
   };
 }
 
@@ -68,7 +79,7 @@ const nodes = {
       ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'],
       ({ tagName }) => ({ level: tagName > 'H2' ? 3 : 2 }),
     ),
-    attrs: { level: { default: 2 }, align: { default: null } },
+    attrs: { level: { default: 2 }, align: { default: null }, stickers: { default: null } },
     defining: true,
   },
   quote: {
@@ -82,14 +93,16 @@ const nodes = {
   bulletList: {
     group: 'block list',
     content: 'listItem+',
-    parseDOM: [{ tag: 'ul' }],
-    toDOM: () => ['ul', 0],
+    attrs: { stickers: { default: null } },
+    parseDOM: [{ tag: 'ul', getAttrs: stickersOf }],
+    toDOM: ({ attrs }) => toElement('ul', null, attrs['stickers'], 0),
   },
   orderedList: {
     group: 'block list',
     content: 'listItem+',
-    parseDOM: [{ tag: 'ol' }],
-    toDOM: () => ['ol', 0],
+    attrs: { stickers: { default: null } },
+    parseDOM: [{ tag: 'ol', getAttrs: stickersOf }],
+    toDOM: ({ attrs }) => toElement('ol', null, attrs['stickers'], 0),
   },
   listItem: {
     content: 'paragraph (paragraph | list)*',
@@ -102,7 +115,7 @@ const nodes = {
     group: 'block',
     attrs: { look: { default: null } },
     parseDOM: [{ tag: 'hr', getAttrs: (element) => ({ look: classIn(element, DIVIDER_LOOKS) }) }],
-    toDOM: ({ attrs }) => toElement('hr', attrs['look']),
+    toDOM: ({ attrs }) => toElement('hr', attrs['look'], null),
   },
   picture: {
     group: 'block',
@@ -115,6 +128,7 @@ const nodes = {
       align: { default: null },
       caption: { default: null },
       alt: { default: null },
+      stickers: { default: null },
     },
     // This is only for copying inside of the editor. What it looks like is up to the `PictureView`.
     parseDOM: [

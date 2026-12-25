@@ -26,6 +26,7 @@ import { duplicateBlock, removeBlock } from './blocks';
 import { Editor, picturesIn } from './editor';
 import { editorIcons } from './editor-icons';
 import { PictureError, shrink } from './shrink';
+import { StickerLayer } from './sticker-layer';
 
 /** Until the pointer has moved this far, it may still become a click, in pixels. */
 const CLICK = 5;
@@ -33,7 +34,7 @@ const CLICK = 5;
 /** Where a story is written: the text, and a handle next to it to move its blocks. */
 @Component({
   selector: 'app-composer',
-  imports: [Icon],
+  imports: [Icon, StickerLayer],
   templateUrl: './composer.html',
   styleUrls: ['../document/story.css', './composer.css'],
   encapsulation: ViewEncapsulation.None,

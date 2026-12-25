@@ -1,9 +1,16 @@
 import { computed, signal } from '@angular/core';
-import { baseKeymap, chainCommands } from 'prosemirror-commands';
+import {
+  baseKeymap,
+  chainCommands,
+  createParagraphNear,
+  liftEmptyBlock,
+  splitBlockAs,
+} from 'prosemirror-commands';
 import { dropCursor } from 'prosemirror-dropcursor';
 import { gapCursor } from 'prosemirror-gapcursor';
 import { history, redo, undo } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
+import type { Node as EditorNode } from 'prosemirror-model';
 import { liftListItem, sinkListItem, splitListItem } from 'prosemirror-schema-list';
 import {
   type Command,
@@ -24,6 +31,7 @@ import { PictureView } from './picture-view';
 import { shortcuts } from './rules';
 import { schema, toDocument, toEditor } from './schema';
 import { PICTURE_TYPES } from './shrink';
+import { keepStickersOutside, stickersIn } from './stickers';
 import { isUploading, showUploads, upload } from './uploads';
 
 const { listItem, paragraph } = schema.nodes;
@@ -32,6 +40,11 @@ const insertBreak: Command = ({ tr }, dispatch) => {
   dispatch?.(tr.replaceSelectionWith(schema.node('break')).scrollIntoView());
   return true;
 };
+
+/** The second half of a paragraph is like the first one, but the stickers stay where they are. */
+const splitText = splitBlockAs(({ type, attrs }, isAtEnd) =>
+  isAtEnd ? null : { type, attrs: { ...attrs, stickers: null } },
+);
 
 const keys: Record<string, Command> = {
   'Mod-z': undo,
@@ -46,7 +59,7 @@ const keys: Record<string, Command> = {
   'Mod-Alt-3': setBlock('heading3'),
   'Alt-ArrowUp': moveSelected(-1),
   'Alt-ArrowDown': moveSelected(1),
-  Enter: splitListItem(listItem),
+  Enter: chainCommands(splitListItem(listItem), createParagraphNear, liftEmptyBlock, splitText),
   'Shift-Enter': insertBreak,
   Backspace: chainCommands(resetBlock, liftAtStart),
   // Elsewhere, the tab key leaves the editor, as in every other field.
@@ -138,6 +151,7 @@ export class Editor {
   readonly blocks;
   /** The looks of the picture that is selected. */
   readonly picture;
+  readonly stickers;
   readonly isUploading;
 
   constructor(element: HTMLElement, document: StoryDocument, options: EditorOptions) {
@@ -154,6 +168,7 @@ export class Editor {
         placeholder(options.placeholder),
         showLifted,
         showUploads,
+        keepStickersOutside,
       ],
     });
     this.current = signal(state);
@@ -168,6 +183,7 @@ export class Editor {
         selection instanceof NodeSelection && selection.node.type === schema.nodes.picture;
       return isPicture ? (selection.node.attrs as PictureAttrs) : null;
     });
+    this.stickers = computed(() => stickersIn(this.current().doc));
     this.isUploading = computed(() => isUploading(this.current()));
     this.view = new EditorView(
       { mount: element },
@@ -202,6 +218,15 @@ export class Editor {
         },
       },
     );
+  }
+
+  /** The element with the text. */
+  get root(): HTMLElement {
+    return this.view.dom;
+  }
+
+  get content(): EditorNode {
+    return this.view.state.doc;
   }
 
   document(): StoryDocument {
@@ -246,9 +271,14 @@ export class Editor {
     this.view.focus();
   }
 
+  /** Does something to the text. */
+  apply(command: Command): boolean {
+    return command(this.view.state, this.dispatch, this.view);
+  }
+
   /** Does something to the text, and lets the author go on writing. */
   run(command: Command): boolean {
-    const isDone = command(this.view.state, this.dispatch, this.view);
+    const isDone = this.apply(command);
     this.view.focus();
     return isDone;
   }
