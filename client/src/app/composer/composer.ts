@@ -22,7 +22,7 @@ import { Fonts } from '../look/fonts';
 import { followPointer } from '../ui/dragging';
 import { Icon } from '../ui/icon';
 import { Notice } from '../ui/notice';
-import { BlockDrag, glide } from './block-drag';
+import { BlockDrag, glideAfter } from './block-drag';
 import { duplicateBlock, removeBlock } from './blocks';
 import { Editor, picturesIn } from './editor';
 import { editorIcons } from './editor-icons';
@@ -160,7 +160,7 @@ export class Composer {
         },
         end: (isDropped) => {
           const { gap } = drag;
-          glide(editor, () => {
+          glideAfter(editor, () => {
             drag.end(isDropped);
           });
           this.line.set(null);
@@ -177,7 +177,7 @@ export class Composer {
     const target = block + step;
     event?.preventDefault();
     if (!editor || target < 0 || target >= (this.blocks()?.count ?? 0)) return;
-    glide(editor, () => {
+    glideAfter(editor, () => {
       editor.move({ start: block, end: block + 1 }, step === 1 ? block + 2 : block - 1);
     });
     this.pointedAt.set(target);

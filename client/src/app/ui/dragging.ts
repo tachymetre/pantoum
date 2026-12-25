@@ -4,6 +4,9 @@ const CLICK = 5;
 /** Closer than this to the edge of the window, dragging scrolls the page, in pixels. */
 const EDGE = 90;
 
+/** The name of our animations */
+const GLIDE = 'glide';
+
 /** The upper and lower edge of something. */
 export interface Extent {
   readonly top: number;
@@ -82,4 +85,46 @@ export function followPointer(event: PointerEvent, begin: () => Drag): void {
     },
     { signal },
   );
+}
+
+/** Things on the page, by whatever tells them apart. */
+export type Things = ReadonlyMap<unknown, Element>;
+
+/** The upper left corner of something in the window. */
+export interface Corner {
+  readonly left: number;
+  readonly top: number;
+}
+
+export function cornersOf(things: Things): Map<unknown, Corner> {
+  return new Map([...things].map(([key, thing]) => [key, thing.getBoundingClientRect()]));
+}
+
+/** Whether the visitor has asked for a page that keeps still. */
+export function isCalm(): boolean {
+  return matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/** Lets things glide from where they were to where they are now, instead of jumping there. */
+export function glide(things: Things, from: ReadonlyMap<unknown, Corner>): void {
+  if (isCalm()) return;
+
+  // Whatever is still on its way would not be found where it belongs.
+  for (const thing of things.values()) {
+    for (const animation of thing.getAnimations()) if (animation.id === GLIDE) animation.cancel();
+  }
+  const to = cornersOf(things);
+  for (const [key, thing] of things) {
+    const before = from.get(key);
+    const now = to.get(key);
+    if (!before || !now) continue;
+    const x = before.left - now.left;
+    const y = before.top - now.top;
+    if (Math.hypot(x, y) < 1) continue;
+    thing.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }], {
+      id: GLIDE,
+      duration: 220,
+      easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)',
+    });
+  }
 }

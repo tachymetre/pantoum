@@ -38,7 +38,7 @@ describe('a box', () => {
     const { section } = await show({ kind: 'note', text: 'Buy milk\nand <b>', color: 'pink' });
     const note = find(section, 'app-note');
     expect(note.textContent).toBe('Buy milk\nand <b>');
-    expect(note.className).toBe('pink');
+    expect(note.style.backgroundColor).toBe('rgb(255, 207, 229)');
     expect(document.getElementById('font-hand')).not.toBeNull();
   });
 

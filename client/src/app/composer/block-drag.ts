@@ -1,4 +1,12 @@
-import { type Drag, type Extent, gapAt, middleOf, scrollAtEdge } from '../ui/dragging';
+import {
+  cornersOf,
+  type Drag,
+  type Extent,
+  gapAt,
+  glide,
+  middleOf,
+  scrollAtEdge,
+} from '../ui/dragging';
 import type { Editor } from './editor';
 
 /** Carries a copy of a block along with the pointer, and finds out where it would go. */
@@ -62,21 +70,10 @@ export class BlockDrag implements Drag {
 }
 
 /** Lets blocks glide to their new places instead of jumping there. */
-export function glide(editor: Editor, change: () => void): void {
-  const heightOf = (element: HTMLElement) => element.getBoundingClientRect().top;
-  const before = new Map(
-    editor.elements().map((element, i) => [editor.keyOf(i), heightOf(element)]),
-  );
+export function glideAfter(editor: Editor, change: () => void): void {
+  const blocks = () =>
+    new Map(editor.elements().map((element, i) => [editor.keyOf(i), element] as const));
+  const before = cornersOf(blocks());
   change();
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-  for (const [i, element] of editor.elements().entries()) {
-    const from = before.get(editor.keyOf(i));
-    const distance = from === undefined ? 0 : from - heightOf(element);
-    if (Math.abs(distance) < 1) continue;
-    element.animate([{ transform: `translateY(${distance}px)` }, { transform: 'none' }], {
-      duration: 220,
-      easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)',
-    });
-  }
+  glide(blocks(), before);
 }
