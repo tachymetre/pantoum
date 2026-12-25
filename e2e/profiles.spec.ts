@@ -37,13 +37,16 @@ test.describe('profiles', () => {
     await publish(page, title);
     await page.goto('/me');
     await hydrated(page);
+    await page.getByRole('button', { name: 'Change what it says about me' }).click();
     await page.getByLabel('Name', { exact: true }).fill('Fancy Jane');
     await page.getByLabel('About you').fill('I like\ntwo lines.');
     await page.getByRole('button', { name: 'Choose an emoji' }).click();
     await page.getByRole('searchbox', { name: 'Search for emoji' }).fill('peacock');
     await page.getByRole('button', { name: 'peacock' }).click();
+    await page.getByRole('button', { name: 'Look' }).click();
     await page.getByRole('button', { name: 'Terminal' }).click();
-    await expect(page.getByRole('region', { name: 'Preview' })).toContainText('Fancy Jane');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('app-profile-card')).toContainText('Fancy Jane');
     await page.getByRole('button', { name: 'Save my page' }).click();
 
     await expect(page).toHaveURL(/\/@plain-jane(-\d+)?$/);

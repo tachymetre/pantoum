@@ -42,6 +42,8 @@ return [
             'busy_timeout' => 5000,
             'journal_mode' => 'WAL',
             'synchronous' => 'NORMAL',
+            // This only works with PHP 8.4. Before that, a transaction that reads first and writes later fails if somebody
+            // else has written in the meantime, so ours have more than one attempt.
             'transaction_mode' => 'IMMEDIATE',
         ],
 

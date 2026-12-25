@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Support\Boxes;
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Str;
@@ -22,7 +25,11 @@ use Illuminate\Support\Str;
  * @property array<string, string>|null $theme
  * @property string|null $blast
  * @property CarbonImmutable|null $blast_at
+ * @property Columns|null $boxes
  * @property CarbonImmutable $created_at
+ * @property-read Collection<int, Picture> $pagePictures
+ *
+ * @phpstan-import-type Columns from Boxes
  */
 #[Fillable(['name', 'email', 'password', 'bio'])]
 #[Hidden(['password', 'remember_token'])]
@@ -40,7 +47,7 @@ class User extends Authenticatable
      *
      * @var array<string, null>
      */
-    protected $attributes = ['bio' => null, 'theme' => null, 'blast' => null, 'blast_at' => null];
+    protected $attributes = ['bio' => null, 'theme' => null, 'blast' => null, 'blast_at' => null, 'boxes' => null];
 
     protected static function booted(): void
     {
@@ -65,6 +72,31 @@ class User extends Authenticatable
     public function pictures(): HasMany
     {
         return $this->hasMany(Picture::class);
+    }
+
+    /**
+     * The pictures in the boxes on the page of the user.
+     *
+     * @return BelongsToMany<Picture, $this>
+     */
+    public function pagePictures(): BelongsToMany
+    {
+        return $this->belongsToMany(Picture::class, 'page_picture');
+    }
+
+    /**
+     * What guests have written on the page of the user.
+     *
+     * @return HasMany<GuestbookEntry, $this>
+     */
+    public function guestbook(): HasMany
+    {
+        return $this->hasMany(GuestbookEntry::class);
+    }
+
+    public function hasGuestbook(): bool
+    {
+        return Boxes::has('guestbook', $this->boxes ?? Boxes::USUAL);
     }
 
     /**
@@ -95,6 +127,6 @@ class User extends Authenticatable
      */
     protected function casts(): array
     {
-        return ['password' => 'hashed', 'theme' => 'array', 'blast_at' => 'immutable_datetime'];
+        return ['password' => 'hashed', 'theme' => 'array', 'boxes' => 'array', 'blast_at' => 'immutable_datetime'];
     }
 }

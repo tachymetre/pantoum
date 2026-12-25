@@ -3,9 +3,11 @@
 namespace Database\Seeders;
 
 use App\Models\Comment;
+use App\Models\GuestbookEntry;
 use App\Models\Notification;
 use App\Models\Post;
 use App\Models\User;
+use App\Support\Boxes;
 use App\Support\Document;
 use App\Support\PictureMaker;
 use Closure;
@@ -51,6 +53,81 @@ class DatabaseSeeder extends Seeder
         ],
     ];
 
+    /** What is on their pages. Photos are in the folder "pictures". Anna has not changed anything yet. */
+    private const array PAGES = [
+        'Sandra Dang' => [
+            'side' => [
+                ['kind' => 'music', 'title' => 'While I wait for the clouds', 'song' => 'Clair de lune', 'artist' => 'Claude Debussy'],
+                ['kind' => 'note', 'text' => 'Buy batteries! Last time I had a million stars, and no light to find the car.', 'color' => 'yellow'],
+                ['kind' => 'list', 'title' => 'Seen so far', 'marker' => '🔭', 'items' => [
+                    ['text' => 'The rings of Saturn'],
+                    ['text' => 'Four moons of Jupiter'],
+                    ['text' => 'Andromeda, on a very good night'],
+                    ['text' => 'A UFO (it was a satellite)'],
+                ]],
+            ],
+            'main' => [['kind' => 'stories'], ['kind' => 'guestbook']],
+        ],
+        'Jonas Berg' => [
+            'side' => [
+                ['kind' => 'list', 'title' => 'Always in my kitchen', 'marker' => '🥕', 'items' => [
+                    ['text' => 'Star anise'],
+                    ['text' => 'Too many onions'],
+                    ['text' => 'A pot for twelve'],
+                    ['text' => 'Somebody who says “just a little”'],
+                ]],
+                ['kind' => 'note', 'text' => "The key is under the mat.\nThe soup is on the stove.", 'color' => 'orange'],
+                ['kind' => 'guestbook', 'title' => 'Complaints about the soup'],
+            ],
+            'main' => [['kind' => 'stories']],
+        ],
+        'Kate Hill' => [
+            'side' => [
+                ['kind' => 'photos', 'title' => 'My cat, and other hobbies', 'pictures' => ['cat', 'books']],
+                ['kind' => 'music', 'title' => 'My favourite love song', 'song' => 'Never Gonna Give You Up', 'artist' => 'Rick Astley', 'href' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'],
+                ['kind' => 'list', 'title' => 'The last pages I read first', 'items' => [
+                    ['text' => 'Pride and Prejudice', 'href' => 'https://en.wikipedia.org/wiki/Pride_and_Prejudice'],
+                    ['text' => 'Dracula', 'href' => 'https://en.wikipedia.org/wiki/Dracula'],
+                    ['text' => 'The manual of the washing machine'],
+                ]],
+            ],
+            'main' => [['kind' => 'guestbook', 'title' => 'Write something in my book'], ['kind' => 'stories']],
+        ],
+        'Carla Alonso' => [
+            'side' => [
+                ['kind' => 'note', 'text' => 'If you read this, I am probably on a boat.', 'color' => 'teal'],
+                ['kind' => 'guestbook'],
+            ],
+            'main' => [
+                ['kind' => 'photos', 'title' => 'Mornings', 'pictures' => ['mountains', 'sea', 'city', 'camp']],
+                ['kind' => 'stories'],
+            ],
+        ],
+    ];
+
+    /** From old to new */
+    private const array GUESTBOOKS = [
+        'Sandra Dang' => [
+            ['Anna Jansen', '⭐⭐⭐⭐⭐ Would look at the sky again.'],
+            ['Carla Alonso', 'Next time on the boat! There are no street lamps out there.'],
+            ['Jonas Berg', 'I brought soup to the last star party. Nobody noticed. Everybody was looking up.'],
+        ],
+        'Jonas Berg' => [
+            ['Kate Hill', 'I burned the onion, as you said. Then I burned the pot.'],
+            ['Sandra Dang', 'A table for one please, every evening.'],
+            ['Anna Jansen', 'No complaints. Is there more?'],
+        ],
+        'Kate Hill' => [
+            ['Jonas Berg', 'Please give my regards to the cat.'],
+            ['Carla Alonso', 'I clicked on your favourite song. Never again. 😂'],
+            ['Sandra Dang', 'Same, Carla. Same.'],
+        ],
+        'Carla Alonso' => [
+            ['Anna Jansen', 'Send a postcard!'],
+            ['Jonas Berg', 'Have you eaten?'],
+        ],
+    ];
+
     private const array LOOK = ['page', 'backdrop', 'paper', 'texture', 'accent', 'font', 'titleFont', 'weather'];
 
     /**
@@ -76,6 +153,40 @@ class DatabaseSeeder extends Seeder
 
         $this->writeOldStories($people);
         $this->writeStories($people);
+        $this->arrangePages($people);
+    }
+
+    /**
+     * @param  Collection<string, User>  $people
+     */
+    private function arrangePages(Collection $people): void
+    {
+        foreach (self::PAGES as $name => $columns) {
+            $host = $people->firstOrFail('name', $name);
+            $host->boxes = Boxes::from(array_map(fn (array $boxes) => array_map(fn (array $box) => [
+                ...$box,
+                ...isset($box['pictures']) ? ['pictures' => $this->picturesOf($host, $box['pictures'])] : [],
+            ], $boxes), $columns));
+            $host->save();
+            $host->pagePictures()->sync(Boxes::pictures($host->boxes));
+
+            foreach (self::GUESTBOOKS[$name] as $n => [$guest, $message]) {
+                GuestbookEntry::factory()->for($host, 'host')->for($people->firstOrFail('name', $guest), 'author')->create([
+                    'body' => $message,
+                    'created_at' => now()->subDays(count(self::GUESTBOOKS[$name]) - $n)->addMinutes(mt_rand(60, 900)),
+                ]);
+            }
+        }
+    }
+
+    /**
+     * @param  list<string>  $names
+     * @return list<int>
+     */
+    private function picturesOf(User $user, array $names): array
+    {
+        return array_map(fn (string $name) => $user->pictures()
+            ->create(PictureMaker::store(File::get(__DIR__."/pictures/$name.webp")))->id, $names);
     }
 
     /**
@@ -91,8 +202,7 @@ class DatabaseSeeder extends Seeder
             preg_match('/^author: (.+)$/m', $text, $match);
             $author = $people->get($match[1] ?? '') ?? $people->firstOrFail();
 
-            $parser = new StoryParser(fn (string $name) => $author->pictures()
-                ->create(PictureMaker::store(File::get(__DIR__."/pictures/$name.webp")))->id);
+            $parser = new StoryParser(fn (string $name) => $this->picturesOf($author, [$name])[0]);
             ['meta' => $meta, 'body' => $body] = $parser->parse($text);
 
             $post = Post::factory()

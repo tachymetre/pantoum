@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CommentController;
+use App\Http\Controllers\GuestbookController;
 use App\Http\Controllers\HighlightController;
 use App\Http\Controllers\LikeController;
 use App\Http\Controllers\NotificationController;
@@ -21,6 +22,7 @@ Route::delete('session', [SessionController::class, 'destroy']);
 Route::post('users', [UserController::class, 'store'])->middleware('throttle:registration');
 
 Route::get('users/{user:handle}', [ProfileController::class, 'show']);
+Route::get('users/{user:handle}/guestbook', [GuestbookController::class, 'index']);
 
 Route::get('highlights', HighlightController::class);
 
@@ -29,6 +31,9 @@ Route::apiResource('posts.comments', CommentController::class)->only('index');
 
 Route::middleware('auth')->group(function (): void {
     Route::patch('profile', [ProfileController::class, 'update']);
+
+    Route::post('users/{user:handle}/guestbook', [GuestbookController::class, 'store'])->middleware('throttle:comments');
+    Route::delete('guestbook/{entry}', [GuestbookController::class, 'destroy']);
 
     Route::get('notifications', [NotificationController::class, 'index']);
     Route::post('notifications/read', [NotificationController::class, 'read']);

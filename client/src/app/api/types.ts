@@ -1,4 +1,4 @@
-import type { StoryDocument } from '../document/document';
+import type { Color, StoryDocument } from '../document/document';
 import type { Theme } from '../look/theme';
 
 export interface Author {
@@ -70,7 +70,8 @@ export interface Post extends PostSummary {
   readonly newer: PostLink | null;
 }
 
-export interface Comment {
+/** What somebody has written, below a post or in a guestbook. */
+export interface Message {
   readonly id: number;
   readonly body: string;
   readonly createdAt: string;
@@ -81,7 +82,7 @@ export interface Comment {
 
 /** A part of what people say about a post, from old to new. */
 export interface Conversation {
-  readonly comments: readonly Comment[];
+  readonly comments: readonly Message[];
   /** Continue with `after` set to this. It is null at the end. */
   readonly next: number | null;
 }
@@ -113,6 +114,46 @@ export interface Blast {
   readonly at: string;
 }
 
+export interface ListItem {
+  readonly text: string;
+  readonly href?: string;
+}
+
+/** Something that authors put on their page. */
+export type Box =
+  | { readonly kind: 'stories' | 'guestbook'; readonly title?: string }
+  | { readonly kind: 'note'; readonly text: string; readonly color: Color }
+  | {
+      readonly kind: 'list';
+      readonly title?: string;
+      /** An emoji in front of every item. Without it, they are numbered. */
+      readonly marker?: string;
+      readonly items: readonly ListItem[];
+    }
+  | { readonly kind: 'photos'; readonly title?: string; readonly pictures: readonly number[] }
+  | {
+      readonly kind: 'music';
+      readonly title?: string;
+      readonly song: string;
+      readonly artist?: string;
+      readonly href?: string;
+    };
+
+export type BoxOf<Kind extends Box['kind']> = Extract<Box, { readonly kind: Kind }>;
+
+/** The two columns of a page: a narrow one and a wide one, from top to bottom. */
+export interface Boxes {
+  readonly side: readonly Box[];
+  readonly main: readonly Box[];
+}
+
+/** A part of what guests have written, from new to old. */
+export interface Guestbook {
+  readonly entries: readonly Message[];
+  /** Continue with `before` set to this. It is null at the end. */
+  readonly next: number | null;
+}
+
 /** The page of a user. */
 export interface Profile extends Author {
   readonly bio: string | null;
@@ -123,15 +164,21 @@ export interface Profile extends Author {
   readonly stories: number;
   /** How many all of these stories have together. */
   readonly likes: number;
+  readonly boxes: Boxes;
+  /** All pictures in the boxes. */
+  readonly pictures: readonly Picture[];
+  /** Only there if one of the boxes is a guestbook. */
+  readonly guestbook: Guestbook | null;
   readonly mine: boolean;
 }
 
-/** Somebody likes a story of the visitor, or has commented on it. */
+/** Somebody likes a story of the visitor, has commented on it, or has written in the guestbook. */
 export interface Notification {
   readonly id: number;
   readonly actor: Author;
-  readonly post: PostLink;
-  /** The beginning of the comment. Without one, this is about a like. */
+  /** Without one, this is about the guestbook. */
+  readonly post: PostLink | null;
+  /** The beginning of what somebody has written. Without it, this is about a like. */
   readonly comment: string | null;
   readonly at: string;
   readonly isNew: boolean;

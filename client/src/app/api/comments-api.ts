@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import type { Observable } from 'rxjs';
-import type { Comment, Conversation } from './types';
+import type { Conversation, Message } from './types';
 
 @Service()
 export class CommentsApi {
@@ -11,8 +11,8 @@ export class CommentsApi {
     return this.http.get<Conversation>(`/api/v1/posts/${post}/comments`, { params: { after } });
   }
 
-  create(post: number, body: string): Observable<Comment> {
-    return this.http.post<Comment>(`/api/v1/posts/${post}/comments`, { body });
+  create(post: number, body: string): Observable<Message> {
+    return this.http.post<Message>(`/api/v1/posts/${post}/comments`, { body });
   }
 
   delete(comment: number): Observable<unknown> {

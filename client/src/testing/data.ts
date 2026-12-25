@@ -1,4 +1,4 @@
-import type { Author, Comment, Picture, Post, PostSummary, Profile } from '../app/api/types';
+import type { Author, Message, Picture, Post, PostSummary, Profile } from '../app/api/types';
 import type { StoryDocument } from '../app/document/document';
 
 /** Every text is a paragraph. */
@@ -77,12 +77,15 @@ export function aProfile(changes: Partial<Profile> = {}): Profile {
     joinedAt: '2026-03-01T00:00:00Z',
     stories: 1,
     likes: 2,
+    boxes: { side: [], main: [{ kind: 'stories' }] },
+    pictures: [],
+    guestbook: null,
     mine: false,
     ...changes,
   };
 }
 
-export function aComment(changes: Partial<Comment> = {}): Comment {
+export function aMessage(changes: Partial<Message> = {}): Message {
   return {
     id: 1,
     body: 'Nice!',

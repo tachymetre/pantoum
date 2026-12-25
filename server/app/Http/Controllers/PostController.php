@@ -96,7 +96,7 @@ class PostController
                 'theme' => $request->theme(),
             ])->save();
             $post->tags()->sync(Tag::idsFor($request->tags()));
-        });
+        }, attempts: 3);
 
         return $this->show($request, $post->id);
     }

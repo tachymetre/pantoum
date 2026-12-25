@@ -51,6 +51,10 @@ ul {
   color: var(--ink-soft);
 }
 
+ul a {
+  color: inherit;
+}
+
 strong {
   color: var(--ink);
 }

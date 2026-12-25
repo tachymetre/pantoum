@@ -4,13 +4,13 @@
     <div class="bar">
       <app-toolbar [editor]="composer.editor()" (pictures)="composer.addPictures($event)" />
       <p class="status" role="status">{{ status() }}</p>
-      <div class="toolbar look">
+      <app-tool-strip class="look">
         <app-tool-menu name="look" label="Look" text="Look" [icon]="icons.look" [isOn]="!!theme()">
           <ng-template>
             <app-look-panel [theme]="theme()" (themeChange)="setTheme($event)" />
           </ng-template>
         </app-tool-menu>
-      </div>
+      </app-tool-strip>
       <button
         type="submit"
         class="button"

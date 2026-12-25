@@ -11,6 +11,7 @@ import {
 import { openAuthor, openFeed } from './feed/feed';
 import { loadHighlights } from './feed/highlights';
 import { loadPost } from './post/post-loader';
+import type { EditProfilePage } from './profile/edit-profile-page';
 import { loadOwnProfile, loadProfile } from './profile/load-profile';
 import { forGuests, forUsers } from './session/guards';
 
@@ -56,6 +57,7 @@ export const routes: Routes = [
     path: 'me',
     title: 'Change my page · Pantoum',
     canActivate: [forUsers],
+    canDeactivate: [(page: EditProfilePage) => page.mayLeave()],
     loadComponent: () =>
       import('./profile/edit-profile-page').then((module) => module.EditProfilePage),
     resolve: { profile: loadOwnProfile },

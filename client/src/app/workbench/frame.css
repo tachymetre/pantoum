@@ -1,0 +1,89 @@
+/* What surrounds the parts of a page while they are arranged */
+
+/* It does not change with the look of the page, so that it can always be used. */
+.strip,
+.moves,
+.form {
+  --page: light-dark(#f6f6f9, #15162a);
+  --surface: light-dark(#fff, #1f213b);
+  --accent: light-dark(#5557a5, #b3b5f2);
+
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  color-scheme: light dark;
+}
+
+.strip {
+  display: flex;
+  align-items: center;
+  user-select: none;
+  gap: 0.125rem;
+  padding: 0.1875rem;
+  border-radius: 0.625rem;
+  box-shadow: var(--shadow);
+}
+
+.strip button,
+.name {
+  display: flex;
+  align-items: center;
+  height: 2.25rem;
+  padding: 0 0.625rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  color: var(--ink-soft);
+}
+
+.strip button:hover,
+.strip [aria-expanded='true'] {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+.strip .name {
+  flex: 1;
+  gap: 0.5rem;
+  min-width: 0;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.name .kind {
+  color: var(--accent);
+}
+
+.name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding: 1.125rem;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-raised);
+  /* Both the toolbar and the name of the box should be in sight, too. */
+  scroll-margin: 7rem 0 1rem;
+}
+
+@media (width < 40rem) {
+  .form {
+    scroll-margin-top: 10rem;
+  }
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.buttons.end {
+  justify-content: flex-end;
+}

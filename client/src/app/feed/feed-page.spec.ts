@@ -1,7 +1,7 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { answer, fill, find, provideApp, request, visit } from '../../testing/app';
-import { aPicture, aSummary, SANDRA, summaries } from '../../testing/data';
+import { aPicture, aProfile, aSummary, SANDRA, summaries } from '../../testing/data';
 
 const HIGHLIGHTS = {
   tags: [
@@ -102,6 +102,53 @@ describe('the home page', () => {
     await vi.waitFor(() => expect(titles(page)).toHaveLength(12));
     await settle();
     expect(page.querySelector('.end')).toBeNull();
+  });
+
+  it('does not grow without being asked if something comes after it', async () => {
+    reachEnd = () => {
+      throw new Error('Nobody was watching the end.');
+    };
+    const guestbook = { entries: [], next: null };
+    const { page, settle } = await visit('/@sandra-dang', {
+      'GET users/sandra-dang': aProfile({
+        boxes: { side: [], main: [{ kind: 'stories' }, { kind: 'guestbook' }] },
+        guestbook,
+      }),
+      'GET posts?author=sandra-dang': { posts: summaries(30, 21), next: 21 },
+    });
+    expect(reachEnd).toThrow('Nobody was watching the end.');
+    find(page, 'a', 'Load more').click();
+    await answer('GET posts?author=sandra-dang&before=21', {
+      posts: summaries(20, 19),
+      next: null,
+    });
+    await vi.waitFor(() => expect(titles(page)).toHaveLength(12));
+    await settle();
+  });
+
+  it('grows by itself if nothing comes after it, whatever is next to it', async () => {
+    await visit('/@sandra-dang', {
+      'GET users/sandra-dang': aProfile({
+        boxes: {
+          side: [{ kind: 'note', text: 'Hi', color: 'red' }],
+          main: [{ kind: 'stories' }],
+        },
+      }),
+      'GET posts?author=sandra-dang': { posts: summaries(30, 21), next: 21 },
+    });
+    reachEnd();
+    await answer('GET posts?author=sandra-dang&before=21', {
+      posts: summaries(20, 19),
+      next: null,
+    });
+  });
+
+  it('goes on where the link without scripts leads', async () => {
+    const { page } = await visit('/@sandra-dang?before=21', {
+      'GET users/sandra-dang': aProfile(),
+      'GET posts?author=sandra-dang&before=21': { posts: summaries(20, 19), next: null },
+    });
+    expect(titles(page)).toEqual(['Story 20', 'Story 19']);
   });
 
   it('lets the visitor try again', async () => {

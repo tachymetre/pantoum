@@ -1,29 +1,16 @@
+import {
+  cornersOf,
+  type Drag,
+  type Extent,
+  gapAt,
+  glide,
+  middleOf,
+  scrollAtEdge,
+} from '../ui/dragging';
 import type { Editor } from './editor';
 
-/** Closer than this to the edge of the window, dragging scrolls the page, in pixels. */
-const EDGE = 90;
-
-/** The upper and lower edge of a block. */
-export interface Extent {
-  readonly top: number;
-  readonly bottom: number;
-}
-
-/** The gap between blocks that is closest to a height. Gap 0 is above the first block. */
-export function gapAt(y: number, blocks: readonly Extent[]): number {
-  return blocks.filter(({ top, bottom }) => (top + bottom) / 2 < y).length;
-}
-
-/** Where to draw the line that shows a gap. */
-export function middleOf(gap: number, blocks: readonly Extent[]): number {
-  const above = blocks[gap - 1]?.bottom;
-  const below = blocks[gap]?.top;
-  if (above === undefined) return (below ?? 0) - 6;
-  return below === undefined ? above + 6 : (above + below) / 2;
-}
-
 /** Carries a copy of a block along with the pointer, and finds out where it would go. */
-export class BlockDrag {
+export class BlockDrag implements Drag {
   /** Nothing changes its place before the end, so once is enough. All heights are relative to the area. */
   private readonly extents: readonly Extent[];
   private readonly ghost: HTMLElement;
@@ -58,9 +45,9 @@ export class BlockDrag {
     this.follow();
   }
 
-  /** @param pointer The height of the pointer in the window. */
-  move(pointer: number): void {
-    this.pointer = pointer;
+  /** Blocks only go up and down. */
+  move(_: number, y: number): void {
+    this.pointer = y;
   }
 
   /** Puts the block where the pointer is, unless the visitor has changed their mind. */
@@ -73,12 +60,7 @@ export class BlockDrag {
 
   /** Once per frame, whether the pointer moves or the page scrolls below it. */
   private readonly follow = (): void => {
-    const { innerHeight } = window;
-    const beyondTop = this.pointer - EDGE;
-    const beyondBottom = this.pointer - (innerHeight - EDGE);
-    if (beyondTop < 0) scrollBy(0, beyondTop / 6);
-    else if (beyondBottom > 0) scrollBy(0, beyondBottom / 6);
-
+    scrollAtEdge(this.pointer);
     const y = this.pointer - this.area.getBoundingClientRect().top;
     this.gap = gapAt(y, this.extents);
     this.ghost.style.transform = `translateY(${y - this.start}px) rotate(-1deg) scale(1.02)`;
@@ -88,21 +70,10 @@ export class BlockDrag {
 }
 
 /** Lets blocks glide to their new places instead of jumping there. */
-export function glide(editor: Editor, change: () => void): void {
-  const heightOf = (element: HTMLElement) => element.getBoundingClientRect().top;
-  const before = new Map(
-    editor.elements().map((element, i) => [editor.keyOf(i), heightOf(element)]),
-  );
+export function glideAfter(editor: Editor, change: () => void): void {
+  const blocks = () =>
+    new Map(editor.elements().map((element, i) => [editor.keyOf(i), element] as const));
+  const before = cornersOf(blocks());
   change();
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-  for (const [i, element] of editor.elements().entries()) {
-    const from = before.get(editor.keyOf(i));
-    const distance = from === undefined ? 0 : from - heightOf(element);
-    if (Math.abs(distance) < 1) continue;
-    element.animate([{ transform: `translateY(${distance}px)` }, { transform: 'none' }], {
-      duration: 220,
-      easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)',
-    });
-  }
+  glide(blocks(), before);
 }

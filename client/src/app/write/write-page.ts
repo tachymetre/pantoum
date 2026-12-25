@@ -20,6 +20,7 @@ import { editorIcons } from '../composer/editor-icons';
 import { LookPanel } from '../composer/look-panel';
 import { PicturePanel } from '../composer/picture-panel';
 import { ToolMenu } from '../composer/tool-menu';
+import { ToolStrip } from '../composer/tool-strip';
 import { Toolbar } from '../composer/toolbar';
 import type { StoryDocument } from '../document/document';
 import { Backdrop } from '../look/backdrop';
@@ -50,6 +51,7 @@ const PAUSE = 800;
     TimeAgo,
     Toolbar,
     ToolMenu,
+    ToolStrip,
     WeatherLayer,
   ],
   templateUrl: './write-page.html',

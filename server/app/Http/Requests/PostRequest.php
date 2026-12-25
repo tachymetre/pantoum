@@ -71,11 +71,7 @@ class PostRequest extends FormRequest
             $fail('There is nothing to read yet.');
         }
 
-        // Nobody can use the pictures of others, or find out which ones there are.
-        $pictures = $this->document->pictures();
-        $own = Picture::query()->whereKey($pictures)->where('user_id', $this->user()?->id)->count();
-
-        if ($own !== count($pictures)) {
+        if (! Picture::areAllOf($this->user(), $this->document->pictures())) {
             $fail('One of the pictures is not there any more.');
         }
     }
