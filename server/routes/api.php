@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CommentController;
+use App\Http\Controllers\FriendController;
 use App\Http\Controllers\GuestbookController;
 use App\Http\Controllers\HighlightController;
 use App\Http\Controllers\LikeController;
@@ -23,6 +24,7 @@ Route::post('users', [UserController::class, 'store'])->middleware('throttle:reg
 
 Route::get('users/{user:handle}', [ProfileController::class, 'show']);
 Route::get('users/{user:handle}/guestbook', [GuestbookController::class, 'index']);
+Route::get('users/{user:handle}/friends', [FriendController::class, 'index']);
 
 Route::get('highlights', HighlightController::class);
 
@@ -34,6 +36,9 @@ Route::middleware('auth')->group(function (): void {
 
     Route::post('users/{user:handle}/guestbook', [GuestbookController::class, 'store'])->middleware('throttle:comments');
     Route::delete('guestbook/{entry}', [GuestbookController::class, 'destroy']);
+
+    Route::put('friends/{user:handle}', [FriendController::class, 'store'])->middleware('throttle:friends');
+    Route::delete('friends/{user:handle}', [FriendController::class, 'destroy']);
 
     Route::get('notifications', [NotificationController::class, 'index']);
     Route::post('notifications/read', [NotificationController::class, 'read']);

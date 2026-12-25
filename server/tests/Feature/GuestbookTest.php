@@ -78,6 +78,15 @@ class GuestbookTest extends TestCase
         $this->assertDatabaseEmpty('guestbook_entries');
     }
 
+    public function test_hosts_see_what_is_in_it_even_if_they_do_not_show_it(): void
+    {
+        GuestbookEntry::factory()->for($this->host, 'host')->create(['body' => 'Hello!']);
+        $this->host->forceFill(['boxes' => null])->save();
+
+        $this->actingAs($this->host)->getJson(self::API.'/users/kate-hill')->assertJsonPath('guestbook.entries.*.body', ['Hello!']);
+        $this->actingAs($this->guest)->getJson(self::API.'/users/kate-hill')->assertJsonPath('guestbook', null);
+    }
+
     public function test_senseless_entries_are_refused(): void
     {
         $this->postJson(self::API.'/users/kate-hill/guestbook', ['body' => 'Hi'])->assertUnauthorized();

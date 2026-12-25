@@ -8,9 +8,11 @@ use App\Http\Resources\PostSummaryResource;
 use App\Models\Post;
 use App\Models\Tag;
 use App\Models\User;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -18,6 +20,9 @@ use Illuminate\Support\Facades\Gate;
 class PostController
 {
     private const int PER_PAGE = 10;
+
+    /** So many posts of friends come before all others, unless they are older than two weeks. */
+    private const int FROM_FRIENDS = 3;
 
     /**
      * Lists posts from new to old. The next page starts before the id in "next", which stays right when new posts are
@@ -27,32 +32,37 @@ class PostController
      */
     public function index(Request $request): array
     {
-        $request->validate([
+        $filter = array_filter($request->validate([
             'before' => ['nullable', 'integer', 'min:1'],
             'search' => ['nullable', 'string', 'max:100'],
             'tag' => ['nullable', 'string', 'max:30'],
             'author' => ['nullable', 'string', 'max:40'],
-        ]);
+            'from' => ['nullable', 'in:friends'],
+        ]));
+
+        $reader = $request->user();
+        // Guests have no friends.
+        $friendsOf = $request->filled('from') ? $reader ?? throw new AuthenticationException : null;
 
         $before = $request->integer('before');
         $search = $request->string('search')->value();
         $tag = $request->string('tag')->value();
         $author = $request->string('author')->value();
 
-        $posts = Post::query()
-            ->select(['id', 'user_id', 'title', 'excerpt', 'words', 'cover_id', 'theme', 'created_at'])
-            ->withDetailsFor($request->user())
+        $posts = $this->summariesFor($reader)
             ->when($before > 0, fn (Builder $query) => $query->where('id', '<', $before))
             ->when($search !== '', fn (Builder $query) => $query->matching($search))
             ->when($tag !== '', fn (Builder $query) => $query->about($tag))
             ->when($author !== '', fn (Builder $query) => $query->by($author))
-            ->orderByDesc('id')
+            ->when($friendsOf, fn (Builder $query, User $user) => $query->byFriendsOf($user))
             ->limit(self::PER_PAGE + 1)
             ->get();
 
         $page = $posts->take(self::PER_PAGE);
 
         return [
+            // Only for those who look at everything, and only at the beginning
+            'fromFriends' => $filter === [] && $reader !== null ? $this->newsFromFriends($reader) : [],
             'posts' => PostSummaryResource::collection($page),
             'next' => $posts->count() > self::PER_PAGE ? $page->last()?->id : null,
         ];
@@ -85,6 +95,28 @@ class PostController
         $post->delete();
 
         return response()->noContent();
+    }
+
+    /**
+     * Everything that a list shows, from new to old.
+     *
+     * @return Builder<Post>
+     */
+    private function summariesFor(?User $reader): Builder
+    {
+        return Post::query()
+            ->select(['id', 'user_id', 'title', 'excerpt', 'words', 'cover_id', 'theme', 'created_at'])
+            ->withDetailsFor($reader)
+            ->orderByDesc('id');
+    }
+
+    private function newsFromFriends(User $reader): AnonymousResourceCollection
+    {
+        $latest = $this->summariesFor($reader)->byFriendsOf($reader)->limit(self::FROM_FRIENDS)->get();
+        $start = now()->subWeeks(2);
+
+        // The database would have to look at the date of every post by every friend.
+        return PostSummaryResource::collection($latest->takeWhile(fn (Post $post) => $post->created_at > $start));
     }
 
     private function save(Post $post, PostRequest $request): PostResource
