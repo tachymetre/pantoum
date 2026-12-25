@@ -1,0 +1,136 @@
+import { HttpTestingController } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { answer, fill, find, provideApp, request, visit } from '../../testing/app';
+import { aSummary, summaries } from '../../testing/data';
+
+const HIGHLIGHTS = {
+  tags: [
+    { name: 'travel', slug: 'travel' },
+    { name: 'Đà Nẵng', slug: 'da-nang' },
+  ],
+  posts: [{ id: 3, title: 'The best of all', likes: 12 }],
+};
+
+describe('the home page', () => {
+  /** jsdom has no layout, so the tests say what is in sight. */
+  let reachEnd: () => void;
+
+  beforeEach(() => {
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+          reachEnd = () => {
+            callback([{ isIntersecting: true }]);
+          };
+        }
+        observe = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
+    TestBed.configureTestingModule({ providers: provideApp() });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    TestBed.inject(HttpTestingController).verify();
+  });
+
+  const open = (
+    url = '/',
+    what = 'GET posts',
+    posts = summaries(30, 21),
+    next: number | null = 21,
+  ) => visit(url, { [what]: { posts, next }, 'GET highlights': HIGHLIGHTS });
+  const titles = (page: Element) =>
+    [...page.querySelectorAll('[data-testid=post-title]')].map((title) => title.textContent);
+  const heading = (page: Element) => page.querySelector('h1')?.textContent;
+
+  it('shows the latest stories', async () => {
+    const { page } = await open('/', 'GET posts', [
+      aSummary(),
+      aSummary({ id: 6, title: 'Nothing to tell', tags: [] }),
+    ]);
+    expect(titles(page)).toEqual(['A week in Lisbon', 'Nothing to tell']);
+    const card = find(page, 'article', 'A week in Lisbon');
+    expect(card.textContent).toContain('Sandra Dang');
+    expect(card.textContent).toContain('3 min read');
+    expect(card.textContent).toContain('It rained every single day.');
+    expect(find<HTMLAnchorElement>(card, 'a.title').pathname).toBe('/post/7');
+  });
+
+  it('recommends topics and stories', async () => {
+    const { page } = await open();
+    const sidebar = find(page, 'app-sidebar');
+    expect(find<HTMLAnchorElement>(sidebar, 'a', 'Đà Nẵng').search).toBe('?tag=da-nang');
+    expect(find<HTMLAnchorElement>(sidebar, 'a', 'The best of all').pathname).toBe('/post/3');
+  });
+
+  it('works without recommendations', async () => {
+    const opening = visit('/', { 'GET posts': { posts: summaries(3, 1), next: null } });
+    await answer('GET highlights', null, 502);
+    const { page } = await opening;
+    expect(titles(page)).toHaveLength(3);
+  });
+
+  it('loads more before the visitor reaches the end', async () => {
+    const { page, settle } = await open();
+    reachEnd();
+    await answer('GET posts?before=21', { posts: summaries(20, 19), next: null });
+    await vi.waitFor(() => expect(titles(page)).toHaveLength(12));
+    await settle();
+    expect(page.querySelector('.end')).toBeNull();
+  });
+
+  it('lets the visitor try again', async () => {
+    const { page } = await open();
+    reachEnd();
+    await answer('GET posts?before=21', null, 502);
+    await vi.waitFor(() => find(page, '.end', 'That did not work.'));
+    // The end is still in sight, but this must not turn into a hail of requests.
+    reachEnd();
+    TestBed.inject(HttpTestingController).verify();
+    find(page, 'button', 'Try again').click();
+    await answer('GET posts?before=21', { posts: summaries(20, 19), next: null });
+    await vi.waitFor(() => expect(titles(page)).toHaveLength(12));
+  });
+
+  it.each([
+    ['/?search=cats', 'GET posts?search=cats', 'Stories with “cats”'],
+    ['/?tag=travel', 'GET posts?tag=travel', 'Stories about travel'],
+    ['/?author=sandra-dang', 'GET posts?author=sandra-dang', 'Stories by Sandra Dang'],
+    ['/?before=21', 'GET posts?before=21', 'The latest stories'],
+    ['/?before=x', 'GET posts', 'The latest stories'],
+  ])('at %s says what it shows', async (url, what, text) => {
+    const { page } = await open(url, what);
+    expect(heading(page)).toBe(text);
+  });
+
+  it('says so if there is nothing', async () => {
+    const { page } = await open('/?tag=boredom', 'GET posts?tag=boredom', [], null);
+    expect(heading(page)).toBe('Stories about boredom');
+    expect(page.textContent).toContain('There is nothing here yet.');
+  });
+
+  it('searches when the visitor stops typing', async () => {
+    const { page, router } = await open();
+    fill(page, '[type=search]', 'c');
+    fill(page, '[type=search]', 'cats ');
+    await answer('GET posts?search=cats', { posts: summaries(3, 3), next: null });
+    await vi.waitFor(() => expect(heading(page)).toBe('Stories with “cats”'));
+    expect(router.url).toBe('/?search=cats');
+    // The answer must not take away what the visitor is typing.
+    expect(find<HTMLInputElement>(page, '[type=search]').value).toBe('cats ');
+  });
+
+  it('forgets a search when the visitor goes back', async () => {
+    const { page, router, settle } = await open('/?search=cats', 'GET posts?search=cats');
+    const field = find<HTMLInputElement>(page, '[type=search]');
+    await vi.waitFor(() => expect(field.value).toBe('cats'));
+    const done = router.navigateByUrl('/');
+    (await request('GET posts')).flush({ posts: summaries(30, 21), next: 21 });
+    await done;
+    await settle();
+    expect(field.value).toBe('');
+  });
+});
