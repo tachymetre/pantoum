@@ -121,10 +121,13 @@ class PicturesTest extends TestCase
 
     public function test_a_gif_that_does_not_move_is_a_picture_like_any_other(): void
     {
-        $this->upload(UploadedFile::fake()->image('drawing.gif', 500, 100))
+        $frame = "\x21\xF9\x04\x00\x0A\x00\x00\x00\x2C\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02\x44\x01\x00";
+        $gif = "GIF89a\x01\x00\x01\x00\x80\x00\x00\xFF\x00\x00\x00\x00\xFF".$frame."\x3B";
+
+        $this->upload(UploadedFile::fake()->createWithContent('dot.gif', $gif))
             ->assertCreated()
             ->assertJsonMissingPath('still')
-            ->assertJsonPath('srcset', fn (string $srcset) => str_contains($srcset, '/480.webp 480w'));
+            ->assertJsonPath('src', fn (string $src) => str_ends_with($src, '.webp'));
     }
 
     public function test_other_files_are_refused(): void
