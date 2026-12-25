@@ -88,11 +88,11 @@ export class BoxForm {
     field.value = '';
   }
 
-  /** In a line of text, the enter key means that somebody is done. It must not save the whole page. */
+  /** In a single line of text, the enter key means that somebody is done, unless they have just picked an emoji. */
   protected finish(event: Event): void {
-    if (!(event.target instanceof HTMLInputElement)) return;
-    event.preventDefault();
-    this.bench.edit(null);
+    const isLine = event.target instanceof HTMLInputElement;
+    const isTaken = event.defaultPrevented || (event as KeyboardEvent).isComposing;
+    if (isLine && !isTaken) this.bench.edit(null);
   }
 
   protected valueOf(event: Event): string {
