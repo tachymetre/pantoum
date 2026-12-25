@@ -47,7 +47,9 @@ All addresses start with `/api/v1`. Everything is JSON.
 | `PUT /posts/{id}/like`       | Likes a post                                                            | logged-in users  |
 | `DELETE /posts/{id}/like`    | Takes the like back                                                     | logged-in users  |
 | `POST /pictures`             | Stores a `picture` (JPEG, PNG, WebP or GIF, 2 MB at most)               | logged-in users  |
-| `GET /highlights`            | The most used tags and the most liked posts                             | everybody        |
+| `GET /users/{handle}`        | The page of a user                                                      | everybody        |
+| `PATCH /profile`             | Changes `name`, `bio`, `avatar`, `theme` or `blast` (a status message)  | logged-in users  |
+| `GET /highlights`            | The most used tags, the most liked posts and the latest blasts          | everybody        |
 
 The text of a post is a document: a tree of blocks and formatted text, as the editor of the client makes it.
 `app/Support/Document.php` has the list of everything that can be in it, and refuses the rest.

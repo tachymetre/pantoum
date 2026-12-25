@@ -28,11 +28,12 @@ class HighlightsTest extends TestCase
                 ['id' => $first->id, 'title' => 'First', 'likes' => 3],
                 ['id' => $second->id, 'title' => 'Second', 'likes' => 1],
             ],
+            'blasts' => [],
         ]);
     }
 
     public function test_an_empty_pantoum_has_no_highlights(): void
     {
-        $this->getJson(self::API.'/highlights')->assertOk()->assertExactJson(['tags' => [], 'posts' => []]);
+        $this->getJson(self::API.'/highlights')->assertOk()->assertExactJson(['tags' => [], 'posts' => [], 'blasts' => []]);
     }
 }

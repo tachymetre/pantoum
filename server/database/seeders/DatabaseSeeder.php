@@ -15,6 +15,39 @@ use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
+    private const array PEOPLE = [
+        'Sandra Dang' => [
+            'avatar' => ['🦊', '#ffd6a5'],
+            'bio' => 'I write code during the week, and look at the sky on weekends. Sometimes the other way round.',
+            'blast' => 'Clear sky tonight! Who is coming? 🔭',
+            'theme' => ['page' => '#0b1033', 'backdrop' => 'stars', 'paper' => '#1a1d45', 'accent' => '#ffd166', 'font' => 'lora', 'titleFont' => 'playfair', 'weather' => 'stars'],
+        ],
+        'Jonas Berg' => [
+            'avatar' => ['🐻', '#caffbf'],
+            'bio' => 'Cooks for twelve, lives alone. The neighbours do not complain.',
+            'blast' => 'There is soup. 🍜',
+            'theme' => ['page' => '#c9a97c', 'backdrop' => 'checks', 'paper' => '#fffdf4', 'accent' => '#1b63bd', 'font' => 'hand', 'titleFont' => 'hand'],
+        ],
+        'Kate Hill' => [
+            'avatar' => ['🦋', '#a0c4ff'],
+            'bio' => 'Reads the last page first. Owned by a cat.',
+            'blast' => 'The cat is typing thisssssssssss',
+            'theme' => ['page' => '#ffa3cf', 'backdrop' => 'dots', 'paper' => '#fff0f7', 'accent' => '#c2226f', 'font' => 'round', 'titleFont' => 'poster', 'weather' => 'hearts'],
+        ],
+        'Carla Alonso' => [
+            'avatar' => ['🐙', '#ffc6ff'],
+            'bio' => 'Up early, out late. If I do not answer, there is no signal, or there is a view.',
+            'blast' => 'Looking for somebody who can fix a boat engine and keep a secret.',
+            'theme' => ['page' => '#ff7a5c', 'backdrop' => 'sunset', 'paper' => '#fff7ee', 'accent' => '#b8432a', 'font' => 'lora', 'titleFont' => 'poster'],
+        ],
+        'Anna Jansen' => [
+            'avatar' => ['🦉', '#fdffb6'],
+            'bio' => 'Records, letters, and very long walks.',
+            'blast' => 'Side B. That is the blast.',
+            'theme' => null,
+        ],
+    ];
+
     private const array LOOK = ['page', 'backdrop', 'paper', 'texture', 'accent', 'font', 'titleFont', 'weather'];
 
     /**
@@ -26,17 +59,16 @@ class DatabaseSeeder extends Seeder
         mt_srand(360);
 
         /** @var Collection<string, User> $people */
-        $people = collect([
-            ['Sandra Dang', '🦊', '#ffd6a5'],
-            ['Jonas Berg', '🐻', '#caffbf'],
-            ['Kate Hill', '🦋', '#a0c4ff'],
-            ['Carla Alonso', '🐙', '#ffc6ff'],
-            ['Anna Jansen', '🦉', '#fdffb6'],
-        ])->mapWithKeys(fn (array $person) => [$person[0] => User::factory()->create([
-            'name' => $person[0],
-            'email' => Str::of($person[0])->before(' ')->lower().'@example.com',
-            'avatar_emoji' => $person[1],
-            'avatar_color' => $person[2],
+        $people = collect(self::PEOPLE)->mapWithKeys(fn (array $person, string $name) => [$name => User::factory()->create([
+            'name' => $name,
+            'email' => Str::of($name)->before(' ')->lower().'@example.com',
+            'avatar_emoji' => $person['avatar'][0],
+            'avatar_color' => $person['avatar'][1],
+            'bio' => $person['bio'],
+            'theme' => $person['theme'],
+            'blast' => $person['blast'],
+            'blast_at' => now()->subMinutes(mt_rand(10, 600)),
+            'created_at' => now()->subDays(mt_rand(60, 900)),
         ])]);
 
         $this->writeOldStories($people);
@@ -63,7 +95,7 @@ class DatabaseSeeder extends Seeder
             $post = Post::factory()
                 ->for($author, 'author')
                 ->tagged(...explode(', ', $meta['tags']))
-                ->likedBy($people->random(mt_rand(1, 5)))
+                ->likedBy($this->some($people, mt_rand(1, 5)))
                 ->create([
                     'title' => $meta['title'],
                     'body' => $body,
@@ -85,7 +117,7 @@ class DatabaseSeeder extends Seeder
         foreach (array_filter(explode(' | ', $comments)) as $comment) {
             $time = $time->addMinutes(mt_rand(2, 12));
 
-            Comment::factory()->for($post)->for($people->random(), 'author')->create([
+            Comment::factory()->for($post)->for($this->some($people, 1)->firstOrFail(), 'author')->create([
                 'body' => $comment,
                 'created_at' => $time,
             ]);
@@ -106,14 +138,25 @@ class DatabaseSeeder extends Seeder
             $paragraphs = array_map(fn () => fake()->realTextBetween(200, 600), range(1, mt_rand(2, 6)));
 
             Post::factory()
-                ->for($people->random(), 'author')
+                ->for($this->some($people, 1)->firstOrFail(), 'author')
                 ->tagged(...array_map(fn ($key) => $tags[$key], (array) array_rand($tags, mt_rand(1, 3))))
-                ->likedBy($people->random(mt_rand(0, 4)))
+                ->likedBy($this->some($people, mt_rand(0, 4)))
                 ->create([
                     'title' => $title,
                     'body' => Document::fromText(implode("\n\n", $paragraphs)),
                     'created_at' => now()->subDays(count($titles) - $n + 3)->subMinutes(mt_rand(0, 900)),
                 ]);
         }
+    }
+
+    /**
+     * Chooses people at random, but the same ones every time. Laravel's own methods would not do that.
+     *
+     * @param  Collection<string, User>  $people
+     * @return Collection<string, User>
+     */
+    private function some(Collection $people, int $count): Collection
+    {
+        return $people->sortBy(fn () => mt_rand())->take($count);
     }
 }

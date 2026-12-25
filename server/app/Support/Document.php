@@ -61,8 +61,6 @@ final readonly class Document implements Castable, JsonSerializable
 
     private const int MAX_STICKERS = 12;
 
-    private const string EMOJI = '/^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}|[0-9#*]\x{FE0F}?\x{20E3})/u';
-
     private const string WEB_ADDRESS = '~^(https?://|mailto:)[^\s<>"]+$~i';
 
     /**
@@ -286,7 +284,7 @@ final readonly class Document implements Castable, JsonSerializable
     {
         $emoji = is_array($sticker) ? ($sticker['emoji'] ?? null) : null;
 
-        if (! is_array($sticker) || ! is_string($emoji) || grapheme_strlen($emoji) !== 1 || preg_match(self::EMOJI, $emoji) !== 1) {
+        if (! is_array($sticker) || ! is_string($emoji) || ! Emoji::isOne($emoji)) {
             throw MalformedDocument::because('a sticker is not an emoji');
         }
 
