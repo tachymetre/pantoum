@@ -74,8 +74,9 @@ test.describe('composing', () => {
     await tool('unicorn').click();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('searchbox', { name: 'Search for emoji' })).toBeHidden();
-    await page.keyboard.type('!');
-    await expect(story).toHaveText('Hi 🙂 I ❤️ you 🦄!');
+    await page.keyboard.type('! :D');
+    await page.keyboard.press('Enter');
+    await expect(story.locator('p')).toHaveText(['Hi 🙂 I ❤️ you 🦄! 😄', '']);
   });
 
   test('makes links', async ({ page }) => {

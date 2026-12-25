@@ -28,7 +28,7 @@ import { gapAt } from './block-drag';
 import { type BlockRange, moveBlocks, moveSelected, positionOf, selectedBlocks } from './blocks';
 import { formatsOf, resetBlock, setBlock, toggle } from './formats';
 import { PictureView } from './picture-view';
-import { shortcuts } from './rules';
+import { shortcuts, smileysAtTheEnd } from './rules';
 import { schema, toDocument, toEditor } from './schema';
 import { PICTURE_TYPES } from './shrink';
 import { keepStickersOutside, stickersIn } from './stickers';
@@ -160,6 +160,7 @@ export class Editor {
       doc: toEditor(document),
       plugins: [
         shortcuts,
+        smileysAtTheEnd,
         keymap(keys),
         keymap(baseKeymap),
         history(),

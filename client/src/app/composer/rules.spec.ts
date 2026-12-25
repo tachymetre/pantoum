@@ -1,7 +1,7 @@
 import { EditorState } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { SMILEYS } from '../document/smileys';
-import { shortcuts } from './rules';
+import { shortcuts, smileysAtTheEnd } from './rules';
 import { schema, toDocument, toEditor } from './schema';
 
 describe('shortcuts', () => {
@@ -9,7 +9,8 @@ describe('shortcuts', () => {
 
   beforeEach(() => {
     const doc = toEditor({ type: 'doc', content: [] });
-    view = new EditorView(null, { state: EditorState.create({ doc, plugins: [shortcuts] }) });
+    const plugins = [shortcuts, smileysAtTheEnd];
+    view = new EditorView(null, { state: EditorState.create({ doc, plugins }) });
   });
 
   afterEach(() => {
@@ -34,6 +35,21 @@ describe('shortcuts', () => {
 
   it('works at the beginning of a line, too', () => {
     expect(type(':) hello').textContent).toBe('🙂 hello');
+  });
+
+  it.each([
+    ['Hello :D', 'Hello 😄'],
+    [':)', '🙂'],
+    ['http:/', 'http:/'],
+    ['Hello', 'Hello'],
+    ['', ''],
+  ])('makes "%s" to "%s" at the end of a line', (text, result) => {
+    type(text);
+    const isHandled = view.someProp('handleKeyDown', (handle) =>
+      handle(view, new KeyboardEvent('keydown', { key: 'Enter' })),
+    );
+    expect(isHandled).toBeFalsy();
+    expect(view.state.doc.textContent).toBe(result);
   });
 
   it.each(['see http://example.com now', 'f(x:) y', 'at 8:30 pm', 'a:b', '(:) x'])(
