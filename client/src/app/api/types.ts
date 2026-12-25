@@ -70,7 +70,8 @@ export interface Post extends PostSummary {
   readonly newer: PostLink | null;
 }
 
-export interface Comment {
+/** What somebody has written, below a post or in a guestbook. */
+export interface Message {
   readonly id: number;
   readonly body: string;
   readonly createdAt: string;
@@ -81,7 +82,7 @@ export interface Comment {
 
 /** A part of what people say about a post, from old to new. */
 export interface Conversation {
-  readonly comments: readonly Comment[];
+  readonly comments: readonly Message[];
   /** Continue with `after` set to this. It is null at the end. */
   readonly next: number | null;
 }

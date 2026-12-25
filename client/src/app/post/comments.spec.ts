@@ -1,8 +1,8 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { answer, fill, find, logIn, provideApp } from '../../testing/app';
-import { aComment, aPost, JONAS, SANDRA } from '../../testing/data';
-import type { Comment } from '../api/types';
+import { aMessage, aPost, JONAS, SANDRA } from '../../testing/data';
+import type { Message } from '../api/types';
 import { Notice } from '../ui/notice';
 import { Comments } from './comments';
 import { ReactionsStore } from './reactions';
@@ -11,7 +11,7 @@ describe('Comments', () => {
   beforeEach(() => TestBed.configureTestingModule({ providers: provideApp() }));
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
-  async function open(comments: readonly Comment[], next: number | null = null) {
+  async function open(comments: readonly Message[], next: number | null = null) {
     const post = aPost({ comments: comments.length, conversation: { comments, next } });
     TestBed.inject(ReactionsStore).learn([post]);
     const fixture = TestBed.createComponent(Comments);
@@ -25,8 +25,8 @@ describe('Comments', () => {
 
   it('shows what everybody has said', async () => {
     const { section, bodies, heading } = await open([
-      aComment({ body: '<b>First!</b>' }),
-      aComment({ id: 2, author: SANDRA, body: 'Second' }),
+      aMessage({ body: '<b>First!</b>' }),
+      aMessage({ id: 2, author: SANDRA, body: 'Second' }),
     ]);
     expect(heading()).toBe('2 comments');
     expect(bodies()).toEqual(['<b>First!</b>', 'Second']);
@@ -44,7 +44,7 @@ describe('Comments', () => {
     find(section, 'button', 'Send').click();
     const sent = await answer(
       'POST posts/7/comments',
-      aComment({ id: 3, body: 'So nice 🙂' }),
+      aMessage({ id: 3, body: 'So nice 🙂' }),
       201,
     );
     expect(sent.request.body).toEqual({ body: 'So nice 🙂' });
@@ -79,8 +79,8 @@ describe('Comments', () => {
   it('removes only what the visitor may remove', async () => {
     await logIn(JONAS);
     const { section, bodies, heading, settle } = await open([
-      aComment({ removable: true }),
-      aComment({ id: 2, author: SANDRA, body: 'Second' }),
+      aMessage({ removable: true }),
+      aMessage({ id: 2, author: SANDRA, body: 'Second' }),
     ]);
     find(section, 'button', 'Remove').click();
     await answer('DELETE comments/1', null, 204);
@@ -91,15 +91,15 @@ describe('Comments', () => {
 
   it('shows more on demand, and nothing twice', async () => {
     await logIn(SANDRA);
-    const { section, bodies } = await open([aComment({ id: 1, body: 'one' })], 1);
+    const { section, bodies } = await open([aMessage({ id: 1, body: 'one' })], 1);
     fill(section, 'textarea', 'mine');
     find(section, 'button', 'Send').click();
-    await answer('POST posts/7/comments', aComment({ id: 3, body: 'mine' }), 201);
+    await answer('POST posts/7/comments', aMessage({ id: 3, body: 'mine' }), 201);
     await vi.waitFor(() => expect(bodies()).toEqual(['one', 'mine']));
 
     find(section, 'button', 'Show more comments').click();
     await answer('GET posts/7/comments?after=1', {
-      comments: [aComment({ id: 2, body: 'two' }), aComment({ id: 3, body: 'mine' })],
+      comments: [aMessage({ id: 2, body: 'two' }), aMessage({ id: 3, body: 'mine' })],
       next: null,
     });
     await vi.waitFor(() => expect(bodies()).toEqual(['one', 'two', 'mine']));
