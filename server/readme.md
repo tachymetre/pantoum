@@ -36,7 +36,7 @@ All addresses start with `/api/v1`. Everything is JSON.
 | `POST /session`              | Logs in with `email`, `password` and an optional `remember`             | everybody        |
 | `DELETE /session`            | Logs out                                                                | everybody        |
 | `POST /users`                | Creates an account with `name`, `email` and `password`                  | everybody        |
-| `GET /posts`                 | Lists posts, ten at a time: `?before=`, `?search=`, `?tag=`, `?author=` | everybody        |
+| `GET /posts`                 | Lists posts, ten at a time: `?before=`, `?search=`, `?tag=`, `?author=`. For logged-in users, there are also the latest ones by their friends, and `?from=friends` lists nothing else | everybody        |
 | `GET /posts/{id}`            | A post with its text, first comments and neighbours                     | everybody        |
 | `GET /posts/{id}/comments`   | More comments on a post: `?after=` continues where the last ones ended  | everybody        |
 | `POST /posts/{id}/comments`  | Comments on a post with `body`                                          | logged-in users  |
@@ -52,14 +52,17 @@ All addresses start with `/api/v1`. Everything is JSON.
 | `GET /users/{handle}/guestbook` | More entries: `?before=` continues where the last ones ended         | everybody        |
 | `POST /users/{handle}/guestbook` | Writes `body` into the guestbook, if the user has one               | logged-in users  |
 | `DELETE /guestbook/{id}`     | Removes an entry                                                        | its author, and the owner of the guestbook |
-| `GET /notifications`         | The latest likes, comments and guestbook entries for the user           | logged-in users  |
+| `GET /users/{handle}/friends` | More of the friends in the box on the page: `?before=` continues where the last ones ended | everybody, if the user shows them |
+| `PUT /friends/{handle}`      | Adds a user as a friend                                                 | logged-in users  |
+| `DELETE /friends/{handle}`   | Removes a friend                                                        | logged-in users  |
+| `GET /notifications`         | The latest likes, comments, guestbook entries and new friends for the user | logged-in users  |
 | `POST /notifications/read`   | Marks them as read, up to the one with the id in `until`                | logged-in users  |
 | `GET /highlights`            | The most used tags, the most liked posts and the latest blasts          | everybody        |
 
 The text of a post is a document: a tree of blocks and formatted text, as the editor of the client makes it.
 `app/Support/Document.php` has the list of everything that can be in it, and refuses the rest. In the same way,
 `app/Support/Boxes.php` knows what can be on the page of a user: a `side` and a `main` column with up to twelve boxes,
-which are `stories`, a `guestbook`, or any number of `note`, `list`, `photos` and `music`.
+which are `stories`, a `guestbook`, `friends`, or any number of `note`, `list`, `photos` and `music`.
 
 Uploaded pictures are painted anew, as WebP in up to three sizes. So browsers can choose the one that they need, and
 nothing that was hidden in a photo gets out, such as the place where it was taken. Animated GIFs stay as they are, with
