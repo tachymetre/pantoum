@@ -17,7 +17,8 @@ export default defineConfig({
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: `http://localhost:${WEB_PORT}`,
-    trace: 'retain-on-failure',
+    // To see what happened in a test, run it again with `--trace on`.
+    trace: 'on-first-retry',
     // Tests do not need to wait until something has moved. Those about motion change this.
     contextOptions: { reducedMotion: 'reduce' },
     // Lets you use a Chromium that is installed already, instead of the one from `npx playwright install chromium`.
