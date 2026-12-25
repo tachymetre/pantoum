@@ -69,8 +69,13 @@ export function story(...paragraphs: string[]) {
   return { type: 'doc', content };
 }
 
-export async function publish(page: Page, title: string, body: object = story('Once upon a time')) {
-  const response = await send(page, 'POST', 'posts', { title, body, tags: [] });
+export async function publish(
+  page: Page,
+  title: string,
+  body: object = story('Once upon a time'),
+  theme: object | null = null,
+) {
+  const response = await send(page, 'POST', 'posts', { title, body, theme, tags: [] });
   return (await response.json()) as { id: number };
 }
 

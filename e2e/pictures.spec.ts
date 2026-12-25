@@ -79,7 +79,7 @@ test.describe('pictures', () => {
     const width = () => page.getByRole('slider', { name: 'Size' }).inputValue().then(Number);
 
     await pull(page, '.grip.resize', -40, 0);
-    expect(await width()).toBeLessThan(60);
+    await expect.poll(width).toBeLessThan(60);
     await pull(page, '.grip.turn', 30, 0);
     await expect(page.getByRole('slider', { name: 'Tilt' })).not.toHaveValue('0');
 
