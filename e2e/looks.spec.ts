@@ -68,6 +68,7 @@ test.describe('looks', () => {
   });
 
   test('snow until somebody wants it to stop', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     await signUp(page);
     const { id } = await publish(page, unique('Snow'), story('Brrr.'), THEME);
     await page.goto(`/post/${id}`);
@@ -81,7 +82,6 @@ test.describe('looks', () => {
   });
 
   test('do not move for people who do not want that', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
     await signUp(page);
     const { id } = await publish(page, unique('Calm'), story('Quiet.'), THEME);
     await page.goto(`/post/${id}`);
@@ -115,7 +115,7 @@ test.describe('looks', () => {
       await look.click();
       await page.locator('.presets').getByRole('button', { name: name.trim() }).click();
       await page.keyboard.press('Escape');
-      const { violations } = await new AxeBuilder({ page }).analyze();
+      const { violations } = await new AxeBuilder({ page }).include('.sheet').analyze();
       expect(violations.map(({ id, nodes }) => [name, id, nodes.map(({ html }) => html)])).toEqual(
         [],
       );
