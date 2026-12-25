@@ -8,41 +8,20 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 
-/** Key, package, name, weights, and what to use until it is there. */
+/**
+ * Key, package, name, weights, and what to use until it is there. Every font that a browser has to look for on the device
+ * takes time, just when the page is about to appear. So there is only one, and if possible one that is in use anyway.
+ */
 const FONTS = [
-  ['lora', '@fontsource-variable/lora', 'Lora', '400 700', 'Georgia, serif'],
-  [
-    'playfair',
-    '@fontsource-variable/playfair-display',
-    'Playfair Display',
-    '400 900',
-    'Didot, Georgia, serif',
-  ],
-  [
-    'hand',
-    '@fontsource/patrick-hand',
-    'Patrick Hand',
-    '400',
-    "'Segoe Print', 'Bradley Hand', cursive",
-  ],
-  [
-    'script',
-    '@fontsource-variable/dancing-script',
-    'Dancing Script',
-    '400 700',
-    "'Brush Script MT', cursive",
-  ],
-  [
-    'round',
-    '@fontsource-variable/baloo-2',
-    'Baloo 2',
-    '400 800',
-    "'Arial Rounded MT Bold', sans-serif",
-  ],
-  ['comic', '@fontsource/bangers', 'Bangers', '400', 'Impact, sans-serif'],
-  ['poster', '@fontsource/lobster', 'Lobster', '400', "'Brush Script MT', cursive"],
-  ['typewriter', '@fontsource/space-mono', 'Space Mono', '400', "'Courier New', monospace"],
-  ['pixel', '@fontsource/vt323', 'VT323', '400', "'Lucida Console', monospace"],
+  ['lora', '@fontsource-variable/lora', 'Lora', '400 700', 'serif'],
+  ['playfair', '@fontsource-variable/playfair-display', 'Playfair Display', '400 900', 'serif'],
+  ['hand', '@fontsource/patrick-hand', 'Patrick Hand', '400', 'var(--sans)'],
+  ['script', '@fontsource-variable/dancing-script', 'Dancing Script', '400 700', 'var(--sans)'],
+  ['round', '@fontsource-variable/baloo-2', 'Baloo 2', '400 800', 'var(--sans)'],
+  ['comic', '@fontsource/bangers', 'Bangers', '400', 'var(--sans)'],
+  ['poster', '@fontsource/lobster', 'Lobster', '400', 'var(--sans)'],
+  ['typewriter', '@fontsource/space-mono', 'Space Mono', '400', 'monospace'],
+  ['pixel', '@fontsource/vt323', 'VT323', '400', 'monospace'],
 ];
 const SUBSETS = ['vietnamese', 'latin-ext', 'latin'];
 
