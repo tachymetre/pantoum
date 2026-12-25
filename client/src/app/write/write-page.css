@@ -151,13 +151,27 @@ app-composer {
   border-top: 1px solid var(--line);
 }
 
+/* The tools need a row of their own. */
+@media (width < 90rem) {
+  app-toolbar {
+    flex-basis: 100%;
+  }
+
+  .status {
+    margin: 0 auto 0 0.5rem;
+  }
+}
+
 @media (width < 40rem) {
   .bar {
     padding-inline: 0.75rem;
   }
 
   .status {
-    display: none;
+    flex: 1;
+    font-size: 0.75rem;
+    line-height: 1.25;
+    white-space: normal;
   }
 
   .desk {
