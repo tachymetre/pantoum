@@ -42,14 +42,17 @@ class ProfileController
             Cache::forget('highlights');
         }
 
-        DB::transaction(function () use ($user, $request): void {
-            if ($request->has('boxes')) {
-                $user->boxes = $request->boxes();
-                $user->pagePictures()->sync(Boxes::pictures($user->boxes));
-            }
+        if ($request->has('boxes')) {
+            $user->boxes = $request->boxes();
+        }
 
+        DB::transaction(function () use ($user): void {
             $user->save();
-        });
+
+            if ($user->wasChanged('boxes')) {
+                $user->pagePictures()->sync(Boxes::pictures($user->boxes ?? Boxes::USUAL));
+            }
+        }, attempts: 3);
 
         return new ProfileResource($user);
     }
