@@ -118,16 +118,15 @@ class FriendsTest extends TestCase
     public function test_the_stories_of_friends_come_first(): void
     {
         $this->befriend($this->kate, $this->jonas);
-        $old = Post::factory()->for($this->jonas, 'author')->create(['created_at' => now()->subWeeks(2)->subMinute()]);
-        $new = Post::factory(4)->for($this->jonas, 'author')->create(['created_at' => now()->subWeeks(2)->addMinute()]);
+        $theirs = Post::factory(4)->for($this->jonas, 'author')->create();
         $others = Post::factory(2)->create();
 
         $this->getJson(self::API.'/posts')->assertJsonPath('fromFriends', []);
 
-        $everything = [...$others->modelKeys(), ...$new->modelKeys(), $old->id];
+        $everything = [...$others->modelKeys(), ...$theirs->modelKeys()];
         rsort($everything);
         $this->actingAs($this->kate)->getJson(self::API.'/posts')
-            ->assertJsonPath('fromFriends.*.id', array_slice(array_reverse($new->modelKeys()), 0, 3))
+            ->assertJsonPath('fromFriends.*.id', array_slice(array_reverse($theirs->modelKeys()), 0, 3))
             ->assertJsonPath('fromFriends.0.author.handle', 'jonas-berg')
             ->assertJsonPath('posts.*.id', $everything);
 
@@ -137,6 +136,16 @@ class FriendsTest extends TestCase
         }
 
         $this->actingAs($this->jonas)->getJson(self::API.'/posts')->assertJsonPath('fromFriends', []);
+    }
+
+    public function test_what_is_older_than_two_weeks_is_not_new_any_more(): void
+    {
+        $this->befriend($this->kate, $this->jonas);
+        Post::factory()->for($this->jonas, 'author')->create(['created_at' => now()->subWeeks(2)->subMinute()]);
+        $this->actingAs($this->kate)->getJson(self::API.'/posts')->assertJsonPath('fromFriends', []);
+
+        $new = Post::factory()->for($this->jonas, 'author')->create(['created_at' => now()->subWeeks(2)->addMinute()]);
+        $this->getJson(self::API.'/posts')->assertJsonPath('fromFriends.*.id', [$new->id]);
     }
 
     public function test_there_is_a_list_with_nothing_else(): void
