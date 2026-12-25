@@ -60,7 +60,16 @@ export async function signUp(page: Page, name = 'Robin Reed') {
   return { name, email, password: 'a good password' };
 }
 
-export async function publish(page: Page, title: string, body = 'It was a dark and stormy night.') {
+/** Every text is a paragraph. */
+export function story(...paragraphs: string[]) {
+  const content = paragraphs.map((text) => ({
+    type: 'paragraph',
+    content: [{ type: 'text', text }],
+  }));
+  return { type: 'doc', content };
+}
+
+export async function publish(page: Page, title: string, body: object = story('Once upon a time')) {
   const response = await send(page, 'POST', 'posts', { title, body, tags: [] });
   return (await response.json()) as { id: number };
 }
