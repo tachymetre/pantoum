@@ -5,7 +5,10 @@ import { acceptedEncoding, createCompressor } from './compression';
 /** Shorter answers would hardly get smaller. */
 const WORTH_COMPRESSING = 1000;
 
-/** Passes requests on to the API, so that the browser sees a single origin: no CORS, and cookies just work. */
+/**
+ * Passes requests on to the API, so that the browser sees a single origin: no CORS, and cookies just work. Uploaded
+ * pictures come the same way. Each of them has an address of its own, so browsers may keep them for good.
+ */
 export function createProxy(api: URL) {
   const agent = new Agent({ keepAlive: true });
 
@@ -30,6 +33,9 @@ export function createProxy(api: URL) {
       const headers = { ...answer.headers };
       delete headers['x-powered-by'];
       delete headers.connection;
+      if (request.url?.startsWith('/storage/pictures/') && answer.statusCode === 200) {
+        headers['cache-control'] = 'public, max-age=31536000, immutable';
+      }
 
       const isJson = headers['content-type']?.includes('json');
       const isLong = !(Number(headers['content-length']) < WORTH_COMPRESSING);

@@ -31,7 +31,8 @@
   opacity: 0.25;
 }
 
-.composer .ProseMirror-selectednode {
+.composer .ProseMirror-selectednode:not(.picture),
+.composer .picture.ProseMirror-selectednode .frame {
   border-radius: 0.25rem;
   outline: 3px solid var(--accent);
   outline-offset: 4px;
@@ -66,6 +67,76 @@
 
 .drop-cursor {
   background: var(--accent);
+}
+
+/* Pictures */
+
+.composer .picture {
+  cursor: pointer;
+}
+
+.composer .grip {
+  position: absolute;
+  z-index: 1;
+  display: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 40%);
+  touch-action: none;
+}
+
+.composer .ProseMirror-selectednode .grip {
+  display: block;
+}
+
+/* Larger than it looks, for fingers */
+.composer .grip::before {
+  position: absolute;
+  inset: -0.75rem;
+  content: '';
+}
+
+.composer .grip.resize {
+  right: -0.75rem;
+  bottom: -0.75rem;
+  cursor: nwse-resize;
+}
+
+.composer .picture.right .grip.resize {
+  right: auto;
+  left: -0.75rem;
+  cursor: nesw-resize;
+}
+
+.composer .grip.turn {
+  top: -2.25rem;
+  left: calc(50% - 0.625rem);
+  cursor: ew-resize;
+}
+
+.composer .uploading {
+  position: relative;
+  margin-block-start: 1.1em;
+}
+
+.composer .uploading img {
+  display: block;
+  max-width: 100%;
+  max-height: 22rem;
+  margin-inline: auto;
+  opacity: 0.45;
+}
+
+.composer .uploading p {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  margin: 0;
+  font-weight: 600;
+  place-items: center;
 }
 
 /* The handle to move blocks */

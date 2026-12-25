@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Picture;
 use App\Support\Document;
 use App\Support\MalformedDocument;
 use Closure;
@@ -57,6 +58,14 @@ class PostRequest extends FormRequest
 
         if ($this->document->isBlank()) {
             $fail('There is nothing to read yet.');
+        }
+
+        // Nobody can use the pictures of others, or find out which ones there are.
+        $pictures = $this->document->pictures();
+        $own = Picture::query()->whereKey($pictures)->where('user_id', $this->user()?->id)->count();
+
+        if ($own !== count($pictures)) {
+            $fail('One of the pictures is not there any more.');
         }
     }
 }

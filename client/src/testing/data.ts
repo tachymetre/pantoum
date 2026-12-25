@@ -1,4 +1,4 @@
-import type { Author, Post, PostSummary } from '../app/api/types';
+import type { Author, Picture, Post, PostSummary } from '../app/api/types';
 import type { StoryDocument } from '../app/document/document';
 
 /** Every text is a paragraph. */
@@ -24,6 +24,19 @@ export const JONAS: Author = {
   avatar: { emoji: '🐻', color: '#caffbf' },
 };
 
+export function aPicture(changes: Partial<Picture> = {}): Picture {
+  const id = changes.id ?? 3;
+  return {
+    id,
+    width: 1200,
+    height: 800,
+    placeholder: 'data:image/webp;base64,UklGRg==',
+    src: `/storage/pictures/${id}/1200.webp`,
+    srcset: `/storage/pictures/${id}/480.webp 480w, /storage/pictures/${id}/1200.webp 1200w`,
+    ...changes,
+  };
+}
+
 export function aSummary(changes: Partial<PostSummary> = {}): PostSummary {
   return {
     id: 7,
@@ -35,6 +48,7 @@ export function aSummary(changes: Partial<PostSummary> = {}): PostSummary {
     liked: false,
     tags: [{ name: 'travel', slug: 'travel' }],
     author: SANDRA,
+    cover: null,
     ...changes,
   };
 }
@@ -43,6 +57,7 @@ export function aPost(changes: Partial<Post> = {}): Post {
   return {
     ...aSummary(),
     body: aStory('It rained every single day. We loved it.'),
+    pictures: [],
     mine: false,
     older: null,
     newer: null,

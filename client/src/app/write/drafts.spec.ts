@@ -1,13 +1,13 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { aStory, JONAS, SANDRA } from '../../testing/data';
+import { aPicture, aStory, JONAS, SANDRA } from '../../testing/data';
 import type { Author } from '../api/types';
 import { Session } from '../session/session';
 import { Drafts } from './drafts';
 
 describe('Drafts', () => {
   const user = signal<Author | null>(SANDRA);
-  const draft = { title: 'Hello', body: aStory('World'), tags: 'a, b' };
+  const draft = { title: 'Hello', body: aStory('World'), pictures: [aPicture()], tags: 'a, b' };
   let drafts: Drafts;
 
   beforeEach(() => {

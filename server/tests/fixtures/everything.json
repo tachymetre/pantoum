@@ -51,6 +51,19 @@
         { "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Two" }] }] }
       ]
     },
+    {
+      "type": "picture",
+      "attrs": {
+        "id": 1,
+        "frame": "polaroid",
+        "tilt": -4,
+        "width": 60,
+        "align": "left",
+        "caption": "My cat",
+        "alt": "A cat is asleep on a keyboard"
+      }
+    },
+    { "type": "picture", "attrs": { "id": 2 } },
     { "type": "divider", "attrs": { "look": "stars" } },
     { "type": "divider" },
     { "type": "paragraph" }

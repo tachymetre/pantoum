@@ -14,8 +14,9 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { formErrors } from '../api/errors';
 import { PostsApi } from '../api/posts-api';
-import type { Post } from '../api/types';
+import type { Picture, Post } from '../api/types';
 import { Composer } from '../composer/composer';
+import { PicturePanel } from '../composer/picture-panel';
 import { Toolbar } from '../composer/toolbar';
 import type { StoryDocument } from '../document/document';
 import { Header } from '../shell/header';
@@ -30,7 +31,7 @@ const PAUSE = 800;
 
 @Component({
   selector: 'app-write-page',
-  imports: [Composer, FIELD, FormRoot, Header, TimeAgo, Toolbar],
+  imports: [Composer, FIELD, FormRoot, Header, PicturePanel, TimeAgo, Toolbar],
   templateUrl: './write-page.html',
   styleUrl: './write-page.css',
   host: {
@@ -59,6 +60,7 @@ export class WritePage {
   protected readonly isNew = computed(() => this.post() === undefined);
   /** What the editor starts with. Nobody can write before the draft has been looked for. */
   protected readonly body = signal<StoryDocument | undefined>(undefined);
+  protected readonly pictures = signal<readonly Picture[]>([]);
   /** The draft that was found, and is shown now. */
   protected readonly draft = signal<Draft | null>(null);
   protected readonly status = signal('');
@@ -104,6 +106,7 @@ export class WritePage {
         this.draft.set(draft);
         this.details.set({ title: draft.title, tags: draft.tags });
       }
+      this.pictures.set((draft ?? this.post())?.pictures ?? []);
       this.body.set(draft?.body ?? this.post()?.body ?? BLANK);
     });
     inject(DestroyRef).onDestroy(() => {
@@ -123,9 +126,12 @@ export class WritePage {
     if (this.timer === undefined) return;
     clearTimeout(this.timer);
     this.timer = undefined;
-    const body = this.composer().editor()?.document();
-    if (!body) return;
-    const isSaved = this.drafts.save({ ...this.details(), body }, this.post()?.id);
+    const editor = this.composer().editor();
+    if (!editor) return;
+    const isSaved = this.drafts.save(
+      { ...this.details(), body: editor.document(), pictures: editor.pictures() },
+      this.post()?.id,
+    );
     this.status.set(isSaved ? 'Draft saved on this computer' : '');
   }
 
@@ -138,6 +144,7 @@ export class WritePage {
           ?.tags.map(({ name }) => name)
           .join(', ') ?? '',
     });
+    this.pictures.set(this.post()?.pictures ?? []);
     this.body.set({ ...(this.post()?.body ?? BLANK) });
     this.form().reset();
   }

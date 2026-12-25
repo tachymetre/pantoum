@@ -1,0 +1,154 @@
+import type { Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { expect, signUp, test, unique } from './fixtures';
+
+const CAT = 'server/database/seeders/pictures/cat.webp';
+const SEA = 'server/database/seeders/pictures/sea.webp';
+
+async function open(page: Page) {
+  await signUp(page);
+  await page.goto('/write');
+  const story = page.getByRole('textbox', { name: 'Story' });
+  await story.click();
+  return { story, figures: story.locator('figure') };
+}
+
+async function publish(page: Page) {
+  const title = unique('Pictures');
+  await page.getByLabel('Title').fill(title);
+  await page.getByRole('button', { name: 'Publish' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+  return { title, story: page.locator('app-story') };
+}
+
+/** Pulls at something with the mouse or a finger. */
+async function pull(page: Page, selector: string, dx: number, dy: number) {
+  await page.locator(selector).evaluate((grip) => {
+    grip.scrollIntoView({ block: 'center' });
+  });
+  const box = await page.locator(selector).boundingBox();
+  if (!box) throw new Error(`${selector} is not there.`);
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + dx, y + dy, { steps: 5 });
+  await page.mouse.up();
+}
+
+test.describe('pictures', () => {
+  test('are sent, dressed up and published', async ({ page }) => {
+    const { figures } = await open(page);
+    await page.getByLabel('Pictures').last().setInputFiles(CAT);
+    await expect(figures).toHaveCount(1);
+
+    // The picture is selected already, so its panel is there.
+    await page.getByRole('button', { name: 'Frame' }).click();
+    await page.getByRole('button', { name: 'polaroid' }).click();
+    await page.getByRole('slider', { name: 'Tilt' }).fill('-6');
+    await page.getByRole('slider', { name: 'Size' }).fill('70');
+    await page.getByLabel('Caption').fill('Do not disturb');
+    await page.getByLabel('Description').fill('A cat sleeps in front of a laptop');
+    const { title, story } = await publish(page);
+
+    const picture = story.getByRole('img', { name: 'A cat sleeps in front of a laptop' });
+    await expect(story.locator('figure')).toHaveClass('picture polaroid');
+    await expect(story.locator('figure')).toHaveAttribute('style', '--width: 70%; --tilt: -6deg');
+    await expect(story.locator('figcaption')).toHaveText('Do not disturb');
+    await expect
+      .poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth))
+      .toBeGreaterThan(0);
+
+    // Their addresses are good for ever.
+    const address = await picture.evaluate((image: HTMLImageElement) => image.currentSrc);
+    const response = await page.request.get(address);
+    expect(response.headers()).toMatchObject({
+      'content-type': 'image/webp',
+      'cache-control': 'public, max-age=31536000, immutable',
+    });
+
+    await page.goto('/');
+    const card = page.getByRole('article').filter({ hasText: title });
+    await expect(card.locator('img')).toBeVisible();
+  });
+
+  test('can be pulled into shape', async ({ page }) => {
+    const { figures } = await open(page);
+    await page.getByLabel('Pictures').last().setInputFiles(SEA);
+    await expect(figures).toHaveCount(1);
+    await page.getByRole('slider', { name: 'Size' }).fill('60');
+    const width = () => page.getByRole('slider', { name: 'Size' }).inputValue().then(Number);
+
+    await pull(page, '.grip.resize', -40, 0);
+    expect(await width()).toBeLessThan(60);
+    await pull(page, '.grip.turn', 30, 0);
+    await expect(page.getByRole('slider', { name: 'Tilt' })).not.toHaveValue('0');
+
+    // Every pull is one step to undo.
+    await page.keyboard.press('Control+z');
+    await expect(page.getByRole('slider', { name: 'Tilt' })).toHaveValue('0');
+    await page.keyboard.press('Control+z');
+    await expect(page.getByRole('slider', { name: 'Size' })).toHaveValue('60');
+  });
+
+  test('stand next to the text', async ({ page }) => {
+    const { story, figures } = await open(page);
+    await page.getByLabel('Pictures').last().setInputFiles(SEA);
+    await expect(figures).toHaveCount(1);
+    await page.getByRole('button', { name: 'On the right' }).click();
+    await expect(figures).toHaveClass(/right/);
+    // Letters do not replace the picture, but go below it.
+    await story.press('H');
+    await page.keyboard.type('ere is the sea.');
+    await expect(figures).toHaveCount(1);
+    const [text, picture] = await Promise.all([
+      story.getByText('Here is the sea.').boundingBox(),
+      figures.boundingBox(),
+    ]);
+    expect(text?.y).toBeLessThan((picture?.y ?? 0) + (picture?.height ?? 0));
+  });
+
+  test('can be pasted and dropped', async ({ page }) => {
+    const { story, figures } = await open(page);
+    await page.keyboard.type('one');
+    const data = [...readFileSync(CAT)];
+    await story.evaluate((element, data) => {
+      const clipboardData = new DataTransfer();
+      clipboardData.items.add(new File([new Uint8Array(data)], 'cat', { type: 'image/webp' }));
+      element.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, clipboardData }));
+    }, data);
+    await expect(figures).toHaveCount(1);
+
+    // The title is not a part of the text, but this must not make the browser leave.
+    await page.getByLabel('Title').evaluate((element, data) => {
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(new File([new Uint8Array(data)], 'cat', { type: 'image/webp' }));
+      const event = { bubbles: true, cancelable: true, clientY: 10, dataTransfer };
+      if (element.dispatchEvent(new DragEvent('drop', event))) throw new Error('It leaves!');
+    }, data);
+    await expect(figures).toHaveCount(2);
+    await expect(story.locator('> *')).toHaveText(['', 'one', '', '']);
+  });
+
+  test('come back with a draft', async ({ page }) => {
+    const { story, figures } = await open(page);
+    await page.getByLabel('Pictures').last().setInputFiles(CAT);
+    await expect(figures).toHaveCount(1);
+    await page.reload();
+    await expect(story.locator('figure img')).toBeVisible();
+  });
+
+  test('that are none are refused politely', async ({ page }) => {
+    const { figures } = await open(page);
+    await page
+      .getByLabel('Pictures')
+      .last()
+      .setInputFiles({
+        name: 'broken.jpg',
+        mimeType: 'image/jpeg',
+        buffer: Buffer.from('This is not a picture.'),
+      });
+    await expect(page.getByText('This picture seems to be broken.')).toBeVisible();
+    await expect(figures).toHaveCount(0);
+    await expect(page.locator('.uploading')).toHaveCount(0);
+  });
+});

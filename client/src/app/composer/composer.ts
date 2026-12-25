@@ -3,18 +3,26 @@ import {
   Component,
   computed,
   type ElementRef,
+  inject,
   input,
   output,
   signal,
+  untracked,
   viewChild,
   ViewEncapsulation,
 } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { messageOf } from '../api/errors';
+import { PicturesApi } from '../api/pictures-api';
+import type { Picture } from '../api/types';
 import type { StoryDocument } from '../document/document';
 import { Icon } from '../ui/icon';
+import { Notice } from '../ui/notice';
 import { BlockDrag, glide } from './block-drag';
 import { duplicateBlock, removeBlock } from './blocks';
-import { Editor } from './editor';
+import { Editor, picturesIn } from './editor';
 import { editorIcons } from './editor-icons';
+import { PictureError, shrink } from './shrink';
 
 /** Until the pointer has moved this far, it may still become a click, in pixels. */
 const CLICK = 5;
@@ -29,6 +37,8 @@ const CLICK = 5;
   host: { class: 'composer' },
 })
 export class Composer {
+  private readonly api = inject(PicturesApi);
+  private readonly notice = inject(Notice);
   private readonly area = viewChild.required<ElementRef<HTMLElement>>('area');
   private readonly story = viewChild.required<ElementRef<HTMLElement>>('story');
   private readonly handle = viewChild<ElementRef<HTMLElement>>('handle');
@@ -36,6 +46,8 @@ export class Composer {
 
   /** What to start with. Another one means to start over. */
   readonly document = input.required<StoryDocument | undefined>();
+  /** The pictures that are in the story already. */
+  readonly pictures = input<readonly Picture[]>([]);
   readonly changed = output();
 
   /** Only there in the browser, a moment after the page. */
@@ -60,8 +72,12 @@ export class Composer {
       const editor = new Editor(this.story().nativeElement, document, {
         label: 'Story',
         placeholder: 'Once upon a time…',
+        pictures: untracked(this.pictures),
         onChange: () => {
           this.changed.emit();
+        },
+        onPictures: (files) => {
+          this.addPictures(files);
         },
       });
       this.editor.set(editor);
@@ -81,6 +97,26 @@ export class Composer {
         if (handle) handle.style.transform = `translateY(${top()}px)`;
       },
     });
+  }
+
+  addPictures(files: readonly File[], gap?: number): void {
+    const send = async (file: Blob) => firstValueFrom(this.api.upload(await shrink(file)));
+    // The last one goes first, because each of them pushes the others down.
+    for (const file of [...files].reverse()) {
+      this.editor()
+        ?.upload(file, send, gap)
+        .catch((error: unknown) => {
+          this.notice.show(error instanceof PictureError ? error.message : messageOf(error));
+        });
+    }
+  }
+
+  /** Pictures can be dropped anywhere. Otherwise, the browser would leave the page and open them. */
+  drop(event: DragEvent): void {
+    if (!event.dataTransfer?.types.includes('Files')) return;
+    event.preventDefault();
+    if (event.type !== 'drop') return;
+    this.addPictures(picturesIn(event.dataTransfer), this.editor()?.gapAt(event.clientY));
   }
 
   protected follow({ clientY, pointerType }: PointerEvent): void {

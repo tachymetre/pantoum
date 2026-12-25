@@ -24,8 +24,13 @@ describe('the schema of the editor', () => {
       host.append(node);
       return host.innerHTML.replaceAll(' rel="nofollow ugc"', '');
     };
-    const editor = DOMSerializer.fromSchema(schema).serializeFragment(toEditor(story).content);
-    expect(html(editor)).toBe(html(new Renderer(document).render(story)));
+    // Pictures are not in here, because the editor and the page build them with the same function.
+    const text = {
+      ...story,
+      content: story.content.filter(({ type }) => type !== 'picture'),
+    };
+    const editor = DOMSerializer.fromSchema(schema).serializeFragment(toEditor(text).content);
+    expect(html(editor)).toBe(html(new Renderer(document).render(text)));
   });
 
   it('gets everything back when it is copied and pasted', () => {

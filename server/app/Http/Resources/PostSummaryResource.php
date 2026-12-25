@@ -31,6 +31,7 @@ class PostSummaryResource extends JsonResource
             'liked' => $this->liked,
             'tags' => $this->tags->map(fn (Tag $tag) => ['name' => $tag->name, 'slug' => $tag->slug]),
             'author' => new AuthorResource($this->author),
+            'cover' => $this->cover === null ? null : new PictureResource($this->cover),
         ];
     }
 }

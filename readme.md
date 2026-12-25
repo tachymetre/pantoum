@@ -8,7 +8,7 @@ closest form to time-travel we have for human-beings.
 You need
 
 - [Node.js](https://nodejs.org) 22.22, 24.15, 26 or newer
-- [PHP](https://www.php.net) 8.3 or newer, with the `intl`, `mbstring` and `pdo_sqlite` extensions
+- [PHP](https://www.php.net) 8.3 or newer, with the `gd`, `intl`, `mbstring` and `pdo_sqlite` extensions
 - [Composer](https://getcomposer.org)
 
 ```bash

@@ -111,7 +111,7 @@ describe('the page to write', () => {
   });
 
   describe('keeps drafts', () => {
-    const draft = { title: 'Unfinished', body: aStory('So I was'), tags: 'x' };
+    const draft = { title: 'Unfinished', body: aStory('So I was'), pictures: [], tags: 'x' };
 
     it('and saves them when somebody pauses', async () => {
       const { page, write, settle } = await open();

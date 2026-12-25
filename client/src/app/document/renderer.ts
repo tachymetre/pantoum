@@ -1,5 +1,7 @@
-import type { Block, Inline, ListItem, StoryDocument } from './document';
+import type { Picture } from '../api/types';
+import type { Block, Inline, ListItem, PictureBlock, StoryDocument } from './document';
 import { elementFor, isWebAddress } from './elements';
+import { dressFigure, makeFigure } from './figure';
 
 /**
  * Builds the elements of a story, on the server as well as in the browser.
@@ -11,12 +13,27 @@ import { elementFor, isWebAddress } from './elements';
  * The server's DOM only knows the classic methods, such as `appendChild`.
  */
 export class Renderer {
+  private pictures: readonly Picture[] = [];
+
   constructor(private readonly dom: Document) {}
 
-  render(story: StoryDocument): Node {
+  render(story: StoryDocument, pictures: readonly Picture[] = []): Node {
+    this.pictures = pictures;
     const fragment = this.dom.createDocumentFragment();
-    for (const block of story.content) fragment.appendChild(this.block(block));
+    for (const [i, block] of story.content.entries()) {
+      // Readers see the first blocks at once, so their pictures have to hurry.
+      const node = block.type === 'picture' ? this.picture(block, i < 2) : this.block(block);
+      fragment.appendChild(node);
+    }
     return fragment;
+  }
+
+  private picture({ attrs }: PictureBlock, isUrgent = false): Node {
+    const picture = this.pictures.find(({ id }) => id === attrs.id);
+    if (!picture) return this.dom.createTextNode('');
+    const figure = makeFigure(this.dom, picture, isUrgent);
+    dressFigure(figure, attrs);
+    return figure;
   }
 
   private block(block: Block | ListItem): Node {
@@ -35,6 +52,8 @@ export class Renderer {
         return this.element('li', undefined, this.blocks(block.content));
       case 'divider':
         return this.element('hr', block.attrs?.look);
+      case 'picture':
+        return this.picture(block);
     }
   }
 

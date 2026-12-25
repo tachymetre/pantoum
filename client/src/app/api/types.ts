@@ -21,6 +21,20 @@ export interface Likes {
   readonly liked: boolean;
 }
 
+/** An uploaded picture. */
+export interface Picture {
+  readonly id: number;
+  readonly width: number;
+  readonly height: number;
+  /** A tiny preview, as a data URL. */
+  readonly placeholder: string;
+  readonly src: string;
+  /** Smaller versions. Animated pictures have none. */
+  readonly srcset?: string;
+  /** The first moment of an animated picture. */
+  readonly still?: string;
+}
+
 export interface PostSummary extends Likes {
   readonly id: number;
   readonly title: string;
@@ -30,6 +44,8 @@ export interface PostSummary extends Likes {
   readonly publishedAt: string;
   readonly tags: readonly Tag[];
   readonly author: Author;
+  /** The first picture of the story. */
+  readonly cover: Picture | null;
 }
 
 export interface PostLink {
@@ -39,6 +55,8 @@ export interface PostLink {
 
 export interface Post extends PostSummary {
   readonly body: StoryDocument;
+  /** All pictures of the story. */
+  readonly pictures: readonly Picture[];
   /** Whether the visitor wrote it, and may change it. */
   readonly mine: boolean;
   readonly older: PostLink | null;

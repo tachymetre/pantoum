@@ -24,11 +24,14 @@ use Illuminate\Support\Str;
  * @property Document $body
  * @property string $excerpt
  * @property int $words
+ * @property int|null $cover_id
  * @property CarbonImmutable $created_at
  * @property int $likes_count
  * @property bool $liked
  * @property-read User $author
  * @property-read Collection<int, Tag> $tags
+ * @property-read Collection<int, Picture> $pictures
+ * @property-read Picture|null $cover
  */
 #[Fillable(['title', 'body'])]
 class Post extends Model
@@ -43,7 +46,12 @@ class Post extends Model
 
             $post->excerpt = Str::limit($text, 200, '…', preserveWords: true);
             $post->words = $text === '' ? 0 : substr_count($text, ' ') + 1;
-            $post->search = Search::fold($post->title.' '.$text);
+            $post->search = Search::fold($post->title.' '.$text.' '.$post->body->captions());
+            $post->cover_id = $post->body->pictures()[0] ?? null;
+        });
+
+        static::saved(function (Post $post): void {
+            $post->pictures()->sync($post->body->pictures());
         });
     }
 
@@ -72,6 +80,24 @@ class Post extends Model
     }
 
     /**
+     * @return BelongsToMany<Picture, $this>
+     */
+    public function pictures(): BelongsToMany
+    {
+        return $this->belongsToMany(Picture::class);
+    }
+
+    /**
+     * The first picture stands for the whole post.
+     *
+     * @return BelongsTo<Picture, $this>
+     */
+    public function cover(): BelongsTo
+    {
+        return $this->belongsTo(Picture::class);
+    }
+
+    /**
      * Adds what is shown along with every post: author, tags, likes, and whether the reader is among those who like it.
      *
      * @param  Builder<Post>  $query
@@ -80,7 +106,7 @@ class Post extends Model
     protected function withDetailsFor(Builder $query, ?User $reader): void
     {
         $query
-            ->with(['author:id,name,handle,avatar_emoji,avatar_color', 'tags:id,name,slug'])
+            ->with(['author:id,name,handle,avatar_emoji,avatar_color', 'tags:id,name,slug', 'cover'])
             ->withCount('likes')
             ->withExists(['likes as liked' => fn (Builder $likes) => $likes->where('user_id', $reader?->id)]);
     }

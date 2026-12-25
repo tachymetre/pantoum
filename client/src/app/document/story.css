@@ -93,6 +93,153 @@
   text-underline-offset: 0.15em;
 }
 
+/* Pictures */
+
+.story .picture {
+  display: flow-root;
+  width: var(--width);
+  margin-inline: auto;
+}
+
+.story .picture.left {
+  float: left;
+  margin: 0.4em 1.5em 0.75em 0;
+}
+
+.story .picture.right {
+  float: right;
+  margin: 0.4em 0 0.75em 1.5em;
+}
+
+/* Things that lie around need some more space. */
+.story > .picture:is(.polaroid, .tape, .stamp):not(.left, .right) {
+  margin-block: 2em;
+}
+
+/* Next to a very narrow column, nobody wants to read. */
+@media (width < 30rem) {
+  .story .picture {
+    width: max(var(--width), 40%);
+  }
+}
+
+/* What does not flow around pictures starts below them. */
+.story > :is(hr, .picture:not(.left, .right)) {
+  clear: both;
+}
+
+.story .frame {
+  position: relative;
+  rotate: var(--tilt);
+}
+
+.story .picture img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background-size: cover;
+  color: transparent;
+}
+
+.story figcaption {
+  padding-block-start: 0.5em;
+  color: var(--ink-soft);
+  font-size: 0.875em;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.story figcaption:empty {
+  display: none;
+}
+
+.story .rounded img {
+  border-radius: 1.25rem;
+}
+
+.story .circle img {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+/* Prints are white, on every paper. */
+.story :is(.polaroid, .tape, .stamp) .frame {
+  background: #fff;
+  color: #2c2c34;
+}
+
+.story :is(.polaroid, .tape, .stamp) figcaption {
+  color: #2c2c34;
+}
+
+.story .polaroid .frame {
+  padding: 5% 5% 0;
+  box-shadow: 0 0.5em 1.5em rgb(0 0 0 / 28%);
+}
+
+.story .polaroid figcaption {
+  display: block;
+  min-height: 3.5em;
+  padding-block: 0.9em;
+  font-family: 'Patrick Hand', 'Segoe Print', 'Bradley Hand', cursive;
+  font-size: 1.05em;
+}
+
+.story .tape .frame {
+  padding: 0.5em;
+  box-shadow: 0 0.25em 0.75em rgb(0 0 0 / 25%);
+}
+
+.story .tape .frame::before,
+.story .tape .frame::after {
+  position: absolute;
+  top: -0.7em;
+  width: 5em;
+  height: 1.5em;
+  background: rgb(255 236 150 / 72%);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 15%);
+  content: '';
+}
+
+.story .tape .frame::before {
+  left: -1.6em;
+  rotate: -38deg;
+}
+
+.story .tape .frame::after {
+  right: -1.6em;
+  rotate: 38deg;
+}
+
+.story .tape figcaption {
+  padding-block: 0.5em 0.1em;
+}
+
+/* The teeth of a stamp are cut out with circles along the edges. */
+.story .stamp {
+  filter: drop-shadow(0 0.15em 0.35em rgb(0 0 0 / 35%));
+}
+
+.story .stamp .frame {
+  --hole: 0.42em;
+
+  padding: 1em;
+  background: radial-gradient(circle, transparent var(--hole), #fff calc(var(--hole) + 0.5px))
+    calc(var(--hole) * -1.7) calc(var(--hole) * -1.7) / calc(var(--hole) * 3.4)
+    calc(var(--hole) * 3.4) round;
+}
+
+.story .stamp img {
+  outline: 0.5em solid #fff;
+}
+
+.story .stamp figcaption {
+  margin: 0.5em -0.5em -0.5em;
+  padding: 0.25em 0.5em;
+  background: #fff;
+}
+
 /* Dividers */
 
 .story hr {

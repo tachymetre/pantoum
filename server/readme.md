@@ -4,7 +4,7 @@ The API of Pantoum: [Laravel 13](https://laravel.com/docs/13.x) on PHP 8.3, with
 
 ## Getting started
 
-You need [PHP 8.3](https://www.php.net) or newer (with the `intl`, `pdo_sqlite` and `mbstring` extensions) and
+You need [PHP 8.3](https://www.php.net) or newer (with the `gd`, `intl`, `mbstring` and `pdo_sqlite` extensions) and
 [Composer](https://getcomposer.org).
 
 ```bash
@@ -13,7 +13,7 @@ composer run setup
 php artisan serve
 ```
 
-`composer run setup` creates `.env`, an application key, and a database with sample posts. It can be repeated to start
+`composer run setup` creates `.env`, an application key, a link to the uploaded pictures, and a database with sample posts. It can be repeated to start
 over. All sample users log in with the password `secret`, for example `sandra@example.com`.
 
 ## Commands
@@ -43,9 +43,15 @@ All addresses start with `/api/v1`. Everything is JSON.
 | `DELETE /posts/{id}`         | Deletes a post                                                          | its author       |
 | `PUT /posts/{id}/like`       | Likes a post                                                            | logged-in users  |
 | `DELETE /posts/{id}/like`    | Takes the like back                                                     | logged-in users  |
+| `POST /pictures`             | Stores a `picture` (JPEG, PNG, WebP or GIF, 2 MB at most)               | logged-in users  |
 | `GET /highlights`            | The most used tags and the most liked posts                             | everybody        |
 
 The text of a post is a document: a tree of blocks and formatted text, as the editor of the client makes it.
 `app/Support/Document.php` has the list of everything that can be in it, and refuses the rest.
+
+Uploaded pictures are painted anew, as WebP in up to three sizes. So browsers can choose the one that they need, and
+nothing that was hidden in a photo gets out, such as the place where it was taken. Animated GIFs stay as they are, with a
+still picture for people who do not want to see things move. Pictures that no post uses are deleted after a month, if
+[the scheduler runs](https://laravel.com/docs/13.x/scheduling#running-the-scheduler).
 
 Users are recognised by Laravel's session cookie. Scripts cannot read it, and guests who only read do not get one.
