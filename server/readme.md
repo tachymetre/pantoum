@@ -13,8 +13,8 @@ composer run setup
 php artisan serve
 ```
 
-`composer run setup` creates `.env`, an application key, a link to the uploaded pictures, and a database with sample posts. It can be repeated to start
-over. All sample users log in with the password `secret`, for example `sandra@example.com`.
+`composer run setup` creates `.env`, an application key, a link to the uploaded pictures, and a database with sample posts.
+It can be repeated to start over. All sample users log in with the password `secret`, for example `sandra@example.com`.
 
 ## Commands
 
@@ -60,5 +60,31 @@ Uploaded pictures are painted anew, as WebP in up to three sizes. So browsers ca
 nothing that was hidden in a photo gets out, such as the place where it was taken. Animated GIFs stay as they are, with a
 still picture for people who do not want to see things move. Pictures that no post uses are deleted after a month, if
 [the scheduler runs](https://laravel.com/docs/13.x/scheduling#running-the-scheduler).
+
+## Putting it online
+
+Install without the tools for development, and create the settings:
+
+```bash
+composer install --no-dev
+cp .env.example .env
+```
+
+In `.env`, set `APP_ENV=production` and `APP_DEBUG=false`, and add `SESSION_SECURE_COOKIE=true`. Then create everything that
+Laravel needs, without the sample posts:
+
+```bash
+touch database/database.sqlite
+php artisan key:generate --force
+php artisan storage:link
+php artisan migrate --force
+php artisan optimize
+```
+
+Serve `public/` with [PHP-FPM](https://laravel.com/docs/13.x/deployment) at an address that only the Node server of the
+[client](../client/readme.md) can reach, and tell that one with `API_URL`. The Node server belongs behind something that
+speaks HTTPS. After every update, run the last two commands again.
+
+## Good to know
 
 Users are recognised by Laravel's session cookie. Scripts cannot read it, and guests who only read do not get one.
