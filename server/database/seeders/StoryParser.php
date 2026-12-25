@@ -10,6 +10,8 @@ use Closure;
  *
  *     ## Heading        - item   1. item        > quote        --- stars
  *     ![picture] width=50 tilt=-3 frame=tape align=left caption="…" alt="…"
+ *
+ *     @🦄 90 20 96 -12        (a sticker on the block above: x, y, size and tilt)
  *     **bold**  _italic_  {marker-yellow|highlighted}  {huge rainbow bold|all at once}
  */
 final class StoryParser
@@ -43,6 +45,28 @@ final class StoryParser
      */
     private function block(string $text): array
     {
+        preg_match_all('/^@(\S+) (-?\d+) (-?\d+) (\d+) (-?\d+)$/m', $text, $stickers, PREG_SET_ORDER);
+
+        $block = $this->plainBlock(trim((string) preg_replace('/^@.+$/m', '', $text)));
+
+        if ($stickers !== []) {
+            $block['attrs']['stickers'] = array_map(fn (array $sticker) => [
+                'emoji' => $sticker[1],
+                'x' => (int) $sticker[2],
+                'y' => (int) $sticker[3],
+                'size' => (int) $sticker[4],
+                'tilt' => (int) $sticker[5],
+            ], $stickers);
+        }
+
+        return $block;
+    }
+
+    /**
+     * @return array{type: string, attrs?: array<string, mixed>, content?: list<mixed>}
+     */
+    private function plainBlock(string $text): array
+    {
         return match (true) {
             str_starts_with($text, '## ') => $this->line('heading', substr($text, 3), ['level' => 2]),
             str_starts_with($text, '> ') => $this->line('quote', substr($text, 2)),
@@ -56,7 +80,7 @@ final class StoryParser
 
     /**
      * @param  array<string, int|string>  $attributes
-     * @return array<string, mixed>
+     * @return array{type: string, attrs?: array<string, mixed>, content?: list<mixed>}
      */
     private function line(string $type, string $text, array $attributes = []): array
     {
@@ -69,7 +93,7 @@ final class StoryParser
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array{type: string, attrs?: array<string, mixed>, content?: list<mixed>}
      */
     private function list(string $type, string $text): array
     {
@@ -82,7 +106,7 @@ final class StoryParser
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array{type: string, attrs?: array<string, mixed>, content?: list<mixed>}
      */
     private function picture(string $text): array
     {

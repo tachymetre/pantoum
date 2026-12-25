@@ -10,26 +10,44 @@ export type Block = TextBlock | List | Divider | PictureBlock;
 
 export type TextBlock = Paragraph | Heading | Quote;
 
+/** Emoji that somebody has stuck onto a block. */
+export interface Sticker {
+  readonly emoji: string;
+  /** Where its middle is, in percent of the width of the block. It may stick out a little. */
+  readonly x: number;
+  readonly y: number;
+  /** In pixels, on a large screen. */
+  readonly size: number;
+  /** In degrees, clockwise. */
+  readonly tilt: number;
+}
+
+/** What all blocks but dividers can have, unless they are inside of a list. */
+interface Sticky {
+  readonly stickers?: readonly Sticker[] | null;
+}
+
 export interface Paragraph {
   readonly type: 'paragraph';
-  readonly attrs?: { readonly align?: Align };
+  readonly attrs?: Sticky & { readonly align?: Align };
   readonly content?: readonly Inline[];
 }
 
 export interface Heading {
   readonly type: 'heading';
-  readonly attrs: { readonly level: 2 | 3; readonly align?: Align };
+  readonly attrs: Sticky & { readonly level: 2 | 3; readonly align?: Align };
   readonly content?: readonly Inline[];
 }
 
 export interface Quote {
   readonly type: 'quote';
-  readonly attrs?: { readonly align?: Align };
+  readonly attrs?: Sticky & { readonly align?: Align };
   readonly content?: readonly Inline[];
 }
 
 export interface List {
   readonly type: 'bulletList' | 'orderedList';
+  readonly attrs?: Sticky;
   readonly content?: readonly ListItem[];
 }
 
@@ -49,7 +67,7 @@ export interface PictureBlock {
 }
 
 /** How a picture looks in a story. The same picture can look different somewhere else. */
-export interface PictureAttrs {
+export interface PictureAttrs extends Sticky {
   readonly id: number;
   readonly frame?: Frame | null;
   /** In percent of the width of the text. */
@@ -115,6 +133,8 @@ export type Effect = (typeof EFFECTS)[number];
 
 export const FRAMES = ['polaroid', 'tape', 'rounded', 'circle', 'stamp'] as const;
 export type Frame = (typeof FRAMES)[number];
+
+export const MAX_STICKERS = 12;
 
 export const MIN_WIDTH = 20;
 export const MAX_TILT = 15;

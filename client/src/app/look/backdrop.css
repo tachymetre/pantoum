@@ -2,6 +2,8 @@
   position: relative;
   display: block;
   isolation: isolate;
+  /* Things that stick out of the paper must not make the page wider. */
+  overflow-x: clip;
 }
 
 .backdrop.is-themed {

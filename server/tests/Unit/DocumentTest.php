@@ -5,6 +5,7 @@ namespace Tests\Unit;
 use App\Support\Document;
 use App\Support\MalformedDocument;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 class DocumentTest extends TestCase
@@ -66,6 +67,20 @@ class DocumentTest extends TestCase
         $this->assertSame('{"type":"doc","content":[{"type":"paragraph"}]}', json_encode($document));
     }
 
+    #[TestWith(['🦄'])]
+    #[TestWith(['❤️'])]
+    #[TestWith(['👩‍🚀'])]
+    #[TestWith(['👍🏽'])]
+    #[TestWith(['🇻🇳'])]
+    #[TestWith(['1️⃣'])]
+    public function test_every_emoji_can_be_a_sticker(string $emoji): void
+    {
+        $sticker = ['emoji' => $emoji, 'x' => 110, 'y' => -5, 'size' => 96, 'tilt' => -12];
+        $document = Document::from(self::doc(['type' => 'quote', 'attrs' => ['stickers' => [[...$sticker, 'onclick' => 'alert(1)']]]]));
+
+        $this->assertSame([$sticker], $document->jsonSerialize()['content'][0]['attrs']['stickers'] ?? null);
+    }
+
     #[DataProvider('strangeDocuments')]
     public function test_everything_else_is_refused(mixed $input): void
     {
@@ -119,6 +134,20 @@ class DocumentTest extends TestCase
         yield 'a picture with half a tilt' => [$picture(id: 1, tilt: 1.5)];
         yield 'a book below a picture' => [$picture(id: 1, caption: str_repeat('a', 301))];
         yield 'a picture in a paragraph' => [self::doc(['type' => 'paragraph', 'content' => [['type' => 'picture', 'attrs' => ['id' => 1]]]])];
+        $stuck = fn (mixed ...$changes) => self::doc(['type' => 'paragraph', 'attrs' => ['stickers' => [
+            ['emoji' => '🦄', 'x' => 50, 'y' => 50, 'size' => 64, 'tilt' => 0, ...$changes],
+        ]]]);
+        yield 'a sticker that is a word' => [$stuck(emoji: 'Hi')];
+        yield 'a sticker that is a letter' => [$stuck(emoji: 'a')];
+        yield 'two emoji in one sticker' => [$stuck(emoji: '🦄🦄')];
+        yield 'a sticker far away' => [$stuck(x: 121)];
+        yield 'a sticker far below' => [$stuck(y: 301)];
+        yield 'a sticker without a place' => [$stuck(y: null)];
+        yield 'a sticker as large as a house' => [$stuck(size: 161)];
+        yield 'a sticker with half a pixel' => [$stuck(size: 24.5)];
+        yield 'a sticker on a divider' => [self::doc(['type' => 'divider', 'attrs' => ['stickers' => [['emoji' => '🦄', 'x' => 1, 'y' => 1, 'size' => 64, 'tilt' => 0]]]])];
+        yield 'a sticker inside of a list' => [self::doc(['type' => 'bulletList', 'content' => [['type' => 'listItem', 'content' => [$stuck()['content'][0]]]]])];
+        yield 'an album' => [self::doc(['type' => 'paragraph', 'attrs' => ['stickers' => array_fill(0, 13, ['emoji' => '🦄', 'x' => 1, 'y' => 1, 'size' => 64, 'tilt' => 0])]])];
         yield 'a book' => [$text(text: str_repeat('ă', 100_001))];
         yield 'too many parts' => [self::doc(...array_fill(0, 10_001, ['type' => 'paragraph']))];
         yield 'too deep a list' => [self::doc(self::nested(20))];

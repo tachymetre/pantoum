@@ -24,11 +24,15 @@ describe('the schema of the editor', () => {
       host.append(node);
       return host.innerHTML.replaceAll(' rel="nofollow ugc"', '');
     };
-    // Pictures are not in here, because the editor and the page build them with the same function.
-    const text = {
-      ...story,
-      content: story.content.filter(({ type }) => type !== 'picture'),
-    };
+    // Pictures are not in here, because the editor and the page build them with the same function. And stickers are on
+    // a layer of their own while somebody is writing.
+    const text = JSON.parse(
+      JSON.stringify({
+        ...story,
+        content: story.content.filter(({ type }) => type !== 'picture'),
+      }),
+      (key, value: unknown) => (key === 'stickers' ? undefined : value),
+    ) as StoryDocument;
     const editor = DOMSerializer.fromSchema(schema).serializeFragment(toEditor(text).content);
     expect(html(editor)).toBe(html(new Renderer(document).render(text)));
   });

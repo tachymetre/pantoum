@@ -9,6 +9,7 @@ titleFont: script
 weather: snow
 
 {huge center blue|❄️ It is snowing! ❄️}
+@⛄ 92 40 104 6
 
 I know that it happens every year. I know that it will be brown and wet by tomorrow. But this morning the whole street was {marker-blue|completely quiet}, and there was only one line of footprints, and they belonged to a cat.
 

@@ -12,6 +12,7 @@ weather: hearts
 ![cat] width=70 tilt=-3 frame=polaroid caption="Employee of the month 🏆" alt="An orange cat is asleep in front of a laptop"
 
 I share my office with somebody who {wavy-red|sleeps eighteen hours a day}, has never answered a single e-mail, and still gets more attention in meetings than I do.
+@🐾 97 110 56 18
 
 ## A normal day
 
@@ -19,6 +20,8 @@ I share my office with somebody who {wavy-red|sleeps eighteen hours a day}, has 
 2. 9:05 – Get a raise.
 3. 9:10 – {large bounce purple|Nap}
 4. 17:00 – Complain that nobody has worked today.
+@🧶 84 45 110 -12
+@🐟 74 88 64 14
 
 --- hearts
 

@@ -1,0 +1,53 @@
+:host {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.sticker {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.sticker:active {
+  cursor: grabbing;
+}
+
+.sticker:focus-visible {
+  border-radius: 0.5rem;
+}
+
+.grips {
+  position: absolute;
+  z-index: 2;
+}
+
+.grip,
+.cross {
+  position: absolute;
+  top: -0.75rem;
+  left: -0.75rem;
+  display: grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #5557a5;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 40%);
+  color: #fff;
+  cursor: nwse-resize;
+  font-size: 0.8125rem;
+  place-items: center;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.cross {
+  background: #b42352;
+  cursor: pointer;
+}

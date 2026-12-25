@@ -43,6 +43,7 @@ import {
 import { LinkForm } from './link-form';
 import { schema } from './schema';
 import { PICTURE_TYPES } from './shrink';
+import { addSticker } from './stickers';
 import { ToolMenu } from './tool-menu';
 
 const NO_FORMATS: Partial<Formats> = {};
@@ -164,6 +165,10 @@ export class Toolbar {
       dispatch?.(tr.insertText(text).scrollIntoView());
       return true;
     });
+  }
+
+  protected addSticker(emoji: string): void {
+    this.run(addSticker(emoji));
   }
 
   protected choosePictures(event: Event): void {

@@ -1,5 +1,5 @@
 import type { Picture } from '../api/types';
-import type { Block, Inline, ListItem, PictureBlock, StoryDocument } from './document';
+import type { Block, Inline, ListItem, PictureBlock, Sticker, StoryDocument } from './document';
 import { elementFor, isWebAddress } from './elements';
 import { dressFigure, makeFigure } from './figure';
 
@@ -23,9 +23,25 @@ export class Renderer {
     for (const [i, block] of story.content.entries()) {
       // Readers see the first blocks at once, so their pictures have to hurry.
       const node = block.type === 'picture' ? this.picture(block, i < 2) : this.block(block);
+      if (block.type !== 'divider') this.stick(node, block.attrs?.stickers);
       fragment.appendChild(node);
     }
     return fragment;
+  }
+
+  /** They are only decoration, so there is nothing to tell to people who cannot see them. */
+  private stick(block: Node, stickers: readonly Sticker[] | null = []): void {
+    if (!stickers?.length || block.nodeType !== 1) return;
+    const element = block as HTMLElement;
+    element.classList.add('has-stickers');
+    // Nothing but items may be directly in a list.
+    const place = /^[UO]L$/.test(element.tagName) ? element.lastElementChild : element;
+    for (const { emoji, x, y, size, tilt } of stickers) {
+      const sticker = this.element('span', 'sticker', [this.dom.createTextNode(emoji)]);
+      sticker.setAttribute('aria-hidden', 'true');
+      sticker.setAttribute('style', `left: ${x}%; top: ${y}%; --size: ${size}; rotate: ${tilt}deg`);
+      place?.appendChild(sticker);
+    }
   }
 
   private picture({ attrs }: PictureBlock, isUrgent = false): Node {

@@ -281,6 +281,35 @@
     center / 40px 12px repeat-x;
 }
 
+/* Stickers have a white edge, as if they were cut out of a sheet. The editor has the same on a layer of its own. */
+
+.has-stickers {
+  position: relative;
+}
+
+.sticker {
+  position: absolute;
+  z-index: 1;
+  filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff)
+    drop-shadow(0 -2px 0 #fff) drop-shadow(0 2px 3px rgb(0 0 0 / 40%));
+  font-family: system-ui, sans-serif;
+  /* They shrink with the text on small screens. */
+  font-size: calc(var(--size) * min(1px, 0.2vw));
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.15;
+  pointer-events: none;
+  translate: -50% -50%;
+  user-select: none;
+  white-space: nowrap;
+}
+
+/* The space between the parts of a list is not for them. */
+.story .sticker {
+  margin: 0;
+}
+
 /* Formats of text. The toolbar shows samples of them. */
 
 :is(.story, .sample) .small {

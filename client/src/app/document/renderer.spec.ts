@@ -21,7 +21,10 @@ describe('Renderer', () => {
         '<span class="ink red">red</span>, <span class="huge">huge</span><br>',
         '<mark class="marker yellow">marked <strong>and bold</strong></mark> and ',
         '<a href="https://example.com/?a=1&amp;b=2#c" rel="nofollow ugc">a link</a>. Tiếng Việt 🦊</p>',
-        '<blockquote class="right">Writing is a passion</blockquote>',
+        '<blockquote class="right has-stickers">Writing is a passion',
+        '<span class="sticker" aria-hidden="true" style="left: 90%; top: 20%; --size: 96; rotate: -12deg">🦄</span>',
+        '<span class="sticker" aria-hidden="true" style="left: 5%; top: 100%; --size: 40; rotate: 8deg">❤️</span>',
+        '</blockquote>',
         '<ul><li><p>One</p><ol><li><p>Inside</p></li></ol></li><li><p>Two</p></li></ul>',
         '<hr class="stars"><hr><p></p>',
       ].join(''),
@@ -90,6 +93,19 @@ describe('Renderer', () => {
     it('but only if there is one', () => {
       expect(render(story)).toBe('<p></p>');
     });
+  });
+
+  it('puts stickers on lists into the last item, because nothing else may be there', () => {
+    const sticker = { emoji: '🦄', x: 50, y: 50, size: 64, tilt: 0 };
+    const item = { type: 'listItem', content: [{ type: 'paragraph' }] } as const;
+    const list = {
+      type: 'bulletList',
+      attrs: { stickers: [sticker] },
+      content: [item, item],
+    } as const;
+    expect(render({ type: 'doc', content: [list] })).toMatch(
+      /^<ul class="has-stickers"><li><p><\/p><\/li><li><p><\/p><span class="sticker"[^>]*>🦄<\/span><\/li><\/ul>$/,
+    );
   });
 
   it('shows text as text', () => {

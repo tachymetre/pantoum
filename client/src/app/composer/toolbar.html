@@ -206,6 +206,12 @@
   </ng-template>
 </app-tool-menu>
 
+<app-tool-menu #sticker name="sticker" label="Stickers" [icon]="icons.sticker" [disabled]="isOff()">
+  <ng-template>
+    <app-emoji-picker (pick)="addSticker($event); sticker.close()" />
+  </ng-template>
+</app-tool-menu>
+
 <app-tool-menu #divider name="divider" label="Divider" [icon]="icons.divider" [disabled]="isOff()">
   <ng-template>
     <div class="dividers">
