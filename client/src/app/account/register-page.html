@@ -1,0 +1,37 @@
+<app-header />
+<main id="main" tabindex="-1">
+  <h1>Create an account</h1>
+  <form [formRoot]="form">
+    <div class="field">
+      <label for="name">Name</label>
+      <input id="name" autocomplete="name" [formField]="form.name" />
+      <app-field-error for="name" [field]="form.name" />
+      <p class="hint">Everybody can see it next to your stories.</p>
+    </div>
+    <div class="field">
+      <label for="email">Email address</label>
+      <input id="email" type="email" autocomplete="email" [formField]="form.email" />
+      <app-field-error for="email" [field]="form.email" />
+      <p class="hint">Nobody else gets to see it.</p>
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input
+        id="password"
+        type="password"
+        autocomplete="new-password"
+        [formField]="form.password"
+      />
+      <app-field-error for="password" [field]="form.password" />
+      <p class="hint">At least 8 characters.</p>
+    </div>
+    @for (error of form().errors(); track $index) {
+      <p class="error" role="alert">{{ error.message }}</p>
+    }
+    <button type="submit" class="button" [disabled]="form().submitting()">Sign up</button>
+  </form>
+  <p>
+    Been here before?
+    <a routerLink="/login" [queryParams]="{ next: next() }">Log in</a>
+  </p>
+</main>

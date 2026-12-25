@@ -1,0 +1,40 @@
+:host {
+  display: block;
+}
+
+main {
+  display: grid;
+  gap: 1rem;
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.5rem 0.25rem;
+}
+
+.heading h1 {
+  font-size: 1.375rem;
+  overflow-wrap: anywhere;
+}
+
+.nothing,
+.end {
+  padding: 2rem 1rem;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+@media (width >= 60rem) {
+  :host {
+    display: grid;
+    grid-template-columns: 20rem minmax(0, 1fr);
+    align-items: start;
+  }
+}

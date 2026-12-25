@@ -1,0 +1,71 @@
+import { test as base, expect, type Page } from '@playwright/test';
+
+export { expect };
+
+interface Fixtures {
+  /** Which messages in the console are part of a test. */
+  allowedErrors: RegExp;
+}
+
+/** A test fails if anything goes wrong on the page, even if nobody would see it. */
+export const test = base.extend<Fixtures>({
+  allowedErrors: [/^$/, { option: true }],
+
+  page: async ({ page, allowedErrors }, use) => {
+    const problems: string[] = [];
+    page.on('pageerror', (error) => problems.push(error.message));
+    page.on('console', (message) => {
+      if (message.type() === 'error' || message.type() === 'warning') problems.push(message.text());
+    });
+    await use(page);
+    expect(problems.filter((problem) => !allowedErrors.test(problem))).toEqual([]);
+  },
+});
+
+/** Sends a change to the API in the name of the visitor, as the app would. */
+export async function send(
+  page: Page,
+  method: 'DELETE' | 'POST' | 'PUT',
+  path: string,
+  data?: object,
+) {
+  await page.request.get('/api/v1/csrf-cookie');
+  const cookies = await page.context().cookies();
+  const token = cookies.find(({ name }) => name === 'XSRF-TOKEN')?.value ?? '';
+  const response = await page.request.fetch(`/api/v1/${path}`, {
+    method,
+    data,
+    headers: { 'X-XSRF-TOKEN': decodeURIComponent(token) },
+  });
+  expect(response.ok(), `${method} ${path}: ${response.status()}`).toBe(true);
+  return response;
+}
+
+/** Logs in one of the people of the seeder, without going through the form. */
+export async function logIn(page: Page, name = 'sandra') {
+  await send(page, 'POST', 'session', { email: `${name}@example.com`, password: 'secret' });
+}
+
+let count = 0;
+
+/** Text that no other test uses, because they all share one database. */
+export function unique(text: string): string {
+  return `${text} ${process.pid.toString(36)}${Date.now().toString(36)}${count++}`;
+}
+
+/** Somebody new, whose stories no other test touches. */
+export async function signUp(page: Page, name = 'Robin Reed') {
+  const email = `${unique('new').replace(' ', '-')}@example.com`;
+  await send(page, 'POST', 'users', { name, email, password: 'a good password' });
+  return { name, email, password: 'a good password' };
+}
+
+export async function publish(page: Page, title: string, body = 'It was a dark and stormy night.') {
+  const response = await send(page, 'POST', 'posts', { title, body, tags: [] });
+  return (await response.json()) as { id: number };
+}
+
+/** Resolves when the app has taken over the page that came from the server. */
+export async function hydrated(page: Page) {
+  await page.waitForFunction(() => document.querySelector('[jsaction]') === null);
+}

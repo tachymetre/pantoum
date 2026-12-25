@@ -7,6 +7,9 @@ use App\Http\Controllers\SessionController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
+// For browsers that do not say where a request comes from. All others need no token.
+Route::get('csrf-cookie', fn () => response()->noContent())->name('csrf-cookie');
+
 Route::singleton('session', SessionController::class)->only('show');
 Route::post('session', [SessionController::class, 'store'])->middleware('throttle:login');
 Route::delete('session', [SessionController::class, 'destroy']);

@@ -1,0 +1,49 @@
+@if (!isHome()) {
+  <a class="brand" routerLink="/">Pantoum</a>
+}
+<form class="search" role="search" action="/" (submit)="submit($event, field.value)">
+  <app-icon [path]="icons.search" />
+  <input
+    #field
+    type="search"
+    name="search"
+    placeholder="Search Pantoum"
+    aria-label="Search Pantoum"
+    autocomplete="off"
+    maxlength="100"
+    [attr.value]="query()"
+    (input)="type(field.value)"
+  />
+</form>
+<nav aria-label="Account">
+  @if (user(); as user) {
+    @if (!isHome()) {
+      <a class="button write" routerLink="/write">
+        <app-icon [path]="icons.pen" /> <span>Write a story</span>
+      </a>
+    }
+    <button
+      type="button"
+      class="me"
+      popovertarget="user-menu"
+      [attr.aria-label]="'Menu of ' + user.name"
+    >
+      <app-avatar [avatar]="user.avatar" />
+    </button>
+    <!-- This is about the clicks on what is inside, and the keyboard clicks there, too. -->
+    <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+    <div #menu id="user-menu" class="menu" popover (click)="menu.hidePopover()">
+      <p>
+        Logged in as <strong>{{ user.name }}</strong>
+      </p>
+      <a routerLink="/" [queryParams]="{ author: user.handle }">
+        <app-icon [path]="icons.user" /> My stories
+      </a>
+      <a routerLink="/write"><app-icon [path]="icons.pen" /> Write a story</a>
+      <button type="button" (click)="logOut()"><app-icon [path]="icons.logOut" /> Log out</button>
+    </div>
+  } @else {
+    <a class="button plain" routerLink="/login">Log in</a>
+    <a class="button sign-up" routerLink="/register">Sign up</a>
+  }
+</nav>

@@ -1,0 +1,37 @@
+<p class="brand"><a routerLink="/">Pantoum</a></p>
+<p class="motto">Writing is a passion</p>
+<a class="write" routerLink="/write"><app-icon [path]="icons.pen" /> Write a story</a>
+@if (highlights().tags.length > 0) {
+  <nav aria-labelledby="topics">
+    <h2 id="topics">Topics</h2>
+    <ul class="topics">
+      @for (topic of highlights().tags; track topic.slug) {
+        <li>
+          <a
+            routerLink="/"
+            [queryParams]="{ tag: topic.slug }"
+            [attr.aria-current]="topic.slug === tag() ? 'page' : null"
+            >{{ topic.name }}</a
+          >
+        </li>
+      }
+    </ul>
+  </nav>
+}
+@if (highlights().posts.length > 0) {
+  <nav class="popular" aria-labelledby="popular">
+    <h2 id="popular">Most liked</h2>
+    <ol>
+      @for (post of highlights().posts; track post.id) {
+        <li>
+          <a
+            [routerLink]="['/post', post.id]"
+            (pointerenter)="loader.prefetch(post.id)"
+            (focus)="loader.prefetch(post.id)"
+            >{{ post.title }}</a
+          >
+        </li>
+      }
+    </ol>
+  </nav>
+}

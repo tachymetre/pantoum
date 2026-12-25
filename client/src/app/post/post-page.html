@@ -1,0 +1,70 @@
+<app-header />
+<main id="main" tabindex="-1">
+  <article>
+    <header>
+      <h1 data-testid="post-title" [style.view-transition-name]="'post-' + post().id">
+        {{ post().title }}
+      </h1>
+      <app-byline [post]="post()" />
+    </header>
+    <div class="body">{{ post().body }}</div>
+    <footer>
+      <app-like-button [post]="post().id" />
+      @if (post().tags.length > 0) {
+        <app-tag-list [tags]="post().tags" />
+      }
+      @if (post().mine) {
+        <div class="mine">
+          <a class="button plain" [routerLink]="['/post', post().id, 'edit']">
+            <app-icon [path]="icons.pen" /> Edit
+          </a>
+          <button type="button" class="button plain" (click)="askToDelete()">
+            <app-icon [path]="icons.trash" /> Delete
+          </button>
+        </div>
+      }
+    </footer>
+  </article>
+  @if (post().older || post().newer) {
+    <nav aria-label="More by this author">
+      @if (post().older; as older) {
+        <a
+          class="older"
+          rel="prev"
+          [routerLink]="['/post', older.id]"
+          (pointerenter)="loader.prefetch(older.id)"
+          (focus)="loader.prefetch(older.id)"
+        >
+          <app-icon [path]="icons.older" />
+          <span><small>Older</small> {{ older.title }}</span>
+        </a>
+      }
+      @if (post().newer; as newer) {
+        <a
+          class="newer"
+          rel="next"
+          [routerLink]="['/post', newer.id]"
+          (pointerenter)="loader.prefetch(newer.id)"
+          (focus)="loader.prefetch(newer.id)"
+        >
+          <span><small>Newer</small> {{ newer.title }}</span>
+          <app-icon [path]="icons.newer" />
+        </a>
+      }
+    </nav>
+  }
+</main>
+@if (post().mine) {
+  <dialog #dialog aria-labelledby="question">
+    <form method="dialog">
+      <h2 id="question">Delete this story?</h2>
+      <p>It will be gone for everybody, together with its likes. This cannot be undone.</p>
+      <div>
+        <button class="button plain">Keep it</button>
+        <button type="button" class="button danger" [disabled]="isDeleting()" (click)="delete()">
+          Delete it
+        </button>
+      </div>
+    </form>
+  </dialog>
+}

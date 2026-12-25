@@ -1,77 +1,47 @@
-**Pantoum - Client**
-============
+# Pantoum – Client
 
-This is the official installation steps for the client side of `pantoum`. There are 3 parent folders in the repo that are designated to particular function and parent files which provide the similar coverage as followed: 
+The web app of Pantoum: [Angular 22](https://angular.dev) with signals and without zone.js, in strict TypeScript.
 
-- [dist]: consists gulp task and configuration needed in development environment. These tasks simplify build setups and push continuous work flow to the maximum level
-- [src]: contains the most important contents of the whole site including all applications and their assets. Served as the critical foundation for all development progress
-- [tests]: provides tests coverage to the whole site. It has test cases for the whole site as one bundle 
-- `.gitignore`: lists out which insignificant folders to not be included in the repo
-- `.jshintrc`: 
-- `bower.json`: contains details of all bower_components modules that are being used throughout the application
-- `package.json`: is the npm BFF file. Includes all packages needed for node_modules and custom npm commands
-- `readme.md`: is all that are contained in this very own file
+[Getting started](../readme.md#getting-started) tells how to run everything together. These commands are for this folder:
 
-If you've never used [Node](http://nodejs.org/) or [npm](https://www.npmjs.com/) before, you'll need to install Node.
-If you use homebrew, do:
+| Command           | What it does                                                      |
+| ----------------- | ----------------------------------------------------------------- |
+| `npm start`       | Starts the development server on http://localhost:4200            |
+| `npm run build`   | Builds the app into `dist/`, with compressed copies of every file |
+| `npm run preview` | Serves what was built on http://localhost:4000                    |
+| `npm test`        | Runs the tests with Vitest                                        |
 
-```
-brew install node
-```
+Two environment variables change where things are: `PORT` is where the server listens, and `API_URL` is where it finds
+Laravel (`http://127.0.0.1:8000`).
 
-Otherwise, you can download and install from [here](http://nodejs.org/download/). Make sure to have [Bower](http://bower.io/) executable as well in the directory. If not, use:
+## How it works
 
 ```
-npm install -g bower
+browser  ──►  Node server  ──►  Laravel
+              pages, files      /api, /storage
 ```
 
-### Clear caches when initializing the project
+Browsers only talk to one server, so there is no CORS, and the session cookie just works. The Node server
 
-```
-npm run app-clean
-```
+- renders every page, with the data of the visitor who asks for it, and hands over the data together with the page. So the
+  browser does not have to ask again.
+- serves the files of the build from memory, compressed with Brotli.
+- passes everything below `/api` and `/storage` on to Laravel.
+- sends a content security policy that lets no other scripts run than ours.
 
-### Remove `.gitignore` folders from npm and bower
+## Where things are
 
-```
-npm run app-remove
-```
+| Folder             | What is in it                                                             |
+| ------------------ | ------------------------------------------------------------------------- |
+| `src/server/`      | The Node server                                                           |
+| `src/app/api/`     | What the API sends and accepts, and how to talk to it                     |
+| `src/app/session/` | Who is logged in                                                          |
+| `src/app/shell/`   | The header, the sidebar, and the page that says that something went wrong |
+| `src/app/feed/`    | The home page                                                             |
+| `src/app/post/`    | The page of a story, and the parts of it that the home page shows as well |
+| `src/app/write/`   | The page to write and edit a story                                        |
+| `src/app/account/` | Logging in and signing up                                                 |
+| `src/app/ui/`      | Small things that all pages use                                           |
+| `src/testing/`     | Helpers for tests                                                         |
 
-To remove the staging step (the "build" folder), run the following:
-
-```
-npm run clean-build
-```
-
-### Install all needed packages and modules
-
-```
-npm run app-update
-```
-
-This will run through and install all dependencies listed in `package.json` as well as `bower.json` and download them
-to `node_modules`, `bower_components` folders in your project directory. Make sure everything passed and no error(s) in the output results
-
-### Build the app and be amazed
-
-```
-npm start
-```
-
-This will build the application for the development process with a local server on port 9000. Also, a watch task in executed to watch all the changes to the assets so no reload is needed. If you want to get the production version, run the following:
-
-```
-npm legacy
-```
-
-### Run tests for the application
-
-```
-npm run test
-```
-
-To run a single test, use: 
-
-```
-npm run test-single-run
-```
+The icons are from [Lucide](https://lucide.dev) ([license](licenses/lucide.txt)).

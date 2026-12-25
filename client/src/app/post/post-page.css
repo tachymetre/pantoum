@@ -1,0 +1,100 @@
+main {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 4rem;
+}
+
+article {
+  padding: clamp(1.25rem, 5vw, 3rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+article > header {
+  display: grid;
+  gap: 1.25rem;
+  margin-bottom: 2rem;
+}
+
+h1 {
+  font-size: clamp(1.75rem, 1.25rem + 2.5vw, 2.75rem);
+  overflow-wrap: anywhere;
+}
+
+.body {
+  font-family: var(--serif);
+  font-size: 1.1875rem;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin-top: 2.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.mine {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+nav a {
+  display: flex;
+  flex: 0 1 20rem;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+nav small {
+  display: block;
+  color: var(--ink-soft);
+}
+
+.newer {
+  justify-content: flex-end;
+  margin-left: auto;
+  text-align: right;
+}
+
+dialog {
+  max-width: 26rem;
+  padding: 1.5rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+  color: var(--ink);
+}
+
+dialog::backdrop {
+  background: rgb(20 20 50 / 55%);
+}
+
+dialog form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+dialog form > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}

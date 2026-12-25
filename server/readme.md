@@ -31,6 +31,7 @@ All addresses start with `/api/v1`. Everything is JSON.
 
 | Request                      | What it does                                                            | Who              |
 | ---------------------------- | ----------------------------------------------------------------------- | ---------------- |
+| `GET /csrf-cookie`           | Hands out a token to browsers that do not send `Sec-Fetch-Site`         | everybody        |
 | `GET /session`               | Tells who is logged in                                                  | everybody        |
 | `POST /session`              | Logs in with `email`, `password` and an optional `remember`             | everybody        |
 | `DELETE /session`            | Logs out                                                                | everybody        |

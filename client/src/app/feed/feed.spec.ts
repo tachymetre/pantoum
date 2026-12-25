@@ -1,0 +1,108 @@
+import { HttpTestingController } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { firstValueFrom } from 'rxjs';
+import { answer, logIn, provideApp, request } from '../../testing/app';
+import { JONAS, summaries } from '../../testing/data';
+import { PostsApi } from '../api/posts-api';
+import type { PostFilter } from '../api/types';
+import { LikesStore } from '../post/likes';
+import { Feed } from './feed';
+
+describe('Feed', () => {
+  let feed: Feed;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: provideApp() });
+    feed = TestBed.inject(Feed);
+  });
+
+  afterEach(() => TestBed.inject(HttpTestingController).verify());
+
+  const open = async (filter: PostFilter = {}, what = 'GET posts') => {
+    const done = firstValueFrom(feed.open(filter));
+    await answer(what, { posts: summaries(30, 21), next: 21 });
+    await done;
+  };
+  const ids = () => feed.posts().map(({ id }) => id);
+
+  it('grows from page to page', async () => {
+    await open({ tag: 'travel' }, 'GET posts?tag=travel');
+    const done = feed.loadMore();
+    expect(feed.status()).toBe('loading');
+    await answer('GET posts?tag=travel&before=21', { posts: summaries(20, 18), next: null });
+    await done;
+    expect(ids()).toEqual([30, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18]);
+    expect(feed.next()).toBeNull();
+    expect(feed.status()).toBe('ready');
+
+    // This was the end.
+    await feed.loadMore();
+  });
+
+  it('loads one page at a time', async () => {
+    await open();
+    const done = [feed.loadMore(), feed.loadMore()];
+    await answer('GET posts?before=21', { posts: summaries(20, 11), next: 11 });
+    await Promise.all(done);
+    expect(ids()).toHaveLength(20);
+  });
+
+  it('keeps what is there when more cannot be loaded, and can try again', async () => {
+    await open();
+    let done = feed.loadMore();
+    await answer('GET posts?before=21', null, 502);
+    await done;
+    expect(feed.status()).toBe('failed');
+    expect(ids()).toHaveLength(10);
+
+    done = feed.loadMore();
+    await answer('GET posts?before=21', { posts: summaries(20, 11), next: null });
+    await done;
+    expect(feed.status()).toBe('ready');
+    expect(ids()).toHaveLength(20);
+  });
+
+  it('ignores a page that arrives when the visitor is elsewhere already', async () => {
+    await open();
+    const done = feed.loadMore();
+    const late = await request('GET posts?before=21');
+    await open({ search: 'cats' }, 'GET posts?search=cats');
+    late.flush({ posts: summaries(20, 11), next: 11 });
+    await done;
+    expect(ids()).toHaveLength(10);
+    expect(feed.status()).toBe('ready');
+  });
+
+  it('is as it was when the visitor comes back', async () => {
+    await open();
+    await firstValueFrom(feed.open({}, true));
+    expect(ids()).toHaveLength(10);
+  });
+
+  it('is loaded again for somebody else', async () => {
+    await open();
+    await logIn(JONAS);
+    const done = firstValueFrom(feed.open({}, true));
+    await answer('GET posts', { posts: summaries(31, 31), next: null });
+    await done;
+    expect(ids()).toEqual([31]);
+  });
+
+  it('is loaded again when the visitor has published something', async () => {
+    await open();
+    const draft = { title: 'New', body: 'Text', tags: [] };
+    const published = firstValueFrom(TestBed.inject(PostsApi).create(draft));
+    await answer('POST posts', { id: 31 }, 201);
+    await published;
+
+    const done = firstValueFrom(feed.open({}, true));
+    await answer('GET posts', { posts: summaries(31, 22), next: 22 });
+    await done;
+    expect(ids()[0]).toBe(31);
+  });
+
+  it('shares what it learns about likes', async () => {
+    await open();
+    expect(TestBed.inject(LikesStore).of(25)()).toEqual({ likes: 4, liked: false });
+  });
+});

@@ -1,0 +1,28 @@
+<app-header />
+<main id="main" tabindex="-1">
+  <h1>{{ isNew() ? 'Write a story' : 'Edit your story' }}</h1>
+  <form [formRoot]="form">
+    <div class="field">
+      <label for="title">Title</label>
+      <input id="title" autocomplete="off" [formField]="form.title" />
+      <app-field-error for="title" [field]="form.title" />
+    </div>
+    <div class="field">
+      <label for="body">Story</label>
+      <textarea id="body" [formField]="form.body"></textarea>
+      <app-field-error for="body" [field]="form.body" />
+    </div>
+    <div class="field">
+      <label for="tags">Topics</label>
+      <input id="tags" autocomplete="off" [formField]="form.tags" />
+      <app-field-error for="tags" [field]="form.tags" />
+      <p class="hint">Up to five, separated by commas.</p>
+    </div>
+    @for (error of form().errors(); track $index) {
+      <p class="error" role="alert">{{ error.message }}</p>
+    }
+    <button type="submit" class="button" [disabled]="form().submitting()">
+      {{ isNew() ? 'Publish' : 'Save the changes' }}
+    </button>
+  </form>
+</main>

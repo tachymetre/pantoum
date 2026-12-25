@@ -18,14 +18,14 @@ class ApiTest extends TestCase
     {
         $post = Post::factory()->create();
 
-        foreach (['/posts', '/posts/'.$post->id, '/highlights'] as $path) {
+        foreach (['/session', '/posts', '/posts/'.$post->id, '/highlights'] as $path) {
             $this->assertSame([], $this->getJson(self::API.$path)->assertOk()->headers->getCookies(), $path);
         }
     }
 
-    public function test_asking_for_the_session_prepares_the_browser_for_logging_in(): void
+    public function test_browsers_can_ask_for_a_token(): void
     {
-        $cookies = $this->getJson(self::API.'/session')->assertOk()->headers->getCookies();
+        $cookies = $this->getJson(self::API.'/csrf-cookie')->assertNoContent()->headers->getCookies();
 
         $this->assertEqualsCanonicalizing(
             [config('session.cookie'), 'XSRF-TOKEN'],

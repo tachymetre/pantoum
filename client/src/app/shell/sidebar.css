@@ -1,0 +1,111 @@
+:host {
+  display: block;
+  padding: 1.75rem;
+  background: var(--brand);
+  color: var(--brand-ink);
+}
+
+a {
+  color: var(--brand-soft);
+}
+
+.brand {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.brand a {
+  color: inherit;
+}
+
+.motto {
+  margin-bottom: 1.25rem;
+  color: #d6ecfa;
+  font-size: 1.25rem;
+}
+
+.write {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0.25rem 1rem;
+  border: 2px solid currentColor;
+  border-radius: 0.25rem;
+  color: #fff;
+}
+
+.write:hover {
+  background: #fff;
+  color: var(--brand);
+  text-decoration: none;
+}
+
+h2 {
+  margin: 2rem 0 0.75rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+.topics [aria-current] {
+  color: #fff;
+  font-weight: 700;
+}
+
+ol {
+  display: grid;
+  gap: 0.625rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (width >= 60rem) {
+  :host {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    overflow-y: auto;
+    text-align: right;
+  }
+
+  .topics {
+    justify-content: flex-end;
+  }
+}
+
+@media (width < 60rem) {
+  :host {
+    padding: 1.25rem 1rem;
+  }
+
+  .motto {
+    margin-bottom: 1rem;
+    font-size: 1.125rem;
+  }
+
+  h2 {
+    margin-top: 1.25rem;
+  }
+
+  /* One line that can be swiped, so that the posts are not pushed out of sight. */
+  .topics {
+    flex-wrap: nowrap;
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
+  }
+
+  .popular {
+    display: none;
+  }
+}
