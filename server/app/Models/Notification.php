@@ -8,16 +8,17 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Tells an author that somebody likes a post, or has commented on it.
+ * Tells an author that somebody likes a post, has commented on it, or has written in the guestbook.
  *
  * @property int $id
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable|null $read_at
  * @property-read User $actor
- * @property-read Post $post
+ * @property-read Post|null $post
  * @property-read Comment|null $comment
+ * @property-read GuestbookEntry|null $guestbookEntry
  */
-#[Fillable(['user_id', 'actor_id', 'post_id', 'comment_id'])]
+#[Fillable(['user_id', 'actor_id', 'post_id', 'comment_id', 'guestbook_entry_id'])]
 class Notification extends Model
 {
     public const UPDATED_AT = null;
@@ -49,6 +50,17 @@ class Notification extends Model
         }
     }
 
+    public static function aboutGuestbookEntry(GuestbookEntry $entry): void
+    {
+        if ($entry->user_id !== $entry->author_id) {
+            self::create([
+                'user_id' => $entry->user_id,
+                'actor_id' => $entry->author_id,
+                'guestbook_entry_id' => $entry->id,
+            ]);
+        }
+    }
+
     /**
      * @return BelongsTo<User, $this>
      */
@@ -71,6 +83,22 @@ class Notification extends Model
     public function comment(): BelongsTo
     {
         return $this->belongsTo(Comment::class);
+    }
+
+    /**
+     * @return BelongsTo<GuestbookEntry, $this>
+     */
+    public function guestbookEntry(): BelongsTo
+    {
+        return $this->belongsTo(GuestbookEntry::class);
+    }
+
+    /**
+     * What the actor has written, unless this is about a like.
+     */
+    public function message(): ?string
+    {
+        return $this->comment->body ?? $this->guestbookEntry?->body;
     }
 
     /**

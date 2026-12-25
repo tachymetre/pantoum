@@ -19,6 +19,9 @@ class ProfileResource extends AuthorResource
      */
     public function toArray(Request $request): array
     {
+        /** @var User $user */
+        $user = $this->resource;
+
         return [
             ...parent::toArray($request),
             'bio' => $this->bio,
@@ -29,6 +32,7 @@ class ProfileResource extends AuthorResource
             'likes' => Like::query()->whereIn('post_id', $this->posts()->select('id'))->count(),
             'boxes' => $this->boxes ?? Boxes::USUAL,
             'pictures' => PictureResource::collection($this->pagePictures),
+            'guestbook' => $user->hasGuestbook() ? new GuestbookResource($user) : null,
             'mine' => $this->id === $request->user()?->id,
         ];
     }

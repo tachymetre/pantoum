@@ -34,6 +34,7 @@ class ProfilesTest extends TestCase
             'likes' => 3,
             'boxes' => ['side' => [], 'main' => [['kind' => 'stories']]],
             'pictures' => [],
+            'guestbook' => null,
             'mine' => false,
         ]);
         $this->getJson(self::API.'/users/nobody')->assertNotFound();

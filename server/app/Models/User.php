@@ -85,6 +85,21 @@ class User extends Authenticatable
     }
 
     /**
+     * What guests have written on the page of the user.
+     *
+     * @return HasMany<GuestbookEntry, $this>
+     */
+    public function guestbook(): HasMany
+    {
+        return $this->hasMany(GuestbookEntry::class);
+    }
+
+    public function hasGuestbook(): bool
+    {
+        return Boxes::has('guestbook', $this->boxes ?? Boxes::USUAL);
+    }
+
+    /**
      * @return HasMany<Notification, $this>
      */
     public function notifications(): HasMany
