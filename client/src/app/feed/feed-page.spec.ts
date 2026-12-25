@@ -145,6 +145,16 @@ describe('the home page', () => {
       expect(find<HTMLAnchorElement>(page, 'a', 'Show all stories').search).toBe('');
     });
 
+    it('does not say that there is nothing if only friends have written something', async () => {
+      await logIn(SANDRA);
+      const { page } = await visit('/', {
+        'GET posts': aPage(friends, null, friends),
+        'GET highlights': HIGHLIGHTS,
+      });
+      expect(titles(page)).toHaveLength(3);
+      expect(find(page, 'app-post-list').textContent).toBe('Nobody else has written anything yet.');
+    });
+
     it('explains how to find some', async () => {
       await logIn(SANDRA);
       const { page } = await visit('/?from=friends', {

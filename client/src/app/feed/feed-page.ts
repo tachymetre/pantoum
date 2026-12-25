@@ -26,9 +26,13 @@ export class FeedPage {
     const known = this.feed.posts()[0]?.tags.find(({ slug }) => slug === tag);
     return `Stories about ${known?.name ?? tag}`;
   });
-  protected readonly nothing = computed(() =>
-    this.feed.filter().from
-      ? 'If you like what somebody writes, add them as a friend. The button is next to their name.'
-      : 'There is nothing here yet.',
-  );
+  /** What to say if the list is empty. */
+  protected readonly nothing = computed(() => {
+    if (this.feed.filter().from) {
+      return 'If you like what somebody writes, add them as a friend. The button is next to their name.';
+    }
+    return this.feed.fromFriends().length > 0
+      ? 'Nobody else has written anything yet.'
+      : 'There is nothing here yet.';
+  });
 }
