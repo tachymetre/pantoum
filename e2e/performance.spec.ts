@@ -39,7 +39,7 @@ test.describe('performance', () => {
 
       const files = await downloads(page);
       const scripts = files.filter(({ kind }) => kind === 'js');
-      expect(scripts.reduce((sum, { size }) => sum + size, 0)).toBeLessThan(130_000);
+      expect(scripts.reduce((sum, { size }) => sum + size, 0)).toBeLessThan(125_000);
       expect(files.filter(({ path }) => path.startsWith('/api/'))).toEqual([]);
     });
   }
