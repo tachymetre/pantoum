@@ -14,6 +14,9 @@ import { messageOf } from '../api/errors';
 import { PostsApi } from '../api/posts-api';
 import type { Post } from '../api/types';
 import { Story } from '../document/story';
+import { Backdrop } from '../look/backdrop';
+import { Paper } from '../look/paper';
+import { WeatherLayer } from '../look/weather';
 import { Header } from '../shell/header';
 import { Icon } from '../ui/icon';
 import { icons } from '../ui/icons';
@@ -25,7 +28,18 @@ import { TagList } from './tag-list';
 
 @Component({
   selector: 'app-post-page',
-  imports: [Byline, Header, Icon, LikeButton, RouterLink, Story, TagList],
+  imports: [
+    Backdrop,
+    Byline,
+    Header,
+    Icon,
+    LikeButton,
+    Paper,
+    RouterLink,
+    Story,
+    TagList,
+    WeatherLayer,
+  ],
   templateUrl: './post-page.html',
   styleUrl: './post-page.css',
 })

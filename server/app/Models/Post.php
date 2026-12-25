@@ -25,6 +25,7 @@ use Illuminate\Support\Str;
  * @property string $excerpt
  * @property int $words
  * @property int|null $cover_id
+ * @property array<string, string>|null $theme
  * @property CarbonImmutable $created_at
  * @property int $likes_count
  * @property bool $liked
@@ -33,7 +34,7 @@ use Illuminate\Support\Str;
  * @property-read Collection<int, Picture> $pictures
  * @property-read Picture|null $cover
  */
-#[Fillable(['title', 'body'])]
+#[Fillable(['title', 'body', 'theme'])]
 class Post extends Model
 {
     /** @use HasFactory<PostFactory> */
@@ -44,7 +45,7 @@ class Post extends Model
         static::saving(function (Post $post): void {
             $text = Str::squish($post->body->text());
 
-            $post->excerpt = Str::limit($text, 200, '…', preserveWords: true);
+            $post->excerpt = self::shorten(Str::squish($post->body->prose()));
             $post->words = $text === '' ? 0 : substr_count($text, ' ') + 1;
             $post->search = Search::fold($post->title.' '.$text.' '.$post->body->captions());
             $post->cover_id = $post->body->pictures()[0] ?? null;
@@ -53,6 +54,16 @@ class Post extends Model
         static::saved(function (Post $post): void {
             $post->pictures()->sync($post->body->pictures());
         });
+    }
+
+    /**
+     * Ends in the middle of a sentence, but never with "word.…".
+     */
+    private static function shorten(string $text): string
+    {
+        $short = Str::limit($text, 200, '', preserveWords: true);
+
+        return $short === $text ? $text : rtrim($short, ' .,;:!?-–—').'…';
     }
 
     /**
@@ -133,6 +144,6 @@ class Post extends Model
      */
     protected function casts(): array
     {
-        return ['body' => Document::class, 'liked' => 'boolean'];
+        return ['body' => Document::class, 'theme' => 'array', 'liked' => 'boolean'];
     }
 }

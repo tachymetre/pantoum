@@ -1,0 +1,19 @@
+title: City lights, and nobody awake
+author: Jonas Berg
+tags: photography
+page: #2a2a72
+backdrop: grid
+paper: #12133a
+accent: #8fd3ff
+font: round
+titleFont: round
+
+![city] width=60 frame=rounded alt="Tall buildings at night with a full moon above"
+
+It is 3:40 in the morning, and I count windows. {large yellow|There are 214 of them}, and behind every one is somebody who also cannot sleep, or who has forgotten to turn off the light.
+
+I like the second kind. They wake up in the middle of the night and find that the city has kept them company.
+
+--- stars
+
+{italic|Window 215 is mine.}

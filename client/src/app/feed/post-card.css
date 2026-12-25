@@ -1,12 +1,26 @@
+app-backdrop {
+  overflow: hidden;
+  border-radius: var(--radius);
+}
+
+.is-themed {
+  padding: 0.75rem;
+}
+
 article {
   position: relative;
   display: grid;
   gap: 0.875rem;
   padding: 1.375rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow);
+}
+
+.is-themed article {
+  padding: 1.25rem 1.375rem;
+  box-shadow: 0 0.125rem 0.625rem rgb(0 0 0 / 20%);
+}
+
+.is-themed article.lined {
+  padding-inline-start: 2.25rem;
 }
 
 article:hover {
@@ -38,7 +52,7 @@ app-tag-list {
 }
 
 .excerpt {
-  font-family: var(--serif);
+  font-family: var(--font, var(--serif));
   font-size: 1.0625rem;
   line-height: 1.65;
   overflow-wrap: anywhere;

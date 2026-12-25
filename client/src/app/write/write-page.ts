@@ -16,9 +16,16 @@ import { formErrors } from '../api/errors';
 import { PostsApi } from '../api/posts-api';
 import type { Picture, Post } from '../api/types';
 import { Composer } from '../composer/composer';
+import { editorIcons } from '../composer/editor-icons';
+import { LookPanel } from '../composer/look-panel';
 import { PicturePanel } from '../composer/picture-panel';
+import { ToolMenu } from '../composer/tool-menu';
 import { Toolbar } from '../composer/toolbar';
 import type { StoryDocument } from '../document/document';
+import { Backdrop } from '../look/backdrop';
+import { Paper } from '../look/paper';
+import type { Theme } from '../look/theme';
+import { WeatherLayer } from '../look/weather';
 import { Header } from '../shell/header';
 import { FIELD } from '../ui/field-error';
 import { TimeAgo } from '../ui/time-ago';
@@ -31,7 +38,20 @@ const PAUSE = 800;
 
 @Component({
   selector: 'app-write-page',
-  imports: [Composer, FIELD, FormRoot, Header, PicturePanel, TimeAgo, Toolbar],
+  imports: [
+    Backdrop,
+    Composer,
+    FIELD,
+    FormRoot,
+    Header,
+    LookPanel,
+    Paper,
+    PicturePanel,
+    TimeAgo,
+    Toolbar,
+    ToolMenu,
+    WeatherLayer,
+  ],
   templateUrl: './write-page.html',
   styleUrl: './write-page.css',
   host: {
@@ -58,6 +78,8 @@ export class WritePage {
   }));
 
   protected readonly isNew = computed(() => this.post() === undefined);
+  protected readonly theme = linkedSignal(() => this.post()?.theme ?? null);
+  protected readonly icons = editorIcons;
   /** What the editor starts with. Nobody can write before the draft has been looked for. */
   protected readonly body = signal<StoryDocument | undefined>(undefined);
   protected readonly pictures = signal<readonly Picture[]>([]);
@@ -78,6 +100,7 @@ export class WritePage {
           const draft = {
             title: title.trim(),
             body: this.composer().editor()?.document() ?? BLANK,
+            theme: this.theme(),
             tags: tags.split(',').flatMap((tag) => tag.trim() || []),
           };
           const post = this.post();
@@ -105,6 +128,7 @@ export class WritePage {
       if (draft) {
         this.draft.set(draft);
         this.details.set({ title: draft.title, tags: draft.tags });
+        this.theme.set(draft.theme);
       }
       this.pictures.set((draft ?? this.post())?.pictures ?? []);
       this.body.set(draft?.body ?? this.post()?.body ?? BLANK);
@@ -112,6 +136,11 @@ export class WritePage {
     inject(DestroyRef).onDestroy(() => {
       this.saveDraft();
     });
+  }
+
+  protected setTheme(theme: Theme | null): void {
+    this.theme.set(theme);
+    this.touch();
   }
 
   protected touch(): void {
@@ -129,7 +158,12 @@ export class WritePage {
     const editor = this.composer().editor();
     if (!editor) return;
     const isSaved = this.drafts.save(
-      { ...this.details(), body: editor.document(), pictures: editor.pictures() },
+      {
+        ...this.details(),
+        body: editor.document(),
+        theme: this.theme(),
+        pictures: editor.pictures(),
+      },
       this.post()?.id,
     );
     this.status.set(isSaved ? 'Draft saved on this computer' : '');
@@ -144,6 +178,7 @@ export class WritePage {
           ?.tags.map(({ name }) => name)
           .join(', ') ?? '',
     });
+    this.theme.set(this.post()?.theme ?? null);
     this.pictures.set(this.post()?.pictures ?? []);
     this.body.set({ ...(this.post()?.body ?? BLANK) });
     this.form().reset();

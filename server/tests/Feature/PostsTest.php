@@ -54,9 +54,19 @@ class PostsTest extends TestCase
             'tags' => [['name' => 'Slow food', 'slug' => 'slow-food'], ['name' => 'Đà Lạt', 'slug' => 'da-lat']],
             'author' => ['name' => 'Kate Hill', 'handle' => 'kate-hill', 'avatar' => ['emoji' => '🦋', 'color' => '#a0c4ff']],
             'cover' => null,
+            'theme' => null,
         ]);
         $this->assertLessThanOrEqual(201, mb_strlen($response->json('posts.0.excerpt')));
         $this->assertStringEndsWith('…', $response->json('posts.0.excerpt'));
+    }
+
+    public function test_an_excerpt_ends_neatly(): void
+    {
+        $long = str_repeat('a', 198);
+
+        $this->assertSame('Short.', Post::factory()->saying('Short.')->create()->excerpt);
+        $this->assertSame($long.'…', Post::factory()->saying("$long. And so on.")->create()->excerpt);
+        $this->assertSame('One Two', Post::factory()->saying("One\n\nTwo")->create()->excerpt);
     }
 
     public function test_pages_continue_where_the_last_one_ended_even_if_something_is_published_in_between(): void
@@ -172,6 +182,40 @@ class PostsTest extends TestCase
             ->assertJsonPath('mine', true);
 
         $this->assertDatabaseHas('posts', ['id' => $response->json('id'), 'user_id' => $author->id]);
+    }
+
+    public function test_a_post_can_have_its_own_look(): void
+    {
+        $theme = ['page' => '#0b1033', 'backdrop' => 'stars', 'paper' => '#1a1d45', 'accent' => '#FFD166', 'font' => 'lora', 'weather' => 'snow'];
+        $this->actingAs(User::factory()->create());
+
+        $id = $this->postJson(self::API.'/posts', [...self::STORY, 'theme' => [...$theme, 'texture' => null]])
+            ->assertCreated()
+            ->assertJsonPath('theme', $theme)
+            ->json('id');
+        $this->getJson(self::API.'/posts')->assertJsonPath('posts.0.theme', $theme);
+
+        $this->putJson(self::API.'/posts/'.$id, [...self::STORY, 'theme' => null])->assertOk()->assertJsonPath('theme', null);
+        $this->putJson(self::API.'/posts/'.$id, self::STORY)->assertOk()->assertJsonPath('theme', null);
+    }
+
+    #[TestWith([['page' => 'red']])]
+    #[TestWith([['page' => '#fff']])]
+    #[TestWith([['paper' => '#ffffff;position:fixed']])]
+    #[TestWith([['accent' => null]])]
+    #[TestWith([['backdrop' => 'url(https://evil.example/)']])]
+    #[TestWith([['font' => 'Comic Sans']])]
+    #[TestWith([['weather' => ['snow']]])]
+    #[TestWith([['css' => 'body{display:none}']])]
+    public function test_strange_looks_are_refused(array $change): void
+    {
+        $theme = ['page' => '#0b1033', 'paper' => '#1a1d45', 'accent' => '#ffd166', ...$change];
+
+        $this->actingAs(User::factory()->create())
+            ->postJson(self::API.'/posts', [...self::STORY, 'theme' => $theme])
+            ->assertUnprocessable();
+
+        $this->assertDatabaseEmpty('posts');
     }
 
     public function test_posts_from_the_time_before_there_were_formats_are_converted(): void

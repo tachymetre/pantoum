@@ -1,0 +1,17 @@
+title: First snow
+author: Kate Hill
+tags: family
+page: #7fb2dc
+backdrop: waves
+paper: #f7fbff
+accent: #1b63bd
+titleFont: script
+weather: snow
+
+{huge center blue|❄️ It is snowing! ❄️}
+
+I know that it happens every year. I know that it will be brown and wet by tomorrow. But this morning the whole street was {marker-blue|completely quiet}, and there was only one line of footprints, and they belonged to a cat.
+
+We built a snowman who looks like our landlord. We hope that he does not notice. Or that he does.
+
+> Snow is the only weather that asks you to come out and play.

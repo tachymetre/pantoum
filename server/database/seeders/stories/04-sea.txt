@@ -1,0 +1,21 @@
+title: Three days at sea, and I only fell in once
+author: Carla Alonso
+tags: travel
+page: #ff7a5c
+backdrop: sunset
+paper: #fff7ee
+accent: #b8432a
+font: lora
+titleFont: poster
+
+![sea] width=50 align=left tilt=-4 frame=tape caption="Before" alt="A sailing boat in front of a setting sun"
+
+The boat is called {bold orange|Fernanda}. She is older than me, and she knows more swear words, because my uncle has repaired her engine every summer since 1987.
+
+On the first day I learned how to tie a bowline. On the second day I learned why. On the third day the wind stopped, and we just {line-teal|floated there}, somewhere between two islands, and ate peaches.
+
+--- wave
+
+> The sea does not care about your plans. It is very relaxing once you get used to it.
+
+There is a photo of me falling in, too. My uncle has it. {small gray|The negotiations go on.}

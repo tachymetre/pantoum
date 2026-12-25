@@ -90,7 +90,7 @@ describe('Feed', () => {
 
   it('is loaded again when the visitor has published something', async () => {
     await open();
-    const draft = { title: 'New', body: aStory('Text'), tags: [] };
+    const draft = { title: 'New', body: aStory('Text'), theme: null, tags: [] };
     const published = firstValueFrom(TestBed.inject(PostsApi).create(draft));
     await answer('POST posts', { id: 31 }, 201);
     await published;

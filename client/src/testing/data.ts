@@ -49,6 +49,7 @@ export function aSummary(changes: Partial<PostSummary> = {}): PostSummary {
     tags: [{ name: 'travel', slug: 'travel' }],
     author: SANDRA,
     cover: null,
+    theme: null,
     ...changes,
   };
 }

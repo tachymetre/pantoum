@@ -1,3 +1,13 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+app-backdrop {
+  flex: 1;
+}
+
 main {
   max-width: 48rem;
   margin: 0 auto;
@@ -6,10 +16,11 @@ main {
 
 article {
   padding: clamp(1.25rem, 5vw, 3rem);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow);
+}
+
+/* The text stays on the right of the red line. */
+article.lined {
+  padding-inline-start: clamp(2.25rem, 7vw, 3.5rem);
 }
 
 article > header {
@@ -45,6 +56,14 @@ nav {
   justify-content: space-between;
   gap: 1rem;
   margin-top: 1.5rem;
+}
+
+/* On a pattern, nobody could read them. */
+.is-themed nav a {
+  padding: 0.625rem 1rem;
+  border-radius: var(--radius);
+  background: light-dark(#fff, #1f213b);
+  color: light-dark(#23242f, #ececf6);
 }
 
 nav a {

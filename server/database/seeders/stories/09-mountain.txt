@@ -1,0 +1,18 @@
+title: Up before the sun
+author: Carla Alonso
+tags: travel, photography
+page: #5b4687
+backdrop: waves
+paper: #fffaf5
+accent: #8e3f8a
+titleFont: script
+
+Nobody tells you that the best part of a sunrise is {line-purple|the hour before it}, when everything is blue and you can hear your own steps.
+
+![mountains] width=100 caption="4:52 in the morning. It was worth it." alt="The sun rises behind purple mountains"
+
+The alarm rang at three. I hated everybody. At four I hated only the mountain. And at ten to five the first light came over the ridge, and I forgot what I had been angry about.
+
+> Tired legs, full heart, no signal.
+
+{small gray|Bring gloves.}
