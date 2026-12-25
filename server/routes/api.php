@@ -3,6 +3,7 @@
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\HighlightController;
 use App\Http\Controllers\LikeController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PictureController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\ProfileController;
@@ -28,6 +29,9 @@ Route::apiResource('posts.comments', CommentController::class)->only('index');
 
 Route::middleware('auth')->group(function (): void {
     Route::patch('profile', [ProfileController::class, 'update']);
+
+    Route::get('notifications', [NotificationController::class, 'index']);
+    Route::post('notifications/read', [NotificationController::class, 'read']);
 
     Route::apiResource('posts', PostController::class)->except('index', 'show');
 

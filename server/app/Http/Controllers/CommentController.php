@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Resources\CommentResource;
 use App\Http\Resources\ConversationResource;
 use App\Models\Comment;
+use App\Models\Notification;
 use App\Models\Post;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -30,9 +31,11 @@ class CommentController
 
         $comment = $post->comments()->make($input);
         $comment->author()->associate($user);
-        $comment->save();
+        $comment->setRelation('post', $post)->save();
 
-        return (new CommentResource($comment->setRelation('post', $post)))->response()->setStatusCode(201);
+        Notification::aboutComment($comment);
+
+        return (new CommentResource($comment))->response()->setStatusCode(201);
     }
 
     public function destroy(Comment $comment): Response

@@ -32,7 +32,7 @@ All addresses start with `/api/v1`. Everything is JSON.
 | Request                      | What it does                                                            | Who              |
 | ---------------------------- | ----------------------------------------------------------------------- | ---------------- |
 | `GET /csrf-cookie`           | Hands out a token to browsers that do not send `Sec-Fetch-Site`         | everybody        |
-| `GET /session`               | Tells who is logged in                                                  | everybody        |
+| `GET /session`               | Tells who is logged in, and how many notifications are unread           | everybody        |
 | `POST /session`              | Logs in with `email`, `password` and an optional `remember`             | everybody        |
 | `DELETE /session`            | Logs out                                                                | everybody        |
 | `POST /users`                | Creates an account with `name`, `email` and `password`                  | everybody        |
@@ -49,6 +49,8 @@ All addresses start with `/api/v1`. Everything is JSON.
 | `POST /pictures`             | Stores a `picture` (JPEG, PNG, WebP or GIF, 2 MB at most)               | logged-in users  |
 | `GET /users/{handle}`        | The page of a user                                                      | everybody        |
 | `PATCH /profile`             | Changes `name`, `bio`, `avatar`, `theme` or `blast` (a status message)  | logged-in users  |
+| `GET /notifications`         | The latest likes and comments on one's own posts                        | logged-in users  |
+| `POST /notifications/read`   | Marks them as read, up to the one with the id in `until`                | logged-in users  |
 | `GET /highlights`            | The most used tags, the most liked posts and the latest blasts          | everybody        |
 
 The text of a post is a document: a tree of blocks and formatted text, as the editor of the client makes it.
