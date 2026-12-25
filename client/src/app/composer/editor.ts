@@ -24,7 +24,7 @@ import {
 import { Decoration, DecorationSet, EditorView } from 'prosemirror-view';
 import type { Picture } from '../api/types';
 import type { PictureAttrs, StoryDocument } from '../document/document';
-import { gapAt } from './block-drag';
+import { gapAt } from '../ui/dragging';
 import { type BlockRange, moveBlocks, moveSelected, positionOf, selectedBlocks } from './blocks';
 import { formatsOf, resetBlock, setBlock, toggle } from './formats';
 import { PictureView } from './picture-view';

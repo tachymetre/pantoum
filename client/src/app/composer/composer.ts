@@ -19,6 +19,7 @@ import type { Picture } from '../api/types';
 import type { StoryDocument } from '../document/document';
 import { hasNotes } from '../document/story';
 import { Fonts } from '../look/fonts';
+import { followPointer } from '../ui/dragging';
 import { Icon } from '../ui/icon';
 import { Notice } from '../ui/notice';
 import { BlockDrag, glide } from './block-drag';
@@ -27,9 +28,6 @@ import { Editor, picturesIn } from './editor';
 import { editorIcons } from './editor-icons';
 import { PictureError, shrink } from './shrink';
 import { StickerLayer } from './sticker-layer';
-
-/** Until the pointer has moved this far, it may still become a click, in pixels. */
-const CLICK = 5;
 
 /** Where a story is written: the text, and a handle next to it to move its blocks. */
 @Component({
@@ -143,52 +141,34 @@ export class Composer {
   /** The handle opens a menu when it is clicked, and moves the block when it is dragged. */
   protected grab(event: PointerEvent): void {
     const editor = this.editor();
-    if (!editor || event.button !== 0) return;
-    const handle = event.currentTarget as HTMLElement;
+    if (!editor) return;
     const block = this.block();
-    const start = event.clientY;
-    const listening = new AbortController();
-    const { signal } = listening;
-    let drag: BlockDrag | undefined;
 
-    const end = (isDropped: boolean) => {
-      listening.abort();
-      if (!drag) return;
-      const { gap } = drag;
-      const current = drag;
-      glide(editor, () => {
-        current.end(isDropped);
-      });
-      this.line.set(null);
-      this.pointedAt.set(null);
-      if (isDropped) this.announce(gap > block ? gap - 1 : gap);
-      // Otherwise, the click that follows would open the menu.
-      handle.addEventListener('click', (click) => click.preventDefault(), { once: true });
-      setTimeout(() => handle.blur());
-    };
-
-    handle.setPointerCapture(event.pointerId);
-    handle.addEventListener(
-      'pointermove',
-      ({ clientY }) => {
-        if (!drag && Math.abs(clientY - start) > CLICK) {
-          drag = new BlockDrag(editor, this.area().nativeElement, block, start, (line) => {
-            this.line.set(line);
+    followPointer(event, () => {
+      const drag = new BlockDrag(
+        editor,
+        this.area().nativeElement,
+        block,
+        event.clientY,
+        (line) => {
+          this.line.set(line);
+        },
+      );
+      return {
+        move: (x, y) => {
+          drag.move(x, y);
+        },
+        end: (isDropped) => {
+          const { gap } = drag;
+          glide(editor, () => {
+            drag.end(isDropped);
           });
-        }
-        drag?.move(clientY);
-      },
-      { signal },
-    );
-    handle.addEventListener('pointerup', () => end(true), { signal });
-    handle.addEventListener('pointercancel', () => end(false), { signal });
-    handle.ownerDocument.addEventListener(
-      'keydown',
-      ({ key }) => {
-        if (key === 'Escape') end(false);
-      },
-      { signal },
-    );
+          this.line.set(null);
+          this.pointedAt.set(null);
+          if (isDropped) this.announce(gap > block ? gap - 1 : gap);
+        },
+      };
+    });
   }
 
   protected moveBy(step: -1 | 1, event?: Event): void {

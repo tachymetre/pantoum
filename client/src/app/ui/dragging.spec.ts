@@ -1,4 +1,4 @@
-import { gapAt, middleOf } from './block-drag';
+import { gapAt, middleOf } from './dragging';
 
 const BLOCKS = [
   { top: 0, bottom: 20 },
