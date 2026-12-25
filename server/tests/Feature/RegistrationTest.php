@@ -35,6 +35,30 @@ class RegistrationTest extends TestCase
         $this->postJson(self::API.'/users', self::KATE)->assertJsonPath('user.handle', 'kate-hill-3');
     }
 
+    #[TestWith(['somebody@example.com', 201, 'kate-hill-2'])]
+    #[TestWith(['kate@example.com', 422, null])]
+    public function test_somebody_else_can_be_faster_by_the_blink_of_an_eye(string $email, int $status, ?string $handle): void
+    {
+        // The other one arrives after this one has looked for a free address (which the model does as soon as it has been
+        // booted), and before it is taken.
+        User::query();
+        $isFirst = true;
+        User::creating(function (User $user) use (&$isFirst, $email): void {
+            if ($isFirst) {
+                $isFirst = false;
+                User::withoutEvents(fn () => User::factory()->create([
+                    'name' => $user->name,
+                    'email' => $email,
+                    'handle' => $user->handle,
+                    'avatar_emoji' => '🐝',
+                    'avatar_color' => '#ffffff',
+                ]));
+            }
+        });
+
+        $this->postJson(self::API.'/users', self::KATE)->assertStatus($status)->assertJsonPath('user.handle', $handle);
+    }
+
     #[TestWith(['Đặng Thị Ánh', 'dang-thi-anh'])]
     #[TestWith(['🌸🌸', 'writer'])]
     public function test_the_address_is_readable_for_every_name(string $name, string $handle): void

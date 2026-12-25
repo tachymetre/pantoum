@@ -43,6 +43,7 @@ Browsers only talk to one server, so there is no CORS, and the session cookie ju
 | `src/app/composer/` | The editor: [ProseMirror](https://prosemirror.net), a toolbar, and moving blocks |
 | `src/app/look/`     | What makes a story look like itself: colors, patterns, fonts and weather         |
 | `src/app/write/`    | The page to write and edit a story                                               |
+| `src/app/profile/`  | The page of an author, and the page to change it                                 |
 | `src/app/account/`  | Logging in and signing up                                                        |
 | `src/app/ui/`       | Small things that all pages use                                                  |
 | `src/testing/`      | Helpers for tests                                                                |

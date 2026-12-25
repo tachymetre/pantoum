@@ -1,11 +1,27 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { DOCUMENT, inject } from '@angular/core';
-import { type NavigationError, RedirectCommand, Router, type Routes } from '@angular/router';
+import {
+  type NavigationError,
+  RedirectCommand,
+  Router,
+  type Routes,
+  type UrlMatchResult,
+  UrlSegment,
+} from '@angular/router';
 import { FeedPage } from './feed/feed-page';
-import { openFeed } from './feed/feed';
+import { openAuthor, openFeed } from './feed/feed';
 import { loadHighlights } from './feed/highlights';
 import { loadPost } from './post/post-loader';
+import { loadOwnProfile, loadProfile } from './profile/load-profile';
 import { forGuests, forUsers } from './session/guards';
+
+/** Matches "/@kate-hill". */
+export function matchProfile(segments: UrlSegment[]): UrlMatchResult | null {
+  const [first] = segments;
+  return segments.length === 1 && first?.path.startsWith('@')
+    ? { consumed: segments, posParams: { handle: new UrlSegment(first.path.slice(1), {}) } }
+    : null;
+}
 
 export const routes: Routes = [
   {
@@ -27,6 +43,20 @@ export const routes: Routes = [
     canActivate: [forUsers],
     loadComponent: () => import('./write/write-page').then((module) => module.WritePage),
     resolve: { post: loadPost },
+  },
+  {
+    matcher: matchProfile,
+    loadComponent: () => import('./profile/profile-page').then((module) => module.ProfilePage),
+    resolve: { profile: loadProfile, feed: openAuthor },
+    runGuardsAndResolvers: 'paramsOrQueryParamsChange',
+  },
+  {
+    path: 'me',
+    title: 'Change my page · Pantoum',
+    canActivate: [forUsers],
+    loadComponent: () =>
+      import('./profile/edit-profile-page').then((module) => module.EditProfilePage),
+    resolve: { profile: loadOwnProfile },
   },
   {
     path: 'write',

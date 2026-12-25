@@ -7,6 +7,7 @@ import type { Comment, Post } from '../api/types';
 import { withEmoji } from '../document/smileys';
 import { Session } from '../session/session';
 import { Avatar } from '../ui/avatar';
+import { Bubble } from '../ui/bubble';
 import { Notice } from '../ui/notice';
 import { TimeAgo } from '../ui/time-ago';
 import { ReactionsStore } from './reactions';
@@ -14,7 +15,7 @@ import { ReactionsStore } from './reactions';
 /** What people say about a post. */
 @Component({
   selector: 'app-comments',
-  imports: [Avatar, RouterLink, TimeAgo],
+  imports: [Avatar, Bubble, RouterLink, TimeAgo],
   templateUrl: './comments.html',
   styleUrl: './comments.css',
 })

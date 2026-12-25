@@ -1,0 +1,66 @@
+:host {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1.5rem;
+}
+
+app-avatar {
+  --size: 6.5rem;
+}
+
+.about {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  min-width: 0;
+}
+
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+h1 {
+  font-size: clamp(1.625rem, 1.25rem + 2vw, 2.25rem);
+  overflow-wrap: anywhere;
+}
+
+app-bubble {
+  justify-self: start;
+  font-size: 1.125rem;
+}
+
+time {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.bio {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  color: var(--ink-soft);
+}
+
+strong {
+  color: var(--ink);
+}
+
+@media (width < 40rem) {
+  :host {
+    gap: 1rem;
+  }
+
+  app-avatar {
+    --size: 4rem;
+  }
+}

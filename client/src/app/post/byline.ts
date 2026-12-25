@@ -12,9 +12,7 @@ import { TimeAgo } from '../ui/time-ago';
   template: `
     <app-avatar [avatar]="post().author.avatar" />
     <div>
-      <a routerLink="/" [queryParams]="{ author: post().author.handle }">{{
-        post().author.name
-      }}</a>
+      <a [routerLink]="'/@' + post().author.handle">{{ post().author.name }}</a>
       <p>
         <time [attr.datetime]="post().publishedAt" [title]="post().publishedAt | date: 'medium'">{{
           post().publishedAt | timeAgo

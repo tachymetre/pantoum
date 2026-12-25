@@ -109,7 +109,7 @@ test.describe('reading', () => {
     const author = page.getByRole('article').first().getByRole('link').nth(1);
     const name = await author.innerText();
     await author.click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Stories by ${name}`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
   });
 
   test('works without JavaScript', async ({ browser, baseURL }) => {

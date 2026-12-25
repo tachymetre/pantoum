@@ -24,13 +24,6 @@ main {
   overflow-wrap: anywhere;
 }
 
-.nothing,
-.end {
-  padding: 2rem 1rem;
-  color: var(--ink-soft);
-  text-align: center;
-}
-
 @media (width >= 60rem) {
   :host {
     display: grid;

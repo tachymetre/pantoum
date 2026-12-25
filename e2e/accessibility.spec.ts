@@ -2,8 +2,11 @@ import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, hydrated, logIn, publish, signUp, test, unique } from './fixtures';
 
-async function expectNoViolations(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).analyze();
+/** Looks at the whole page, or only at a part of it, which is much faster. */
+async function expectNoViolations(page: Page, part?: string) {
+  const axe = new AxeBuilder({ page });
+  if (part) axe.include(part);
+  const { violations } = await axe.analyze();
   expect(violations.map(({ id, nodes }) => ({ id, nodes: nodes.map(({ html }) => html) }))).toEqual(
     [],
   );
@@ -34,6 +37,7 @@ async function publishEverything(page: Page): Promise<number> {
 const PAGES = {
   'the list of stories': '/',
   'a story': '/post/5',
+  'a profile': '/@kate-hill',
   'the login page': '/login',
   'the registration page': '/register',
   'an empty search': '/?search=supercalifragilistic',
@@ -68,13 +72,21 @@ for (const colorScheme of ['light', 'dark'] as const) {
       for (const menu of await menus.all()) {
         await menu.click();
         await expect(page.locator('.panel:popover-open')).toHaveCount(1);
-        await expectNoViolations(page);
+        await expectNoViolations(page, '.panel:popover-open');
       }
     });
 
     test('every format can be read', async ({ page }) => {
       const id = await publishEverything(page);
       await page.goto(`/post/${id}`);
+      await expectNoViolations(page);
+    });
+
+    test('the page to change a profile is accessible', async ({ page }) => {
+      await logIn(page);
+      await page.goto('/me');
+      await page.getByRole('button', { name: 'Choose an emoji' }).click();
+      await expect(page.getByRole('button', { name: 'grinning face', exact: true })).toBeVisible();
       await expectNoViolations(page);
     });
 

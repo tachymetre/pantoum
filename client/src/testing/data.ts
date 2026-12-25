@@ -1,4 +1,4 @@
-import type { Author, Comment, Picture, Post, PostSummary } from '../app/api/types';
+import type { Author, Comment, Picture, Post, PostSummary, Profile } from '../app/api/types';
 import type { StoryDocument } from '../app/document/document';
 
 /** Every text is a paragraph. */
@@ -64,6 +64,20 @@ export function aPost(changes: Partial<Post> = {}): Post {
     mine: false,
     older: null,
     newer: null,
+    ...changes,
+  };
+}
+
+export function aProfile(changes: Partial<Profile> = {}): Profile {
+  return {
+    ...SANDRA,
+    bio: 'I look at the sky.',
+    theme: null,
+    blast: null,
+    joinedAt: '2026-03-01T00:00:00Z',
+    stories: 1,
+    likes: 2,
+    mine: false,
     ...changes,
   };
 }

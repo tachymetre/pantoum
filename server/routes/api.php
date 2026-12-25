@@ -5,6 +5,7 @@ use App\Http\Controllers\HighlightController;
 use App\Http\Controllers\LikeController;
 use App\Http\Controllers\PictureController;
 use App\Http\Controllers\PostController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -18,12 +19,16 @@ Route::delete('session', [SessionController::class, 'destroy']);
 
 Route::post('users', [UserController::class, 'store'])->middleware('throttle:registration');
 
+Route::get('users/{user:handle}', [ProfileController::class, 'show']);
+
 Route::get('highlights', HighlightController::class);
 
 Route::apiResource('posts', PostController::class)->only('index', 'show');
 Route::apiResource('posts.comments', CommentController::class)->only('index');
 
 Route::middleware('auth')->group(function (): void {
+    Route::patch('profile', [ProfileController::class, 'update']);
+
     Route::apiResource('posts', PostController::class)->except('index', 'show');
 
     Route::put('posts/{post}/like', [LikeController::class, 'store']);

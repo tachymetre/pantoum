@@ -26,25 +26,6 @@ li {
   gap: 1rem;
 }
 
-.bubble {
-  position: relative;
-  min-width: 0;
-  padding: 0.625rem 1rem 0.75rem;
-  border-radius: 0.25rem 1.125rem 1.125rem;
-  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
-}
-
-.bubble::before {
-  position: absolute;
-  top: 0;
-  left: -0.5rem;
-  width: 0.75rem;
-  height: 0.875rem;
-  background: inherit;
-  clip-path: polygon(0 0, 100% 0, 100% 100%);
-  content: '';
-}
-
 .who {
   display: flex;
   flex-wrap: wrap;

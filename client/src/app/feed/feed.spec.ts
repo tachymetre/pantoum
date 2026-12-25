@@ -79,6 +79,32 @@ describe('Feed', () => {
     expect(ids()).toHaveLength(10);
   });
 
+  it('keeps the last lists apart', async () => {
+    await open();
+    const done = feed.loadMore();
+    await answer('GET posts?before=21', { posts: summaries(20, 11), next: 11 });
+    await done;
+    await open({ search: 'cats' }, 'GET posts?search=cats');
+    await open({ author: 'kate-hill' }, 'GET posts?author=kate-hill');
+
+    await firstValueFrom(feed.open({ search: 'cats' }, true));
+    expect(ids()).toHaveLength(10);
+    expect(feed.filter()).toEqual({ search: 'cats' });
+    await firstValueFrom(feed.open({}, true));
+    expect(ids()).toHaveLength(20);
+    expect(feed.next()).toBe(11);
+  });
+
+  it('does not keep everything for ever', async () => {
+    await open();
+    for (const tag of ['a', 'b', 'c', 'd', 'e']) await open({ tag }, `GET posts?tag=${tag}`);
+    await firstValueFrom(feed.open({ tag: 'a' }, true));
+    const done = firstValueFrom(feed.open({}, true));
+    await answer('GET posts', { posts: summaries(31, 22), next: 22 });
+    await done;
+    expect(ids()[0]).toBe(31);
+  });
+
   it('is loaded again for somebody else', async () => {
     await open();
     await logIn(JONAS);

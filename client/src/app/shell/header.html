@@ -36,9 +36,7 @@
       <p>
         Logged in as <strong>{{ user.name }}</strong>
       </p>
-      <a routerLink="/" [queryParams]="{ author: user.handle }">
-        <app-icon [path]="icons.user" /> My stories
-      </a>
+      <a [routerLink]="'/@' + user.handle"><app-icon [path]="icons.user" /> My page</a>
       <a routerLink="/write"><app-icon [path]="icons.pen" /> Write a story</a>
       <button type="button" (click)="logOut()"><app-icon [path]="icons.logOut" /> Log out</button>
     </div>
