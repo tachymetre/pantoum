@@ -1,5 +1,5 @@
 import * as fc from 'fast-check';
-import { timeAgo } from './time-ago';
+import { ExactTime, timeAgo } from './time-ago';
 
 const NOW = Date.parse('2026-12-24T18:00:00Z');
 
@@ -26,5 +26,12 @@ describe('timeAgo', () => {
         expect(timeAgo(date, NOW)).toBe('just now');
       }),
     );
+  });
+});
+
+describe('ExactTime', () => {
+  it('has the day and the minute', () => {
+    const date = new Date(2026, 11, 24, 18, 30);
+    expect(new ExactTime().transform(date.toISOString())).toMatch(/^Dec 24, 2026, 6:30\sPM$/);
   });
 });

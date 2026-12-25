@@ -28,3 +28,13 @@ export class TimeAgo implements PipeTransform {
     return timeAgo(date);
   }
 }
+
+const exact = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });
+
+/** The date and the time, for those who want to know exactly. */
+@Pipe({ name: 'exactTime' })
+export class ExactTime implements PipeTransform {
+  transform(date: string): string {
+    return exact.format(Date.parse(date));
+  }
+}
