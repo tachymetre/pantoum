@@ -3,7 +3,8 @@ import type { Box } from '../api/types';
 import { COLORS } from '../document/document';
 import { blank, isBlank, KINDS, nameOf, neat, problemOf } from './kinds';
 
-const line = 'x'.repeat(101);
+const long = (length: number) => 'x'.repeat(length);
+const address = (length: number) => 'https://a.example/'.padEnd(length, 'x');
 const items = (count: number) => Array.from({ length: count }, (_, i) => ({ text: `${i}` }));
 
 describe('what can be in a box', () => {
@@ -23,9 +24,13 @@ describe('what can be in a box', () => {
     [{ kind: 'note', text: 'Hi', color: 'red' }, null],
     [{ kind: 'list', items: items(20) }, null],
     [{ kind: 'list', items: items(21) }, 'Please use at most 20 lines.'],
-    [{ kind: 'list', items: [{ text: line }] }, 'Please use at most 100 characters in each line.'],
+    [{ kind: 'list', items: [{ text: long(100), href: address(500) }] }, null],
     [
-      { kind: 'list', items: [{ text: 'a', href: `https://a.example/${'x'.repeat(490)}` }] },
+      { kind: 'list', items: [{ text: long(101) }] },
+      'Please use at most 100 characters in each line.',
+    ],
+    [
+      { kind: 'list', items: [{ text: 'a', href: address(501) }] },
       'One of the web addresses is too long.',
     ],
     [{ kind: 'photos', pictures: [7] }, null],
@@ -105,6 +110,7 @@ describe('what can be in a box', () => {
     expect(nameOf({ kind: 'note', text: '', color: 'red' })).toBe('Note');
     expect(nameOf({ kind: 'photos', pictures: [], title: ' ' })).toBe('Photos');
     expect(nameOf({ kind: 'note', text: '\nMilk :)\nBread', color: 'red' })).toBe('Milk 🙂');
+    expect(nameOf({ kind: 'note', text: long(40), color: 'red' })).toBe(long(40));
     const text = 'Buy batteries! Last time I had a million stars';
     expect(nameOf({ kind: 'note', text, color: 'red' })).toBe('Buy batteries! Last time I had a…');
   });

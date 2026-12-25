@@ -126,6 +126,23 @@ describe('the home page', () => {
     await settle();
   });
 
+  it('grows by itself if nothing comes after it, whatever is next to it', async () => {
+    await visit('/@sandra-dang', {
+      'GET users/sandra-dang': aProfile({
+        boxes: {
+          side: [{ kind: 'note', text: 'Hi', color: 'red' }],
+          main: [{ kind: 'stories' }],
+        },
+      }),
+      'GET posts?author=sandra-dang': { posts: summaries(30, 21), next: 21 },
+    });
+    reachEnd();
+    await answer('GET posts?author=sandra-dang&before=21', {
+      posts: summaries(20, 19),
+      next: null,
+    });
+  });
+
   it('goes on where the link without scripts leads', async () => {
     const { page } = await visit('/@sandra-dang?before=21', {
       'GET users/sandra-dang': aProfile(),

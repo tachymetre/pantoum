@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Meta, Title } from '@angular/platform-browser';
 import { UrlSegment } from '@angular/router';
 import { answer, fill, find, logIn, provideApp, visit } from '../../testing/app';
-import { aProfile, SANDRA, summaries } from '../../testing/data';
+import { aPicture, aProfile, SANDRA, summaries } from '../../testing/data';
 import type { Boxes, Profile } from '../api/types';
 import { matchProfile } from '../app.routes';
 import { PRESETS } from '../look/theme';
@@ -182,6 +182,23 @@ describe('the page to change a profile', () => {
       name: 'Sandra D.',
       handle: 'sandra-dang',
       avatar: { emoji: '😀', color: '#112233' },
+    });
+  });
+
+  it('shows boxes that the server does not know yet', async () => {
+    const { page, click, openMenu, settle } = await open();
+    await openMenu('add');
+    await click('.kinds button', 'Guestbook');
+    expect(find(page, 'app-box').textContent).toContain('Nobody has written anything yet.');
+    await click('.kinds button', 'Photos');
+    const field = find<HTMLInputElement>(page, 'app-box-form [type=file]');
+    const files = [new File(['x'], 'a.gif', { type: 'image/gif' })];
+    Object.defineProperty(field, 'files', { value: files });
+    field.dispatchEvent(new Event('change'));
+    await answer('POST pictures', aPicture({ id: 3 }), 201);
+    await vi.waitFor(async () => {
+      await settle();
+      expect(find(page, 'app-photo-wall li img').getAttribute('src')).toContain('/3/');
     });
   });
 

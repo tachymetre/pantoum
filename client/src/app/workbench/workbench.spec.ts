@@ -204,6 +204,7 @@ describe('Workbench', () => {
       await answer('POST pictures', aPicture({ id: 8 }), 201);
       await done;
       expect(texts()).toEqual([['One'], ['stories', 'Two']]);
+      expect(TestBed.inject(Notice).message()).toBe('');
     });
 
     it('has room for twelve of them', async () => {

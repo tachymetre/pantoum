@@ -199,6 +199,12 @@ describe('Desk', () => {
     });
   });
 
+  it('shows what others are going to see, except for the stories', async () => {
+    const { desk } = await open();
+    expect(find(desk, '[data-column=side] app-note', 'One')).toBeTruthy();
+    expect(find(desk, '[data-column=main] [inert]').textContent.trim()).toBe('Your stories');
+  });
+
   it('removes boxes, but never the stories', async () => {
     const { desk, settle } = await open();
     expect(desk.querySelector('[aria-label="Remove Stories"]')).toBeNull();
@@ -292,8 +298,13 @@ describe('Desk', () => {
 
       const field = find<HTMLInputElement>(form, '[type=file]');
       const files = [new File(['x'], 'a.gif', { type: 'image/gif' })];
-      Object.defineProperty(field, 'files', { value: files });
+      Object.defineProperties(field, {
+        files: { value: files },
+        value: { value: 'C:\\fakepath\\a.gif', writable: true },
+      });
       field.dispatchEvent(new Event('change'));
+      // Otherwise, nobody could choose the same file again.
+      expect(field.value).toBe('');
       await settle();
       expect(buttonNames()).toContain('One moment…');
       await answer('POST pictures', aPicture({ id: 3 }), 201);
@@ -332,10 +343,31 @@ describe('Desk', () => {
         href: 'https://example.com',
       });
 
-      // Enter means that somebody is done, but not in a text that can have several lines.
-      artist?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      find(form, 'button', 'Done').click();
       await settle();
       expect(desk.querySelector('app-box-form')).toBeNull();
+    });
+
+    it('until somebody presses the enter key', async () => {
+      const { form, desk, settle } = await change(
+        { kind: 'list', items: [{ text: 'Up' }] },
+        'My favourites',
+      );
+      const isStillOpenAfter = async (selector: string, init: KeyboardEventInit = {}) => {
+        const options = { key: 'Enter', bubbles: true, cancelable: true, ...init };
+        find(form, selector).dispatchEvent(new KeyboardEvent('keydown', options));
+        await settle();
+        return desk.querySelector('app-box-form') !== null;
+      };
+      // A list has several lines.
+      expect(await isStillOpenAfter('textarea')).toBe(true);
+      // Here, it picks the first emoji.
+      find(form, 'button', 'Choose a sign').click();
+      await settle();
+      expect(await isStillOpenAfter('app-emoji-picker input')).toBe(true);
+      // Here, it is for the keyboard of a language with more letters than keys.
+      expect(await isStillOpenAfter('label input', { isComposing: true })).toBe(true);
+      expect(await isStillOpenAfter('label input')).toBe(false);
     });
   });
 });
