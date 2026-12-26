@@ -18,7 +18,7 @@ export function protectPage(html: string, response: ServerResponse): string {
     // Posts bring their own colors in style attributes.
     `style-src 'self' 'unsafe-inline'`,
     `img-src 'self' data: blob:`,
-    // Music plays from these, as soon as a visitor asks for it. `boxes/player.ts` has the same list.
+    // Music and videos play from these, as soon as a visitor asks for it. `document/player.ts` has the same list.
     `frame-src https://www.youtube-nocookie.com https://open.spotify.com`,
     `object-src 'none'`,
     `base-uri 'self'`,

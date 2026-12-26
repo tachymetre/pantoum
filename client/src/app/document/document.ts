@@ -1,3 +1,5 @@
+import type { Recording } from './player';
+
 /**
  * The text of a post: a tree of blocks and formatted text. The server has the same rules, in `app/Support/Document.php`.
  */
@@ -6,7 +8,7 @@ export interface StoryDocument {
   readonly content: readonly Block[];
 }
 
-export type Block = TextBlock | List | Divider | PictureBlock;
+export type Block = TextBlock | List | Divider | Figure;
 
 export type TextBlock = Paragraph | Heading | Quote;
 
@@ -61,24 +63,44 @@ export interface Divider {
   readonly attrs?: { readonly look?: DividerLook };
 }
 
+/** What lies on the paper, and is not text. */
+export type Figure = PictureBlock | PlayerBlock;
+
+/** Where a figure is, and how it lies there. */
+export interface Placed extends Sticky {
+  /** In percent of the width of the text. */
+  readonly width?: number | null;
+  /** In degrees, clockwise. */
+  readonly tilt?: number | null;
+  /** The text flows around figures on a side. Others are in the middle, with nothing next to them. */
+  readonly align?: 'left' | 'right' | null;
+}
+
 export interface PictureBlock {
   readonly type: 'picture';
   readonly attrs: PictureAttrs;
 }
 
 /** How a picture looks in a story. The same picture can look different somewhere else. */
-export interface PictureAttrs extends Sticky {
+export interface PictureAttrs extends Placed {
   readonly id: number;
   readonly frame?: Frame | null;
-  /** In percent of the width of the text. */
-  readonly width?: number | null;
-  /** In degrees, clockwise. */
-  readonly tilt?: number | null;
-  /** The text flows around pictures on a side. Others are in the middle, with nothing next to them. */
-  readonly align?: 'left' | 'right' | null;
   readonly caption?: string | null;
   /** What is to be seen, for those who cannot see it. */
   readonly alt?: string | null;
+}
+
+/** Music or a video. */
+export interface PlayerBlock {
+  readonly type: 'player';
+  readonly attrs: PlayerAttrs;
+}
+
+export interface PlayerAttrs extends Placed, Recording {
+  /** What it plays on. */
+  readonly look: PlayerLook;
+  readonly title?: string | null;
+  readonly artist?: string | null;
 }
 
 export type Inline = Text | Break;
@@ -135,6 +157,9 @@ export const FRAMES = ['polaroid', 'tape', 'rounded', 'circle', 'stamp'] as cons
 export type Frame = (typeof FRAMES)[number];
 
 export const MAX_STICKERS = 12;
+
+export const PLAYER_LOOKS = ['television', 'turntable', 'cassette'] as const;
+export type PlayerLook = (typeof PLAYER_LOOKS)[number];
 
 export const MIN_WIDTH = 20;
 export const MAX_TILT = 15;

@@ -1,5 +1,13 @@
 import type { Picture } from '../api/types';
-import type { Block, Inline, ListItem, PictureBlock, Sticker, StoryDocument } from './document';
+import type {
+  Block,
+  Inline,
+  ListItem,
+  PictureBlock,
+  PlayerAttrs,
+  Sticker,
+  StoryDocument,
+} from './document';
 import { elementFor, isWebAddress } from './elements';
 import { dressFigure, makeFigure } from './figure';
 
@@ -15,7 +23,13 @@ import { dressFigure, makeFigure } from './figure';
 export class Renderer {
   private pictures: readonly Picture[] = [];
 
-  constructor(private readonly dom: Document) {}
+  /**
+   * @param makePlayer Builds what plays music and videos. It has to be loaded first, because most stories have none.
+   */
+  constructor(
+    private readonly dom: Document,
+    private readonly makePlayer?: (dom: Document, attrs: PlayerAttrs) => Node,
+  ) {}
 
   render(story: StoryDocument, pictures: readonly Picture[] = []): Node {
     this.pictures = pictures;
@@ -46,7 +60,7 @@ export class Renderer {
 
   private picture({ attrs }: PictureBlock, isUrgent = false): Node {
     const picture = this.pictures.find(({ id }) => id === attrs.id);
-    if (!picture) return this.dom.createTextNode('');
+    if (!picture) return this.nothing();
     const figure = makeFigure(this.dom, picture, isUrgent);
     dressFigure(figure, attrs);
     return figure;
@@ -70,7 +84,13 @@ export class Renderer {
         return this.element('hr', block.attrs?.look);
       case 'picture':
         return this.picture(block);
+      case 'player':
+        return this.makePlayer?.(this.dom, block.attrs) ?? this.nothing();
     }
+  }
+
+  private nothing(): Node {
+    return this.dom.createTextNode('');
   }
 
   private blocks(blocks: readonly (Block | ListItem)[] = []): Node[] {

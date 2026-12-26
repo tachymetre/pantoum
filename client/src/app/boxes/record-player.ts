@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import type { BoxOf } from '../api/types';
 import { isWebAddress } from '../document/elements';
-import { playerFor } from './player';
+import { playerFor } from '../document/player';
 
 /** A song on a turntable. If it is from a service that we know, it plays right here. */
 @Component({
@@ -154,7 +154,7 @@ export class RecordPlayer {
 
   readonly music = input.required<BoxOf<'music'>>();
 
-  protected readonly player = computed(() => playerFor(this.music().href));
+  protected readonly player = computed(() => playerFor({ source: this.music().href ?? '' }));
   /** With another song, it is quiet again. */
   protected readonly isPlaying = linkedSignal({
     source: () => this.player()?.src,
