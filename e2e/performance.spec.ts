@@ -30,7 +30,8 @@ function shifts(page: Page) {
 }
 
 test.describe('performance', () => {
-  for (const path of ['/', '/post/45', '/@sandra-dang']) {
+  // The last one is a story with a video.
+  for (const path of ['/', '/post/45', '/@sandra-dang', '/post/43']) {
     test(`${path} stays small and still`, async ({ page }) => {
       await page.goto(path);
       await hydrated(page);
@@ -63,17 +64,23 @@ test.describe('performance', () => {
   });
 
   test('visitors who come back only load the page itself', async ({ page }) => {
+    const files = (areNew: boolean) =>
+      page.evaluate(
+        (areNew) =>
+          (performance.getEntriesByType('resource') as PerformanceResourceTiming[])
+            .filter(({ transferSize }) => !areNew || transferSize > 0)
+            .map(({ name }) => name),
+        areNew,
+      );
     await page.goto('/');
     await hydrated(page);
     await page.waitForLoadState('networkidle');
+    const known = await files(false);
     await page.goto('/?tag=travel');
     await page.goto('/');
     await page.waitForLoadState('networkidle');
-    const sent = await page.evaluate(() =>
-      (performance.getEntriesByType('resource') as PerformanceResourceTiming[])
-        .filter(({ transferSize }) => transferSize > 0)
-        .map(({ name }) => name),
-    );
-    expect(sent).toEqual([]);
+    // In the meantime, another test may have published a story with a picture.
+    const isNews = (name: string) => name.includes('/storage/') && !known.includes(name);
+    expect((await files(true)).filter((name) => !isNews(name))).toEqual([]);
   });
 });
