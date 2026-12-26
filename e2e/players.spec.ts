@@ -4,10 +4,10 @@ import { expect, hydrated, publish, pull, signUp, test, unique } from './fixture
 const CLIP = 'https://youtu.be/dQw4w9WgXcQ?t=42';
 const TRACK = 'open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC';
 
-/** Stands in for YouTube and Spotify, and remembers what they have been asked for. */
+/** Stands in for the players of YouTube and Spotify, and remembers what they have been asked for. */
 async function listenIn(page: Page): Promise<string[]> {
   const asked: string[] = [];
-  await page.route(/youtube|spotify/, (route) => {
+  await page.route(/youtube-nocookie\.com|spotify\.com/, (route) => {
     asked.push(route.request().url());
     return route.fulfill({ contentType: 'text/html', body: '<title>Song</title>Playing' });
   });
@@ -50,13 +50,16 @@ test.describe('music and videos', () => {
     await page.keyboard.press('Enter');
     await paste(CLIP);
 
+    // Nobody has to type what it is called.
+    await expect(players.getByRole('link')).toHaveText('Never Gonna Give You Up');
     // The player is selected already, so its panel is there.
     const panel = page.getByRole('group', { name: 'Music or video' });
-    await panel.getByLabel('Name of the song or video').fill('Never Gonna Give You Up');
-    await panel.getByLabel('Artist').fill('Rick Astley');
+    await expect(panel.getByLabel('Name of the song or video')).toHaveValue(
+      'Never Gonna Give You Up',
+    );
+    await expect(panel.getByLabel('Artist')).toHaveValue('Rick Astley');
     await panel.getByRole('slider', { name: 'Size' }).fill('60');
     await panel.getByRole('slider', { name: 'Tilt' }).fill('-5');
-    await expect(players).toContainText('Never Gonna Give You Up');
     // A click selects it, and does not play anything.
     await players.click();
     const title = unique('Loud');
@@ -96,6 +99,7 @@ test.describe('music and videos', () => {
     await address.press('Enter');
     await expect(address).toBeHidden();
     await expect(players).toHaveClass(/turntable/);
+    await expect(players).toContainText('Never Gonna Give You UpRick Astley');
 
     const kinds = () => story.locator('> *').evaluateAll((all) => all.map((one) => one.tagName));
     await expect.poll(kinds).toEqual(['P', 'FIGURE', 'P']);
@@ -106,6 +110,33 @@ test.describe('music and videos', () => {
     await expect(story.locator('> *')).toHaveText([/Play from Spotify/, 'Loud', 'First', '']);
     for (let i = 0; i < 3; i++) await page.keyboard.press('Control+z');
     await expect(players).toHaveCount(0);
+  });
+
+  test('have whatever name their author likes', async ({ page }) => {
+    const { players, paste } = await open(page);
+    // Whoever is fast enough does not get another one.
+    await page.route('**/api/v1/recordings/**', async (route) => {
+      await page.getByLabel('Name of the song or video').fill('Our song');
+      await route.continue();
+    });
+    const answered = page.waitForResponse('**/api/v1/recordings/**');
+    await paste(CLIP);
+    await answered;
+    await page.getByLabel('Artist').fill('You and me');
+    await page.getByLabel('Artist').press('Enter');
+    await expect(players).toContainText('Our songYou and me');
+    await expect(page.getByLabel('Name of the song or video')).toHaveValue('Our song');
+  });
+
+  test.describe(() => {
+    test.use({ allowedErrors: /status of 404/ });
+
+    test('tell their author at once if they do not play here', async ({ page }) => {
+      const { players, paste } = await open(page);
+      await paste('https://youtu.be/AAAAAAAAAAA');
+      await expect(page.getByText('YouTube does not let anybody play this here.')).toBeVisible();
+      await expect(players).toHaveCount(1);
+    });
   });
 
   test('can be another device, but not too small', async ({ page }) => {

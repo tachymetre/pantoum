@@ -86,7 +86,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
     test('music and videos are accessible', async ({ page }) => {
       // What YouTube puts into its frame is up to YouTube.
       const body = '<html lang="en"><title>Song</title><main><h1>Song</h1></main>';
-      await page.route(/youtube/, (route) => route.fulfill({ contentType: 'text/html', body }));
+      await page.route(/youtube-nocookie\.com/, (route) =>
+        route.fulfill({ contentType: 'text/html', body }),
+      );
       const content = ['television', 'turntable', 'cassette'].map((look) => ({
         type: 'player',
         attrs: { source: 'youtube/dQw4w9WgXcQ', look, title: `On a ${look}`, artist: 'Somebody' },

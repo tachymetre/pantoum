@@ -179,14 +179,16 @@ test.describe('boxes', () => {
 
   test('play music, but only if somebody wants to hear it', async ({ page }) => {
     const asked: string[] = [];
-    await page.route(/youtube/, (route) => {
+    await page.route(/youtube-nocookie\.com/, (route) => {
       asked.push(route.request().url());
       return route.fulfill({ contentType: 'text/html', body: '<title>Song</title>Playing' });
     });
     const { add, done, save } = await openWorkbench(page, 'Dee Jay');
     await add('Music');
-    await page.getByLabel('Song').fill('Never Gonna Give You Up');
-    await page.getByLabel('Artist').fill('Rick Astley');
+    await page.getByLabel('Web address').fill('https://youtu.be/dQw4w9WgXcQ');
+    // Nobody has to type what it is called.
+    await expect(page.getByLabel('Song')).toHaveValue('Never Gonna Give You Up');
+    await expect(page.getByLabel('Artist')).toHaveValue('Rick Astley');
     await page.getByLabel('Web address').fill('youtu.be');
     await done();
     await page.getByRole('button', { name: 'Save my page' }).click();

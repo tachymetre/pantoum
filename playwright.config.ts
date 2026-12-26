@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 import { resolve } from 'node:path';
 
 const API_PORT = 8100;
+const SERVICES_PORT = 8101;
 const WEB_PORT = 4100;
 const OFFLINE_PORT = 4101;
 
@@ -30,6 +31,13 @@ export default defineConfig({
   ],
   webServer: [
     {
+      name: 'YouTube and Spotify',
+      command: 'node e2e/services.ts',
+      env: { PORT: `${SERVICES_PORT}` },
+      url: `http://127.0.0.1:${SERVICES_PORT}/`,
+      reuseExistingServer: false,
+    },
+    {
       name: 'API',
       cwd: 'server',
       command: [
@@ -52,6 +60,8 @@ export default defineConfig({
         DB_CONNECTION: 'sqlite',
         DB_DATABASE: resolve('server/database/e2e.sqlite'),
         PHP_CLI_SERVER_WORKERS: '4',
+        SPOTIFY_URL: `http://127.0.0.1:${SERVICES_PORT}`,
+        YOUTUBE_URL: `http://127.0.0.1:${SERVICES_PORT}`,
       },
       url: `http://127.0.0.1:${API_PORT}/up`,
       // This is where PHP writes its access log.
