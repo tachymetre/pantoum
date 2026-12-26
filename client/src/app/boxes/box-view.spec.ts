@@ -69,6 +69,7 @@ describe('a box', () => {
     expect(list.section.textContent).toContain('Click me');
     expect(list.section.querySelector('a')).toBeNull();
     const music = await show({ kind: 'music', song: 'La La La', href });
+    expect(music.section.textContent).toContain('La La La');
     expect(music.section.querySelector('a, button')).toBeNull();
   });
 
@@ -96,14 +97,18 @@ describe('a box', () => {
       const player = find<HTMLIFrameElement>(section, 'iframe');
       expect(player.src).toMatch(/^https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ\?/);
       expect(player.title).toBe('Never Gonna Give You Up');
-      expect(find(section, '.turntable').className).toContain('is-playing');
+      expect(find(section, '.turntable').classList).toContain('is-on');
 
       find(section, 'button', 'Stop').click();
       await settle();
       expect(section.querySelector('iframe')).toBeNull();
 
-      // Another record starts silently.
+      // When something else on the page changes, the song goes on. But another record starts silently.
       find(section, 'button', 'Play from YouTube').click();
+      await settle();
+      fixture.componentRef.setInput('box', { ...song });
+      await settle();
+      expect(section.querySelector('iframe')).not.toBeNull();
       fixture.componentRef.setInput('box', { ...song, href: 'https://youtu.be/xxxxxxxxxxx' });
       await settle();
       expect(section.querySelector('iframe')).toBeNull();
