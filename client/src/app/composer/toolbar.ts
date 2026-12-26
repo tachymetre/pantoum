@@ -24,6 +24,7 @@ import {
   SIZES,
 } from '../document/document';
 import { Icon } from '../ui/icon';
+import { AddressForm } from './address-form';
 import { insertBlocks } from './blocks';
 import type { Editor } from './editor';
 import { editorIcons } from './editor-icons';
@@ -40,7 +41,7 @@ import {
   toggle,
   toggleList,
 } from './formats';
-import { LinkForm } from './link-form';
+import { newPlayer } from './new-player';
 import { schema } from './schema';
 import { PICTURE_TYPES } from './shrink';
 import { addSticker } from './stickers';
@@ -53,7 +54,7 @@ const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigat
 /** All that an author can do to a text. Until the editor is there, everything is disabled. */
 @Component({
   selector: 'app-toolbar',
-  imports: [EmojiPicker, Icon, LinkForm, ToolMenu],
+  imports: [AddressForm, EmojiPicker, Icon, ToolMenu],
   templateUrl: './toolbar.html',
   // The menus have the same buttons.
   styleUrl: './toolbar.css',
@@ -111,6 +112,8 @@ export class Toolbar {
   protected readonly sizes = SIZES;
   protected readonly effects = EFFECTS;
   protected readonly dividers = DIVIDER_LOOKS;
+
+  protected readonly isPlayable = (address: string) => newPlayer(address) !== null;
 
   /** The last pen is still in the hand. */
   private readonly pen = signal<{ readonly color: Color; readonly look: HighlightLook }>({
@@ -176,6 +179,10 @@ export class Toolbar {
     this.pictures.emit([...(field.files ?? [])]);
     // Otherwise, nothing would happen when the same picture is chosen again.
     field.value = '';
+  }
+
+  protected addPlayer(address: string): void {
+    this.editor()?.addPlayer(address);
   }
 
   protected clear(): void {

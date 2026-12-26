@@ -17,7 +17,7 @@ import { messageOf } from '../api/errors';
 import { PicturesApi } from '../api/pictures-api';
 import type { Picture } from '../api/types';
 import type { StoryDocument } from '../document/document';
-import { hasNotes } from '../document/story';
+import { hasNotes, isHandwritten } from '../document/story';
 import { Fonts } from '../look/fonts';
 import { followPointer } from '../ui/dragging';
 import { Icon } from '../ui/icon';
@@ -34,7 +34,7 @@ import { StickerLayer } from './sticker-layer';
   selector: 'app-composer',
   imports: [Icon, StickerLayer],
   templateUrl: './composer.html',
-  styleUrls: ['../document/story.css', './composer.css'],
+  styleUrls: ['../document/story.css', '../document/player.css', './composer.css'],
   encapsulation: ViewEncapsulation.None,
   host: { class: 'composer' },
 })
@@ -92,7 +92,10 @@ export class Composer {
     });
 
     effect(() => {
-      if (this.editor()?.picture()?.frame === 'polaroid') fonts.load('hand');
+      const figure = this.editor()?.figure();
+      // Next, somebody may write something below their polaroid.
+      const isPolaroid = figure?.type === 'picture' && figure.attrs.frame === 'polaroid';
+      if (isPolaroid || (figure && isHandwritten(figure))) fonts.load('hand');
     });
 
     afterRenderEffect({

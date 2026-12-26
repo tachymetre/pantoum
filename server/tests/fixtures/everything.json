@@ -70,6 +70,20 @@
       }
     },
     { "type": "picture", "attrs": { "id": 2 } },
+    {
+      "type": "player",
+      "attrs": {
+        "source": "youtube/dQw4w9WgXcQ",
+        "start": 42,
+        "look": "television",
+        "tilt": 2,
+        "width": 80,
+        "align": "right",
+        "title": "Never Gonna Give You Up",
+        "artist": "Rick Astley"
+      }
+    },
+    { "type": "player", "attrs": { "source": "spotify/track/4cOdK2wGLETKBW3PvgPWqT", "look": "cassette" } },
     { "type": "divider", "attrs": { "look": "stars" } },
     { "type": "divider" },
     { "type": "paragraph" }

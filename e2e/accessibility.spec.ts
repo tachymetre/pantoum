@@ -69,7 +69,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await logIn(page);
       await page.goto('/write');
       const menus = page.getByRole('toolbar').locator('.tool[popovertarget]:enabled');
-      await expect(menus).toHaveCount(9);
+      await expect(menus).toHaveCount(10);
       for (const menu of await menus.all()) {
         await menu.click();
         await expect(page.locator('.panel:popover-open')).toHaveCount(1);
@@ -81,6 +81,31 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const id = await publishEverything(page);
       await page.goto(`/post/${id}`);
       await expectNoViolations(page);
+    });
+
+    test('music and videos are accessible', async ({ page }) => {
+      // What YouTube puts into its frame is up to YouTube.
+      const body = '<html lang="en"><title>Song</title><main><h1>Song</h1></main>';
+      await page.route(/youtube/, (route) => route.fulfill({ contentType: 'text/html', body }));
+      const content = ['television', 'turntable', 'cassette'].map((look) => ({
+        type: 'player',
+        attrs: { source: 'youtube/dQw4w9WgXcQ', look, title: `On a ${look}`, artist: 'Somebody' },
+      }));
+      await signUp(page);
+      const { id } = await publish(page, unique('Loud'), { type: 'doc', content });
+      await page.goto(`/post/${id}`);
+      await expectNoViolations(page, 'app-story');
+      for (const button of await page.getByRole('button', { name: /^Play from YouTube/ }).all()) {
+        await button.click();
+        await expect(page.locator('app-story iframe')).toHaveCount(1);
+        await expectNoViolations(page, 'app-story');
+        await page.getByRole('button', { name: /^Stop/ }).click();
+      }
+
+      await page.goto(`/post/${id}/edit`);
+      await page.locator('.composer .player').first().click();
+      await expect(page.getByRole('group', { name: 'Music or video' })).toBeVisible();
+      await expectNoViolations(page, 'main');
     });
 
     test('the page to change a profile is accessible', async ({ page }) => {

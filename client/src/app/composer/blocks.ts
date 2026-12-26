@@ -115,6 +115,17 @@ export function insertInto(tr: Transaction, ...blocks: EditorNode[]): Transactio
   return tr.setSelection(Selection.near(tr.doc.resolve(behind))).scrollIntoView();
 }
 
+/** Puts a figure below the cursor, and selects it: its author probably wants to change its looks now. */
+export function insertFigure(figure: EditorNode): Command {
+  return ({ tr }, dispatch) => {
+    insertInto(tr, figure);
+    const block = tr.selection.$from.index(0) - 1;
+    tr.setSelection(NodeSelection.create(tr.doc, positionOf(tr.doc, block)));
+    dispatch?.(tr.scrollIntoView());
+    return true;
+  };
+}
+
 export function insertBlocks(...blocks: EditorNode[]): Command {
   return ({ tr }, dispatch) => {
     dispatch?.(insertInto(tr, ...blocks));

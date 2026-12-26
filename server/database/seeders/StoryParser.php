@@ -10,6 +10,7 @@ use Closure;
  *
  *     ## Heading        - item   1. item        > quote        --- stars
  *     ![picture] width=50 tilt=-3 frame=tape align=left caption="…" alt="…"
+ *     %[youtube/…] look=television width=80 title="…" artist="…"
  *
  *     @🦄 90 20 96 -12        (a sticker on the block above: x, y, size and tilt)
  *     **bold**  _italic_  {marker-yellow|highlighted}  {huge rainbow bold|all at once}
@@ -73,7 +74,8 @@ final class StoryParser
             str_starts_with($text, '---') => ['type' => 'divider', 'attrs' => ['look' => trim(substr($text, 3)) ?: null]],
             str_starts_with($text, '- ') => $this->list('bulletList', $text),
             str_starts_with($text, '1. ') => $this->list('orderedList', $text),
-            str_starts_with($text, '![') => $this->picture($text),
+            preg_match('/^!\[(\w+)\]/', $text, $name) === 1 => $this->figure('picture', ['id' => ($this->pictureId)($name[1])], $text),
+            preg_match('/^%\[(\S+)\]/', $text, $name) === 1 => $this->figure('player', ['source' => $name[1]], $text),
             default => $this->line('paragraph', $text),
         };
     }
@@ -106,21 +108,19 @@ final class StoryParser
     }
 
     /**
+     * @param  array<string, int|string>  $attributes
      * @return array{type: string, attrs?: array<string, mixed>, content?: list<mixed>}
      */
-    private function picture(string $text): array
+    private function figure(string $type, array $attributes, string $text): array
     {
-        preg_match('/^!\[(\w+)\]/', $text, $name);
         preg_match_all('/(\w+)=(?:"([^"]*)"|(\S+))/', $text, $pairs, PREG_SET_ORDER);
-
-        $attributes = ['id' => ($this->pictureId)($name[1] ?? '')];
 
         foreach ($pairs as $pair) {
             $value = $pair[3] ?? $pair[2] ?? '';
             $attributes[$pair[1]] = is_numeric($value) ? (int) $value : $value;
         }
 
-        return ['type' => 'picture', 'attrs' => $attributes];
+        return ['type' => $type, 'attrs' => $attributes];
     }
 
     /**

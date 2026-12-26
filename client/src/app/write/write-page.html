@@ -19,8 +19,8 @@
         {{ isNew() ? 'Publish' : 'Save the changes' }}
       </button>
       @if (composer.editor(); as editor) {
-        @if (editor.picture(); as picture) {
-          <app-picture-panel [editor]="editor" [picture]="picture" />
+        @if (editor.figure(); as figure) {
+          <app-figure-panel [editor]="editor" [figure]="figure" />
         }
       }
     </div>

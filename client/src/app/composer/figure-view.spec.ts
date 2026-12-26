@@ -1,4 +1,4 @@
-import { tiltAt, widthAt } from './picture-view';
+import { tiltAt, widthAt } from './figure-view';
 
 /** A text of 600 pixels, and a picture of 300 pixels in its middle. */
 const text = new DOMRect(100, 0, 600, 1000);
@@ -17,7 +17,11 @@ describe('pulling at a picture', () => {
     [190, 'right', 60],
     [540, 'right', 20],
   ] as const)('to %i pixels (%s) makes it %i percent wide', (x, align, width) => {
-    expect(widthAt(x, align, picture, text)).toBe(width);
+    expect(widthAt(x, align, picture, text, 20)).toBe(width);
+  });
+
+  it('does not make it smaller than possible', () => {
+    expect(widthAt(410, null, picture, text, 40)).toBe(40);
   });
 
   it.each([

@@ -1,7 +1,7 @@
 /* What authors can make of their text. Colors come in pairs, for light and dark paper, so they can always be read. */
 
 .story {
-  /* Pictures that float must not hang out of it at the end. */
+  /* Figures that float must not hang out of it at the end. */
   display: flow-root;
   font-size: 1.125rem;
   line-height: 1.7;
@@ -94,39 +94,39 @@
   text-underline-offset: 0.15em;
 }
 
-/* Pictures */
+/* Figures: pictures, and everything that plays music and videos. Those have a file of their own, `player.css`. */
 
-.story .picture {
+.story figure {
   display: flow-root;
   width: var(--width);
   margin-inline: auto;
 }
 
-.story .picture.left {
+.story figure.left {
   float: left;
   margin: 0.4em 1.5em 0.75em 0;
 }
 
-.story .picture.right {
+.story figure.right {
   float: right;
   margin: 0.4em 0 0.75em 1.5em;
 }
 
-/* The text next to a picture begins at the same height. */
-.story > .picture:is(.left, .right):first-child + * {
+/* The text next to a figure begins at the same height. */
+.story > figure:is(.left, .right):first-child + * {
   margin-block-start: 0;
 }
 
 /* Things that lie around need some more space, except where there is a lot of it already. */
-.story > .picture:is(.polaroid, .tape, .stamp):not(.left, .right) {
+.story > :is(.polaroid, .tape, .stamp, .player):not(.left, .right) {
   margin-block: 2em;
 }
 
-.story > .picture:is(.polaroid, .tape, .stamp):not(.left, .right):first-child {
+.story > :is(.polaroid, .tape, .stamp, .player):not(.left, .right):first-child {
   margin-block-start: 0;
 }
 
-.story > .picture:is(.polaroid, .tape, .stamp):not(.left, .right):last-child {
+.story > :is(.polaroid, .tape, .stamp, .player):not(.left, .right):last-child {
   margin-block-end: 0;
 }
 
@@ -137,8 +137,8 @@
   }
 }
 
-/* What does not flow around pictures starts below them. */
-.story > :is(hr, .picture:not(.left, .right)) {
+/* What does not flow around figures starts below them. */
+.story > :is(hr, figure:not(.left, .right)) {
   clear: both;
 }
 
