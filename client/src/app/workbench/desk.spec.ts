@@ -355,7 +355,7 @@ describe('Desk', () => {
         { kind: 'music', song: 'La mer' },
         'Music',
       );
-      const [title, song, artist, address] = form.querySelectorAll('input');
+      const [title, address, song, artist] = form.querySelectorAll('input');
       const type = (field: HTMLInputElement | undefined, value: string) => {
         if (!field) throw new Error('A field is missing.');
         field.value = value;
@@ -382,6 +382,26 @@ describe('Desk', () => {
       find(form, 'button', 'Done').click();
       await settle();
       expect(desk.querySelector('app-box-form')).toBeNull();
+    });
+
+    it('music, with a name that nobody has to type', async () => {
+      const { current, form, settle } = await change({ kind: 'music', song: '' }, 'Music');
+      const [, address, song, artist] = form.querySelectorAll('input');
+      if (!address) throw new Error('A field is missing.');
+      address.value = 'https://youtu.be/dQw4w9WgXcQ';
+      address.dispatchEvent(new Event('input'));
+      const name = { title: 'Never Gonna Give You Up', artist: 'Rick Astley' };
+      await answer('GET recordings/youtube/dQw4w9WgXcQ', name);
+      await vi.waitFor(async () => {
+        await settle();
+        expect([song?.value, artist?.value]).toEqual(['Never Gonna Give You Up', 'Rick Astley']);
+      });
+      expect(current()).toEqual({
+        kind: 'music',
+        song: 'Never Gonna Give You Up',
+        artist: 'Rick Astley',
+        href: 'https://youtu.be/dQw4w9WgXcQ',
+      });
     });
 
     it('until somebody presses the enter key', async () => {

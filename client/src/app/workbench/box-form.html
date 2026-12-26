@@ -108,6 +108,20 @@
   }
   @case ('music') {
     <label>
+      Web address
+      <input
+        inputmode="url"
+        [attr.maxlength]="max.address"
+        autocomplete="off"
+        placeholder="https://"
+        [value]="box.href ?? ''"
+        (input)="setAddress(valueOf($event))"
+      />
+    </label>
+    <p class="hint">
+      Songs from YouTube and Spotify play right on your page, and bring their names along.
+    </p>
+    <label>
       Song
       <input
         [attr.maxlength]="max.song"
@@ -125,18 +139,6 @@
         (input)="type({ artist: valueOf($event) })"
       />
     </label>
-    <label>
-      Web address
-      <input
-        inputmode="url"
-        [attr.maxlength]="max.address"
-        autocomplete="off"
-        placeholder="https://"
-        [value]="box.href ?? ''"
-        (input)="type({ href: valueOf($event) })"
-      />
-    </label>
-    <p class="hint">Songs from YouTube and Spotify play right on your page.</p>
   }
 }
 @if (bench.problem(); as problem) {

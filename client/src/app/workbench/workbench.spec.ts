@@ -173,6 +173,95 @@ describe('Workbench', () => {
     expect(bench.open()).toBe(idOf(1));
   });
 
+  describe('with a song', () => {
+    const [VIDEO, OTHER] = ['https://youtu.be/dQw4w9WgXcQ', 'https://youtu.be/9bZkp7q19f0'];
+    const songs = () =>
+      bench.boxes().side.map((box) => (box.kind === 'music' ? [box.song, box.artist] : []));
+    const enter = (href: string) => {
+      bench.change(idOf(0), { href }, true);
+      return bench.nameSong(idOf(0));
+    };
+    const answerWith = (title: string, artist: string | null, video = 'dQw4w9WgXcQ') =>
+      answer(`GET recordings/youtube/${video}`, { title, artist });
+
+    beforeEach(() => {
+      bench.start({ boxes: { side: [], main: [] }, pictures: [] });
+      bench.add('music');
+    });
+
+    it('fills in its name, together with the address', async () => {
+      const done = enter(VIDEO);
+      await answerWith('Rain', 'Somebody');
+      await done;
+      expect(songs()).toEqual([['Rain', 'Somebody']]);
+      bench.undo();
+      expect(bench.arrangement().side[0]?.box).toEqual({ kind: 'music', song: '' });
+      bench.redo();
+      expect(songs()).toEqual([['Rain', 'Somebody']]);
+    });
+
+    it('is complete as soon as it has a name', async () => {
+      const done = enter(VIDEO);
+      expect(bench.check()).toBe(false);
+      expect(bench.problem()).toBe('Please tell us which song this is.');
+      await answerWith('Rain', null);
+      await done;
+      expect(bench.problem()).toBeNull();
+      expect(bench.check()).toBe(true);
+    });
+
+    it('needs no name if somebody has written one', async () => {
+      bench.change(idOf(0), { song: 'Ours' }, true);
+      await enter(VIDEO);
+      bench.change(idOf(0), { song: '' }, true);
+      bench.change(idOf(0), { artist: 'Us' }, true);
+      await enter(OTHER);
+      expect(songs()).toEqual([['', 'Us']]);
+    });
+
+    it('does not mind if somebody is faster', async () => {
+      const done = enter(VIDEO);
+      bench.change(idOf(0), { song: 'Ou' }, true);
+      await answerWith('Rain', 'Somebody');
+      await done;
+      expect(songs()).toEqual([['Ou', undefined]]);
+    });
+
+    it('takes the name of the latest address', async () => {
+      const [first, second] = [enter(VIDEO), enter(OTHER)];
+      await answerWith('Sun', null, '9bZkp7q19f0');
+      await answerWith('Rain', 'Somebody');
+      await Promise.all([first, second]);
+      expect(songs()).toEqual([['Sun', undefined]]);
+      // Now that one has a name, but nobody has typed it.
+      const third = enter(VIDEO);
+      await answerWith('Rain', 'Somebody');
+      await third;
+      expect(songs()).toEqual([['Rain', 'Somebody']]);
+      bench.change(idOf(0), { artist: 'Us' }, true);
+      await enter(OTHER);
+      expect(songs()).toEqual([['Rain', 'Us']]);
+    });
+
+    it('may be gone before anybody knows its name', async () => {
+      const done = enter(VIDEO);
+      bench.remove(idOf(0));
+      await answerWith('Rain', 'Somebody');
+      await done;
+      expect(songs()).toEqual([]);
+    });
+
+    it('can come from anywhere, but only some places tell its name', async () => {
+      await enter('https://example.com/song.mp3');
+      const done = enter(VIDEO);
+      await answer('GET recordings/youtube/dQw4w9WgXcQ', null, 502);
+      await done;
+      expect(songs()).toEqual([['', undefined]]);
+      bench.add('note');
+      await bench.nameSong(idOf(0));
+    });
+  });
+
   describe('with photos', () => {
     const file = (name: string) => new File(['x'], name, { type: 'image/gif' });
     const picturesOf = (index: number) => {

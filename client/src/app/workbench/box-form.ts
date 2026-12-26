@@ -81,6 +81,11 @@ export class BoxForm {
     this.bench.change(this.item().id, changes, true);
   }
 
+  protected setAddress(href: string): void {
+    this.type({ href });
+    void this.bench.nameSong(this.item().id);
+  }
+
   protected choosePhotos(event: Event): void {
     const field = event.target as HTMLInputElement;
     void this.bench.addPhotos(this.item().id, [...(field.files ?? [])]);

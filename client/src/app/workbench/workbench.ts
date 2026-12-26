@@ -4,6 +4,8 @@ import { messageOf } from '../api/errors';
 import { PicturesApi } from '../api/pictures-api';
 import type { Box, Boxes, BoxOf, Picture, Profile } from '../api/types';
 import { PictureError, shrink } from '../composer/shrink';
+import { recordingAt } from '../document/player';
+import { RecordingNames } from '../document/recording-names';
 import { Notice } from '../ui/notice';
 import {
   across,
@@ -34,6 +36,7 @@ export const ABOUT = 0;
 @Injectable()
 export class Workbench {
   private readonly api = inject(PicturesApi);
+  private readonly names = inject(RecordingNames);
   private readonly notice = inject(Notice);
 
   private readonly current = signal<Arrangement>({ side: [], main: [] });
@@ -44,6 +47,8 @@ export class Workbench {
   private lastId = ABOUT;
   /** The field that somebody is typing into. */
   private field: string | null = null;
+  /** The names of songs that nobody has typed. */
+  private readonly found = new Map<number, Pick<BoxOf<'music'>, 'song' | 'artist'>>();
 
   readonly arrangement = this.current.asReadonly();
   /** All pictures that are known. Not all of them need to be on the page. */
@@ -150,6 +155,32 @@ export class Workbench {
     } finally {
       this.uploads.update((count) => count - 1);
     }
+  }
+
+  /** Fills in what the song at an address is called, unless the author has a name for it. */
+  async nameSong(id: number): Promise<void> {
+    const href = this.songToName(id)?.href;
+    const recording = recordingAt(href);
+    if (!recording) return;
+    const name = await this.names.find(recording.source);
+    // In the meantime, there may be another address, or a name.
+    if (!name || this.songToName(id)?.href !== href) return;
+    const { title: song, artist } = name;
+    const found = { song, artist: artist ?? '' };
+    this.found.set(id, found);
+    // It belongs to the address, so both of them are a single step.
+    this.arrange((all) => withBox(all, id, (box) => ({ ...box, ...found })), this.field);
+    this.problem.set(null);
+  }
+
+  /** The song in a box, if nobody has typed its name yet. Until then, another address brings another name along. */
+  private songToName(id: number): BoxOf<'music'> | null {
+    const box = this.items().find((item) => item.id === id)?.box;
+    if (box?.kind !== 'music') return null;
+    const { song, artist = '' } = box;
+    const found = this.found.get(id);
+    const isFound = song === found?.song && artist === found.artist;
+    return isFound || (song + artist).trim() === '' ? box : null;
   }
 
   /** Takes a photo off the wall. */
