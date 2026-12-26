@@ -161,7 +161,8 @@ export const MAX_STICKERS = 12;
 export const PLAYER_LOOKS = ['television', 'turntable', 'cassette'] as const;
 export type PlayerLook = (typeof PLAYER_LOOKS)[number];
 
-export const MIN_WIDTH = 20;
+/** Smaller players would have no room for their buttons. */
+export const MIN_WIDTH = { picture: 20, player: 40 } as const;
 export const MAX_TILT = 15;
 
 export const DIVIDER_LOOKS = ['dots', 'wave', 'stars', 'hearts', 'flowers'] as const;

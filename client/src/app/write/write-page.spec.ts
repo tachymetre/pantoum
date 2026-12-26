@@ -2,11 +2,20 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { answer, fill, find, logIn, provideApp, visit } from '../../testing/app';
 import { aPost, aStory, SANDRA } from '../../testing/data';
+import type { PostDraft } from '../api/types';
 import { Drafts } from './drafts';
+
+/** jsdom does not know how to open panels. */
+const toggled = (newState: string) => Object.assign(new Event('toggle'), { newState });
 
 describe('the page to write', () => {
   beforeEach(() => {
     localStorage.clear();
+    Object.assign(HTMLElement.prototype, {
+      hidePopover(this: HTMLElement) {
+        this.dispatchEvent(toggled('closed'));
+      },
+    });
     // jsdom has no layout, but the editor wants to scroll to the cursor.
     Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
     Range.prototype.getBoundingClientRect = () => new DOMRect();
@@ -110,6 +119,92 @@ describe('the page to write', () => {
     find(page, '[aria-label^=Undo]').click();
     await settle();
     expect(story.querySelector('ul')).toBeNull();
+  });
+
+  describe('has music and videos', () => {
+    const address = 'https://youtu.be/dQw4w9WgXcQ?t=42';
+    const publish = async (page: HTMLElement) => {
+      fill(page, '#title', 'Song of the day');
+      find(page, 'button', 'Publish').click();
+      const { request } = await answer('POST posts', aPost({ id: 8 }), 201);
+      return (request.body as PostDraft).body.content;
+    };
+
+    it('when somebody pastes an address', async () => {
+      const { page, story, write, settle } = await open();
+      write(address);
+      await settle();
+      expect(find(story, 'figure').className).toBe('player television ProseMirror-selectednode');
+      // Whoever has just added it can dress it now.
+      const panel = find(page, 'app-figure-panel');
+      expect(panel.ariaLabel ?? panel.getAttribute('aria-label')).toBe('Music or video');
+      fill(panel, '[name=title]', ' Never Gonna Give You Up ');
+      expect(find(story, '.name').textContent).toBe('Never Gonna Give You Up');
+      find(panel, '[name=title]').dispatchEvent(new Event('change'));
+      const device = find(panel, '[title=Device]');
+      expect(device.getAttribute('aria-label')).toBe('Device: television');
+      device.click();
+      find(panel, '[popover]').dispatchEvent(toggled('open'));
+      await settle();
+      find(panel, 'button', 'record player').click();
+      await settle();
+      expect(find<HTMLInputElement>(panel, '[name=width]').value).toBe('70');
+      find(panel, '[aria-label^="On the right"]').click();
+      expect(await publish(page)).toEqual([
+        {
+          type: 'player',
+          attrs: {
+            source: 'youtube/dQw4w9WgXcQ',
+            start: 42,
+            look: 'turntable',
+            title: 'Never Gonna Give You Up',
+            width: 45,
+            align: 'right',
+          },
+        },
+        { type: 'paragraph' },
+      ]);
+    });
+
+    it('one below the other', async () => {
+      const { page, write } = await open();
+      write(address);
+      write('https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC');
+      expect(await publish(page)).toMatchObject([
+        { type: 'player', attrs: { look: 'television' } },
+        { type: 'player', attrs: { look: 'turntable' } },
+        { type: 'paragraph' },
+      ]);
+    });
+
+    it('but not in the middle of a text', async () => {
+      const { page, story, write } = await open();
+      write('Listen to ');
+      write(address);
+      expect(story.querySelector('figure')).toBeNull();
+      expect(await publish(page)).toEqual(aStory(`Listen to ${address}`).content);
+    });
+
+    it('and tells when an address does not lead to any', async () => {
+      const { page, story, settle } = await open();
+      find(page, '#menu-player').dispatchEvent(toggled('open'));
+      await settle();
+      const panel = find(page, '#menu-player');
+      fill(panel, 'input', 'example.com');
+      find(panel, 'button', 'Add it').click();
+      await settle();
+      expect(find(panel, '[role=alert]').textContent).toBe(
+        'Only songs and videos on YouTube or Spotify can play here.',
+      );
+      fill(panel, 'input', 'open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC');
+      await settle();
+      expect(panel.querySelector('[role=alert]')).toBeNull();
+      find(panel, 'button', 'Add it').click();
+      await settle();
+      expect(find(story, 'figure').className).toContain('player turntable');
+      // Nobody plays anything while they write.
+      expect(find<HTMLButtonElement>(story, 'figure button').tabIndex).toBe(-1);
+    });
   });
 
   describe('keeps drafts', () => {

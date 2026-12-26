@@ -18,6 +18,7 @@ import {
   type StoryDocument,
 } from '../document/document';
 import { elementFor, isWebAddress } from '../document/elements';
+import { newPlayer } from './new-player';
 
 const ALIGNMENTS = ['center', 'right'];
 
@@ -68,6 +69,32 @@ function textBlock(
   };
 }
 
+/**
+ * Something that is not text. What it looks like is up to the `FigureView`. This is only for copying and pasting inside of
+ * the editor.
+ */
+function figure(name: string, needs: readonly string[], ...has: readonly string[]): NodeSpec {
+  const optional = [...has, 'width', 'tilt', 'align', 'stickers'];
+  return {
+    group: 'block',
+    atom: true,
+    attrs: Object.fromEntries([
+      ...needs.map((attribute) => [attribute, {}] as const),
+      ...optional.map((attribute) => [attribute, { default: null }] as const),
+    ]),
+    parseDOM: [
+      {
+        tag: `figure[data-${name}]`,
+        getAttrs: ({ dataset }) => JSON.parse(dataset[name] ?? '{}') as Attrs,
+      },
+    ],
+    toDOM: ({ attrs }) => ['figure', { [`data-${name}`]: JSON.stringify(attrs) }],
+  };
+}
+
+const picture = figure('picture', ['id'], 'frame', 'caption', 'alt');
+const player = figure('player', ['source', 'look'], 'start', 'title', 'artist');
+
 const nodes = {
   doc: { content: 'block+' },
   text: { group: 'inline' },
@@ -117,27 +144,17 @@ const nodes = {
     parseDOM: [{ tag: 'hr', getAttrs: (element) => ({ look: classIn(element, DIVIDER_LOOKS) }) }],
     toDOM: ({ attrs }) => toElement('hr', attrs['look'], null),
   },
-  picture: {
-    group: 'block',
-    atom: true,
-    attrs: {
-      id: {},
-      frame: { default: null },
-      width: { default: null },
-      tilt: { default: null },
-      align: { default: null },
-      caption: { default: null },
-      alt: { default: null },
-      stickers: { default: null },
-    },
-    // This is only for copying inside of the editor. What it looks like is up to the `PictureView`.
+  picture,
+  player: {
+    ...player,
     parseDOM: [
+      ...(player.parseDOM ?? []),
+      // Other pages have videos, too.
       {
-        tag: 'figure[data-picture]',
-        getAttrs: ({ dataset }) => JSON.parse(dataset['picture'] ?? '{}') as Attrs,
+        tag: 'iframe[src]',
+        getAttrs: (element) => newPlayer((element as HTMLIFrameElement).src) ?? false,
       },
     ],
-    toDOM: ({ attrs }) => ['figure', { 'data-picture': JSON.stringify(attrs) }],
   },
   break: {
     group: 'inline',

@@ -37,7 +37,7 @@ class DocumentTest extends TestCase
             'Inside',
             'Two',
         ], $lines);
-        $this->assertSame('My cat', $document->captions());
+        $this->assertSame("My cat\nNever Gonna Give You Up – Rick Astley", $document->captions());
         $this->assertSame($lines[1], $document->prose());
     }
 
@@ -62,7 +62,14 @@ class DocumentTest extends TestCase
     public function test_music_and_videos_can_be_a_story(string $source): void
     {
         foreach (['television', 'turntable', 'cassette'] as $look) {
-            $player = ['type' => 'player', 'attrs' => ['source' => $source, 'look' => $look, 'width' => 40, 'start' => 86_399]];
+            $player = ['type' => 'player', 'attrs' => [
+                'source' => $source,
+                'look' => $look,
+                'width' => 40,
+                'start' => 86_399,
+                'title' => str_repeat('ă', 100),
+                'stickers' => [['emoji' => '🎶', 'x' => 90, 'y' => 10, 'size' => 64, 'tilt' => 12]],
+            ]];
             $document = Document::from(self::doc($player));
 
             $this->assertSame([$player], $document->jsonSerialize()['content']);
