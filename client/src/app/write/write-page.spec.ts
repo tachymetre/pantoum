@@ -121,6 +121,17 @@ describe('the page to write', () => {
     expect(story.querySelector('ul')).toBeNull();
   });
 
+  it('has menus that say what is chosen', async () => {
+    const { page } = await open();
+    const menus = ['Kind of text', 'Link', 'Look'].map((title) => find(page, `[title="${title}"]`));
+    // The last one has the same text on it, and nobody wants to hear that twice.
+    expect(menus.map((menu) => menu.getAttribute('aria-label'))).toEqual([
+      'Kind of text: Text',
+      'Link',
+      'Look',
+    ]);
+  });
+
   describe('has music and videos', () => {
     const address = 'https://youtu.be/dQw4w9WgXcQ?t=42';
     const publish = async (page: HTMLElement) => {
