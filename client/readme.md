@@ -72,7 +72,8 @@ accent are nudged until everything can be read. Tests check that with random col
 Music and videos are no exception. A story does not keep an address, but only a service and what the song is called
 there, such as `youtube/dQw4w9WgXcQ`, so it cannot lead anywhere else. `src/app/document/player.ts` gets from one to the
 other. The television, the record player and the cassette are the same few elements with different styles. All that they
-need is in the player kit (`player-kit.ts`), which is only loaded for stories and pages with music.
+need is in the player kit (`player-kit.ts`), which is only loaded for stories and pages with music. When an author adds a
+song, the API finds out what it is called.
 
 The page of an author is data as well: two columns of boxes (`server/app/Support/Boxes.php`). The rules for moving them
 are plain functions in `src/app/workbench/arrangement.ts`. Tests try them with random pages, to make sure that no box

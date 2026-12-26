@@ -19,7 +19,8 @@ As one might suggest, writing is the closest form to time-travel we have for hum
 - **Add pictures** by choosing, dragging or pasting them. Turn them into a polaroid or a stamp, tilt them, make them
   smaller, and let the text flow around them.
 - **Play music and videos** on a television, a cassette or a record player, in the color of your story. Paste an address
-  from YouTube or Spotify, and there it is. Nothing is loaded from there before a reader presses play.
+  from YouTube or Spotify, and there it is, with its name and its artist. Nothing is loaded from there before a reader
+  presses play.
 - **Put stickers** wherever you like: every emoji can be one.
 - **Move everything around**, with a mouse, a finger or a keyboard.
 - **Choose a look**, or make your own from colors, patterns, paper, fonts and weather. Whatever you pick, everything can be
