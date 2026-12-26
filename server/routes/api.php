@@ -9,8 +9,10 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PictureController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RecordingController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\UserController;
+use App\Support\Document;
 use Illuminate\Support\Facades\Route;
 
 // For browsers that do not say where a request comes from. All others need no token.
@@ -52,4 +54,8 @@ Route::middleware('auth')->group(function (): void {
         ->middlewareFor('store', 'throttle:comments');
 
     Route::post('pictures', [PictureController::class, 'store'])->middleware('throttle:uploads');
+
+    Route::get('recordings/{source}', RecordingController::class)
+        ->where('source', Document::RECORDING)
+        ->middleware('throttle:recordings');
 });

@@ -47,6 +47,7 @@ All addresses start with `/api/v1`. Everything is JSON.
 | `PUT /posts/{id}/like`       | Likes a post                                                            | logged-in users  |
 | `DELETE /posts/{id}/like`    | Takes the like back                                                     | logged-in users  |
 | `POST /pictures`             | Stores a `picture` (JPEG, PNG, WebP or GIF, 2 MB at most)               | logged-in users  |
+| `GET /recordings/{source}`   | What a song or a video is called, such as `youtube/dQw4w9WgXcQ`         | logged-in users  |
 | `GET /users/{handle}`        | The page of a user, with its boxes and the latest guestbook entries     | everybody        |
 | `PATCH /profile`             | Changes `name`, `bio`, `avatar`, `theme`, `boxes` or `blast` (a status message) | logged-in users  |
 | `GET /users/{handle}/guestbook` | More entries: `?before=` continues where the last ones ended         | everybody        |
@@ -64,6 +65,10 @@ The text of a post is a document: a tree of blocks and formatted text, as the ed
 there with a service and a name, such as `youtube/dQw4w9WgXcQ`, and never with an address. In the same way,
 `app/Support/Boxes.php` knows what can be on the page of a user: a `side` and a `main` column with up to twelve boxes,
 which are `stories`, a `guestbook`, `friends`, or any number of `note`, `list`, `photos` and `music`.
+
+The names of songs and videos come from YouTube and Spotify (`app/Support/RecordingName.php`), so the server has to reach
+both of them. Without them, authors write the names themselves. It never asks for the same one twice in a week, and it
+only tells them which one it is, and not who wants to know.
 
 Uploaded pictures are painted anew, as WebP in up to three sizes. So browsers can choose the one that they need, and
 nothing that was hidden in a photo gets out, such as the place where it was taken. Animated GIFs stay as they are, with

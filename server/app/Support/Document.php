@@ -69,7 +69,7 @@ final readonly class Document implements Castable, JsonSerializable
      * What can be played in a story: a service, and what it is called there. This is not an address, so it cannot lead
      * anywhere else. The web app knows where these services are.
      */
-    private const string PLAYABLE = '~^(youtube/[\w-]{11}|spotify/(track|album|playlist|artist|show|episode)/[A-Za-z0-9]{22})\z~';
+    public const string RECORDING = 'youtube/[A-Za-z0-9_-]{11}|spotify/(?:track|album|playlist|artist|show|episode)/[A-Za-z0-9]{22}';
 
     /**
      * @param  list<Node>  $blocks
@@ -391,7 +391,7 @@ final readonly class Document implements Castable, JsonSerializable
             'picture.tilt', 'player.tilt' => is_int($value) && abs($value) <= 15,
             'picture.align', 'player.align' => in_array($value, ['left', 'right'], true),
             'picture.caption', 'picture.alt' => is_string($value) && mb_strlen($value) <= 300,
-            'player.source' => preg_match(self::PLAYABLE, (string) $value) === 1,
+            'player.source' => preg_match('~^(?:'.self::RECORDING.')\z~', (string) $value) === 1,
             // In seconds. Nothing is as long as a day.
             'player.start' => is_int($value) && $value > 0 && $value < 86_400,
             'player.look' => in_array($value, ['television', 'turntable', 'cassette'], true),
