@@ -17,6 +17,7 @@ import { messageOf } from '../api/errors';
 import { PicturesApi } from '../api/pictures-api';
 import type { Picture } from '../api/types';
 import type { StoryDocument } from '../document/document';
+import { RecordingNames } from '../document/recording-names';
 import { hasNotes, isHandwritten } from '../document/story';
 import { Fonts } from '../look/fonts';
 import { followPointer } from '../ui/dragging';
@@ -40,6 +41,7 @@ import { StickerLayer } from './sticker-layer';
 })
 export class Composer {
   private readonly api = inject(PicturesApi);
+  private readonly names = inject(RecordingNames);
   private readonly notice = inject(Notice);
   private readonly area = viewChild.required<ElementRef<HTMLElement>>('area');
   private readonly story = viewChild.required<ElementRef<HTMLElement>>('story');
@@ -82,6 +84,9 @@ export class Composer {
         },
         onPictures: (files) => {
           this.addPictures(files);
+        },
+        onPlayer: (source) => {
+          void this.name(source);
         },
       });
       this.editor.set(editor);
@@ -203,6 +208,13 @@ export class Composer {
   /** Clicking into the empty space below the text goes on at its end. */
   protected focusEnd(event: Event): void {
     if (event.target === event.currentTarget) this.editor()?.focus();
+  }
+
+  /** Writes on a player what it plays, as soon as somebody knows. */
+  private async name(source: string): Promise<void> {
+    const name = await this.names.find(source);
+    if (!name || !this.editor()?.name(source, name)) return;
+    this.announcement.set(`This is ${name.title}${name.artist ? ` by ${name.artist}` : ''}.`);
   }
 
   private announce(block: number): void {

@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { answer, fill, find, logIn, provideApp, visit } from '../../testing/app';
 import { aPost, aStory, SANDRA } from '../../testing/data';
 import type { PostDraft } from '../api/types';
+import { Notice } from '../ui/notice';
 import { Drafts } from './drafts';
 
 /** jsdom does not know how to open panels. */
@@ -30,9 +31,9 @@ describe('the page to write', () => {
     await settle();
     const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
     /** Pasting works in jsdom, typing does not. */
-    const write = (text: string) => {
+    const write = (text: string, type = 'text/plain') => {
       const event = new Event('paste', { bubbles: true, cancelable: true });
-      const getData = (type: string) => (type === 'text/plain' ? text : '');
+      const getData = (wanted: string) => (wanted === type ? text : '');
       Object.assign(event, { clipboardData: { getData, files: [] } });
       story.dispatchEvent(event);
     };
@@ -134,6 +135,14 @@ describe('the page to write', () => {
 
   describe('has music and videos', () => {
     const address = 'https://youtu.be/dQw4w9WgXcQ?t=42';
+    const ASKING = 'GET recordings/youtube/dQw4w9WgXcQ';
+    const NAME = { title: 'Never Gonna Give You Up', artist: 'Rick Astley' };
+    const TRACK = 'track/4uLU6hMCjMI75M1A2tKUQC';
+    /** Tells the app what a song is called. It takes a moment until that is on the player. */
+    const tell = async (...[what, name, status]: Parameters<typeof answer>) => {
+      await answer(what, name, status);
+      await new Promise((resolve) => setTimeout(resolve));
+    };
     const publish = async (page: HTMLElement) => {
       fill(page, '#title', 'Song of the day');
       find(page, 'button', 'Publish').click();
@@ -149,8 +158,17 @@ describe('the page to write', () => {
       // Whoever has just added it can dress it now.
       const panel = find(page, 'app-figure-panel');
       expect(panel.ariaLabel ?? panel.getAttribute('aria-label')).toBe('Music or video');
-      fill(panel, '[name=title]', ' Never Gonna Give You Up ');
+      await tell(ASKING, NAME);
+      await settle();
       expect(find(story, '.name').textContent).toBe('Never Gonna Give You Up');
+      expect(find(story, '.artist').textContent).toBe('Rick Astley');
+      expect(find<HTMLInputElement>(panel, '[name=title]').value).toBe('Never Gonna Give You Up');
+      expect(find(page, 'app-composer [aria-live]').textContent).toBe(
+        'This is Never Gonna Give You Up by Rick Astley.',
+      );
+      // Of course, it can have any other name.
+      fill(panel, '[name=title]', ' Our song ');
+      expect(find(story, '.name').textContent).toBe('Our song');
       find(panel, '[name=title]').dispatchEvent(new Event('change'));
       const device = find(panel, '[title=Device]');
       expect(device.getAttribute('aria-label')).toBe('Device: television');
@@ -168,7 +186,8 @@ describe('the page to write', () => {
             source: 'youtube/dQw4w9WgXcQ',
             start: 42,
             look: 'turntable',
-            title: 'Never Gonna Give You Up',
+            title: 'Our song',
+            artist: 'Rick Astley',
             width: 45,
             align: 'right',
           },
@@ -180,12 +199,97 @@ describe('the page to write', () => {
     it('one below the other', async () => {
       const { page, write } = await open();
       write(address);
-      write('https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC');
+      write(`https://open.spotify.com/${TRACK}`);
+      // The first one takes its time.
+      await tell(`GET recordings/spotify/${TRACK}`, { title: 'Rain', artist: null });
+      await tell(ASKING, NAME);
       expect(await publish(page)).toMatchObject([
-        { type: 'player', attrs: { look: 'television' } },
-        { type: 'player', attrs: { look: 'turntable' } },
+        { type: 'player', attrs: { look: 'television', ...NAME } },
+        { type: 'player', attrs: { look: 'turntable', title: 'Rain' } },
         { type: 'paragraph' },
       ]);
+    });
+
+    it('in the code of another page', async () => {
+      const { story, write, settle } = await open();
+      write(
+        '<p>Listen:</p><iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ"></iframe>',
+        'text/html',
+      );
+      await tell(ASKING, NAME);
+      await settle();
+      expect(story.textContent).toContain('Listen:');
+      expect(find(story, '.player .name').textContent).toBe('Never Gonna Give You Up');
+    });
+
+    it('and leaves the name to authors who have begun to write it', async () => {
+      const { page, story, write, settle } = await open();
+      const field = (name: string) =>
+        find<HTMLInputElement>(page, `app-figure-panel [name=${name}]`);
+      const names = () => [...story.querySelectorAll('.name')].map((name) => name.textContent);
+      write(address);
+      await settle();
+      fill(page, 'app-figure-panel [name=title]', 'Ou');
+      await tell(ASKING, NAME);
+      await settle();
+      expect(names()).toEqual(['Ou']);
+      expect(field('title').value).toBe('Ou');
+      field('title').dispatchEvent(new Event('change'));
+
+      for (const isDone of [false, true]) {
+        write(`https://open.spotify.com/${TRACK}`);
+        await settle();
+        fill(page, 'app-figure-panel [name=artist]', 'Us');
+        if (isDone) field('artist').dispatchEvent(new Event('change'));
+        await tell(`GET recordings/spotify/${TRACK}`, NAME);
+        await settle();
+        expect(names().at(-1)).toBe('Music');
+        expect(field('artist').value).toBe('Us');
+      }
+    });
+
+    it('and takes them back in one step', async () => {
+      const { page, story, write, settle } = await open();
+      write(address);
+      await tell(ASKING, NAME);
+      await settle();
+      find(page, '[aria-label^=Undo]').click();
+      await settle();
+      expect(story.querySelector('figure')).toBeNull();
+      find(page, '[aria-label^=Redo]').click();
+      await settle();
+      expect(find(story, '.name').textContent).toBe('Never Gonna Give You Up');
+    });
+
+    it('that have no name if nobody knows it', async () => {
+      const { page, story, write, settle } = await open();
+      const notice = TestBed.inject(Notice);
+      write(address);
+      await tell(ASKING, null, 502);
+      await settle();
+      expect(find(story, '.name').textContent).toBe('A video');
+      expect(notice.message()).toBe('');
+      expect(find(page, 'app-composer [aria-live]').textContent).toBe('');
+
+      write(address);
+      await tell(ASKING, null, 404);
+      expect(notice.message()).toBe(
+        'YouTube does not let anybody play this here. Maybe it is private, or gone.',
+      );
+      write(`https://open.spotify.com/${TRACK}`);
+      await tell(`GET recordings/spotify/${TRACK}`, null, 404);
+      expect(notice.message()).toContain('Spotify does not let anybody play this here.');
+    });
+
+    it('whose names are of no interest any more', async () => {
+      const { page, story, write, settle } = await open();
+      write(address);
+      await settle();
+      find(page, '[aria-label^=Undo]').click();
+      await tell(ASKING, NAME);
+      await settle();
+      expect(story.querySelector('figure')).toBeNull();
+      expect(find(page, 'app-composer [aria-live]').textContent).toBe('');
     });
 
     it('but not in the middle of a text', async () => {
@@ -207,12 +311,14 @@ describe('the page to write', () => {
       expect(find(panel, '[role=alert]').textContent).toBe(
         'Only songs and videos on YouTube or Spotify can play here.',
       );
-      fill(panel, 'input', 'open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC');
+      fill(panel, 'input', `open.spotify.com/${TRACK}`);
       await settle();
       expect(panel.querySelector('[role=alert]')).toBeNull();
       find(panel, 'button', 'Add it').click();
+      await tell(`GET recordings/spotify/${TRACK}`, NAME);
       await settle();
       expect(find(story, 'figure').className).toContain('player turntable');
+      expect(find(story, '.name').textContent).toBe('Never Gonna Give You Up');
       // Nobody plays anything while they write.
       expect(find<HTMLButtonElement>(story, 'figure button').tabIndex).toBe(-1);
     });

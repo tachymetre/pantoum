@@ -22,7 +22,7 @@ import {
   type Transaction,
 } from 'prosemirror-state';
 import { Decoration, DecorationSet, EditorView } from 'prosemirror-view';
-import type { Picture } from '../api/types';
+import type { Picture, RecordingName } from '../api/types';
 import type { Figure, PictureAttrs, PlayerAttrs, StoryDocument } from '../document/document';
 import { dressFigure, makeFigure } from '../document/figure';
 import { dressPlayer, makePlayer } from '../document/player-figure';
@@ -136,6 +136,10 @@ function writeBelow(view: EditorView, _from: number, _to: number, text: string):
   return true;
 }
 
+function isNameless({ type, attrs }: EditorNode): boolean {
+  return type === schema.nodes.player && !attrs['title'] && !attrs['artist'];
+}
+
 export function picturesIn(data: DataTransfer | null): File[] {
   return [...(data?.files ?? [])].filter(({ type }) => PICTURE_TYPES.includes(type));
 }
@@ -148,6 +152,8 @@ export interface EditorOptions {
   readonly onChange: () => void;
   /** Somebody has pasted pictures. */
   readonly onPictures: (files: File[]) => void;
+  /** Somebody has added a song or a video, and `name` can tell what it is called. */
+  readonly onPlayer: (source: string) => void;
 }
 
 /** The text of a story, while somebody is writing it. This is all that the rest of the app sees of ProseMirror. */
@@ -164,7 +170,11 @@ export class Editor {
   readonly stickers;
   readonly isUploading;
 
-  constructor(element: HTMLElement, document: StoryDocument, options: EditorOptions) {
+  constructor(
+    element: HTMLElement,
+    document: StoryDocument,
+    private readonly options: EditorOptions,
+  ) {
     this.known = new Map(options.pictures.map((picture) => [picture.id, picture]));
     const state = EditorState.create({
       doc: toEditor(document),
@@ -222,10 +232,15 @@ export class Editor {
           },
         },
         handleTextInput: writeBelow,
-        handlePaste: (_view, { clipboardData }) => {
+        handlePaste: (_view, { clipboardData }, { content }) => {
           const files = picturesIn(clipboardData);
           if (files.length > 0) options.onPictures(files);
-          return files.length > 0 || this.play(clipboardData?.getData('text/plain') ?? '');
+          if (files.length > 0 || this.play(clipboardData?.getData('text/plain') ?? ''))
+            return true;
+          content.descendants((node) => {
+            if (isNameless(node)) options.onPlayer(node.attrs['source'] as string);
+          });
+          return false;
         },
         handleDOMEvents: {
           // Files are welcome on the whole page, so this is none of the editor's business.
@@ -277,7 +292,25 @@ export class Editor {
   /** Puts the song or the video at an address below the cursor. Answers whether there is one. */
   addPlayer(address: string): boolean {
     const attrs = newPlayer(address);
-    return attrs !== null && this.run(insertFigure(schema.node('player', attrs)));
+    if (!attrs) return false;
+    this.run(insertFigure(schema.node('player', attrs)));
+    this.options.onPlayer(attrs.source);
+    return true;
+  }
+
+  /** Writes on a player what it plays, unless its author has begun to do so. Answers whether there was one. */
+  name(source: string, { title, artist }: RecordingName): boolean {
+    const { doc, tr } = this.view.state;
+    doc.forEach((node, position) => {
+      if (!isNameless(node) || node.attrs['source'] !== source) return;
+      const figure = this.view.nodeDOM(position);
+      if (figure && FigureView.of(figure)?.isBeingNamed) return;
+      tr.setNodeAttribute(position, 'title', title).setNodeAttribute(position, 'artist', artist);
+    });
+    if (!tr.docChanged) return false;
+    // Whoever undoes something means what they have done themselves.
+    this.view.dispatch(tr.setMeta('addToHistory', false));
+    return true;
   }
 
   /** Changes the looks of the figure that is selected. */

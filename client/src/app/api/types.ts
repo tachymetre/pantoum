@@ -124,6 +124,12 @@ export interface ListItem {
   readonly href?: string;
 }
 
+/** What a song or a video is called, and who it is by. */
+export interface RecordingName {
+  readonly title: string;
+  readonly artist: string | null;
+}
+
 /** Something that authors put on their page. */
 export type Box =
   | { readonly kind: 'stories' | 'guestbook' | 'friends'; readonly title?: string }

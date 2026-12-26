@@ -36,6 +36,8 @@ export class FigureView implements NodeView {
   private static readonly all = new WeakMap<Node, FigureView>();
 
   readonly dom: HTMLElement;
+  /** What somebody is changing right now. It is not in the story yet. */
+  private draft: Placed = {};
 
   /**
    * @param figure Without one, there is an empty place, for a picture that is missing.
@@ -77,6 +79,11 @@ export class FigureView implements NodeView {
     return FigureView.all.get(element);
   }
 
+  /** Whether somebody is writing on it. */
+  get isBeingNamed(): boolean {
+    return 'title' in this.draft || 'artist' in this.draft;
+  }
+
   private get attrs(): Placed {
     return this.node.attrs;
   }
@@ -90,6 +97,7 @@ export class FigureView implements NodeView {
 
   /** Shows a change before it is final. */
   preview(change: Placed): void {
+    this.draft = change;
     const isSelected = this.dom.classList.contains(SELECTED);
     this.dress(this.dom, { ...this.attrs, ...change });
     this.dom.classList.toggle(SELECTED, isSelected);
