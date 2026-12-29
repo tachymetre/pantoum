@@ -1,8 +1,8 @@
-import { test as base, expect, type Page } from '@playwright/test';
+import { type BrowserContext, test as base, expect, type Page } from '@playwright/test';
 
 export { expect };
 
-interface Fixtures {
+interface Options {
   /** Which messages in the console are part of a test. */
   allowedErrors: RegExp;
 }
@@ -10,21 +10,28 @@ interface Fixtures {
 /** When Playwright records a trace, it tries to read pictures that were not sent yet. Our security policy forbids that. */
 const FROM_PLAYWRIGHT = "Connecting to 'blob:";
 
-/** A test fails if anything goes wrong on the page, even if nobody would see it. */
-export const test = base.extend<Fixtures>({
+export const test = base.extend<Options & { guard: undefined }>({
   allowedErrors: [/^$/, { option: true }],
 
-  page: async ({ page, allowedErrors }, use) => {
-    const problems: string[] = [];
-    page.on('pageerror', (error) => problems.push(error.message));
-    page.on('console', (message) => {
-      if (message.type() === 'error' || message.type() === 'warning') problems.push(message.text());
-    });
-    await use(page);
-    const isExpected = (text: string) =>
-      allowedErrors.test(text) || text.startsWith(FROM_PLAYWRIGHT);
-    expect(problems.filter((problem) => !isExpected(problem))).toEqual([]);
-  },
+  /** A test fails if anything goes wrong on a page, even if nobody would see it. That counts for all of its windows. */
+  guard: [
+    async ({ browser, allowedErrors }, use) => {
+      const problems: string[] = [];
+      const listen = (context: BrowserContext) => {
+        context.on('weberror', (event) => problems.push(event.error().message));
+        context.on('console', (message) => {
+          if (['error', 'warning'].includes(message.type())) problems.push(message.text());
+        });
+      };
+      browser.on('context', listen);
+      await use(undefined);
+      browser.off('context', listen);
+      const isExpected = (text: string) =>
+        allowedErrors.test(text) || text.startsWith(FROM_PLAYWRIGHT);
+      expect(problems.filter((problem) => !isExpected(problem))).toEqual([]);
+    },
+    { auto: true },
+  ],
 });
 
 /** Sends a change to the API in the name of the visitor, as the app would. */
