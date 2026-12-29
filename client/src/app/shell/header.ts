@@ -83,7 +83,7 @@ export class Header {
   protected async logOut(): Promise<void> {
     try {
       await this.session.logOut();
-      await this.router.navigateByUrl('/');
+      await this.router.navigateByUrl('/', { onSameUrlNavigation: 'reload' });
     } catch (error) {
       this.notice.show(messageOf(error));
     }

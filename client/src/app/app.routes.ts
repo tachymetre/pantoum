@@ -32,7 +32,8 @@ export const routes: Routes = [
     loadComponent: () => import('./feed/feed-page').then((module) => module.FeedPage),
     data: { isForReaders: true },
     resolve: { feed: openFeed, highlights: loadHighlights },
-    runGuardsAndResolvers: 'paramsOrQueryParamsChange',
+    // Whoever logs out here stays at the same address, but the next visitor needs a page of their own.
+    runGuardsAndResolvers: 'always',
   },
   {
     path: 'post/:id',

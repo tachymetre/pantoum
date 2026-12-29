@@ -155,6 +155,25 @@ describe('the home page', () => {
       expect(find(page, 'app-post-list').textContent).toBe('Nobody else has written anything yet.');
     });
 
+    it('starts over for the next visitor when they log out', async () => {
+      // jsdom does not know this.
+      Object.assign(HTMLElement.prototype, { hidePopover: vi.fn() });
+      await logIn(SANDRA);
+      const { page, router, settle } = await visit('/', {
+        'GET posts': aPage([aSummary({ liked: true })], null, friends),
+        'GET highlights': HIGHLIGHTS,
+      });
+      expect(page.querySelectorAll('[aria-pressed=true]')).toHaveLength(1);
+      find(page, 'button', 'Log out').click();
+      await answer('DELETE session', null, 204);
+      await answer('GET posts', aPage([aSummary()]));
+      await vi.waitFor(() => expect(titles(page)).toEqual(['A week in Lisbon']));
+      await settle();
+      expect(page.querySelector('#from-friends')).toBeNull();
+      expect(page.querySelectorAll('[aria-pressed=true]')).toHaveLength(0);
+      expect(router.url).toBe('/');
+    });
+
     it('explains how to find some', async () => {
       await logIn(SANDRA);
       const { page } = await visit('/?from=friends', {
