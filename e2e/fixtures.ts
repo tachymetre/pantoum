@@ -2,9 +2,11 @@ import { type BrowserContext, test as base, expect, type Page } from '@playwrigh
 
 export { expect };
 
-interface Options {
+export interface Options {
   /** Which messages in the console are part of a test. */
   allowedErrors: RegExp;
+  /** The time from one key to the next, in milliseconds. Only those who are watching need it. */
+  keyDelay: number;
 }
 
 /** When Playwright records a trace, it tries to read pictures that were not sent yet. Our security policy forbids that. */
@@ -12,6 +14,7 @@ const FROM_PLAYWRIGHT = "Connecting to 'blob:";
 
 export const test = base.extend<Options & { guard: undefined }>({
   allowedErrors: [/^$/, { option: true }],
+  keyDelay: [0, { option: true }],
 
   /** A test fails if anything goes wrong on a page, even if nobody would see it. That counts for all of its windows. */
   guard: [
@@ -32,6 +35,12 @@ export const test = base.extend<Options & { guard: undefined }>({
     },
     { auto: true },
   ],
+
+  page: async ({ page, keyDelay }, use) => {
+    const type = page.keyboard.type.bind(page.keyboard);
+    page.keyboard.type = (text, options) => type(text, { delay: keyDelay, ...options });
+    await use(page);
+  },
 });
 
 /** Sends a change to the API in the name of the visitor, as the app would. */
