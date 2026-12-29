@@ -108,8 +108,9 @@ test.describe('looks', () => {
     await page.keyboard.type('I hope so.');
     const look = page.getByRole('button', { name: 'Look', exact: true });
     await look.click();
-    const names = await page.locator('.presets button').allInnerTexts();
-    expect(names).toHaveLength(10);
+    const presets = page.locator('.presets button');
+    await expect(presets).toHaveCount(10);
+    const names = await presets.allInnerTexts();
     await page.keyboard.press('Escape');
     for (const name of names) {
       await look.click();

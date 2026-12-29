@@ -159,6 +159,8 @@ test.describe('liking', () => {
     await expect(star).toHaveText('0 likes');
     await star.click();
     await expect(star).toHaveText('1 like');
+    // It counts at once, but is on its way to the server for a moment.
+    await expect(star).toBeEnabled();
     await page.reload();
     await expect(star).toHaveText('1 like');
   });
