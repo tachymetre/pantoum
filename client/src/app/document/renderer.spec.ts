@@ -5,6 +5,24 @@ import type { Inline, StoryDocument } from './document';
 import { Renderer } from './renderer';
 
 describe('Renderer', () => {
+  it('shows players, too, if what makes them is there', () => {
+    const makePlayer = vi.fn((dom: Document) => dom.createElement('figure'));
+    const host = document.createElement('div');
+    const story = everything as StoryDocument;
+    host.append(new Renderer(document, makePlayer).render(story));
+    expect(host.querySelectorAll('figure')).toHaveLength(2);
+    expect(makePlayer).toHaveBeenCalledWith(document, {
+      source: 'youtube/dQw4w9WgXcQ',
+      start: 42,
+      look: 'television',
+      tilt: 2,
+      width: 80,
+      align: 'right',
+      title: 'Never Gonna Give You Up',
+      artist: 'Rick Astley',
+    });
+  });
+
   function render(story: StoryDocument, ...pictures: Picture[]): string {
     const host = document.createElement('div');
     host.append(new Renderer(document).render(story, pictures));

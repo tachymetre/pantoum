@@ -1,5 +1,5 @@
 import type { Picture } from '../api/types';
-import type { PictureAttrs } from './document';
+import type { PictureAttrs, Placed } from './document';
 
 /** The width of a story on a large screen, in pixels, as in `story.css`. */
 const COLUMN = 640;
@@ -42,11 +42,20 @@ export function makeFigure(dom: Document, picture: Picture, isUrgent = false): H
   return figure;
 }
 
+/** Puts a figure into its place. */
+export function placeFigure(
+  figure: HTMLElement,
+  { width, tilt, align }: Placed,
+  ...looks: readonly (string | null | undefined)[]
+): void {
+  figure.className = [...looks, align].filter(Boolean).join(' ');
+  figure.setAttribute('style', `--width: ${width ?? 100}%; --tilt: ${tilt ?? 0}deg`);
+}
+
 /** Gives a picture its looks. */
 export function dressFigure(figure: HTMLElement, attrs: PictureAttrs): void {
-  const { frame, width, tilt, align, caption, alt } = attrs;
-  figure.className = ['picture', frame, align].filter(Boolean).join(' ');
-  figure.setAttribute('style', `--width: ${width ?? 100}%; --tilt: ${tilt ?? 0}deg`);
+  const { frame, width, caption, alt } = attrs;
+  placeFigure(figure, attrs, 'picture', frame);
 
   const image = figure.querySelector('img');
   image?.setAttribute('alt', alt ?? '');

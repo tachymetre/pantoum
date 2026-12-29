@@ -1,48 +1,60 @@
 import type { Node as EditorNode } from 'prosemirror-model';
 import type { EditorView, NodeView } from 'prosemirror-view';
-import type { Picture } from '../api/types';
-import { MAX_TILT, MIN_WIDTH, type PictureAttrs } from '../document/document';
-import { dressFigure, makeFigure } from '../document/figure';
+import { type Figure, MAX_TILT, MIN_WIDTH, type Placed } from '../document/document';
 
 const SELECTED = 'ProseMirror-selectednode';
 
 const between = (min: number, value: number, max: number) => Math.min(max, Math.max(min, value));
 
-/** How wide a picture gets, in percent of the text, when its corner is pulled to a place. */
-export function widthAt(x: number, align: PictureAttrs['align'], picture: DOMRect, text: DOMRect) {
-  const middle = (picture.left + picture.right) / 2;
+/** How wide a figure gets, in percent of the text, when its corner is pulled to a place. */
+export function widthAt(
+  x: number,
+  align: Placed['align'],
+  figure: DOMRect,
+  text: DOMRect,
+  min: number,
+): number {
+  const middle = (figure.left + figure.right) / 2;
   const width =
     align === 'left'
-      ? x - picture.left
+      ? x - figure.left
       : align === 'right'
-        ? picture.right - x
+        ? figure.right - x
         : Math.abs(x - middle) * 2;
-  return Math.round(between(MIN_WIDTH, (100 * width) / text.width, 100));
+  return Math.round(between(min, (100 * width) / text.width, 100));
 }
 
-/** How far a picture leans over when its upper edge is pulled to a place. It likes to be straight. */
-export function tiltAt(x: number, y: number, picture: DOMRect) {
-  const [dx, dy] = [x - (picture.left + picture.right) / 2, y - (picture.top + picture.bottom) / 2];
+/** How far a figure leans over when its upper edge is pulled to a place. It likes to be straight. */
+export function tiltAt(x: number, y: number, figure: DOMRect): number {
+  const [dx, dy] = [x - (figure.left + figure.right) / 2, y - (figure.top + figure.bottom) / 2];
   const tilt = Math.round((Math.atan2(dx, -dy) * 180) / Math.PI);
   return Math.abs(tilt) < 2 ? 0 : between(-MAX_TILT, tilt, MAX_TILT);
 }
 
-/** A picture in the editor: it looks as it does for readers, but has grips to pull it into shape. */
-export class PictureView implements NodeView {
-  private static readonly all = new WeakMap<Node, PictureView>();
+/** A picture or a player in the editor: it looks as it does for readers, but has grips to pull it into shape. */
+export class FigureView implements NodeView {
+  private static readonly all = new WeakMap<Node, FigureView>();
 
   readonly dom: HTMLElement;
 
+  /**
+   * @param figure Without one, there is an empty place, for a picture that is missing.
+   * @param dress Gives it its looks.
+   */
   constructor(
     private node: EditorNode,
     private readonly view: EditorView,
     private readonly getPosition: () => number | undefined,
-    picture: Picture | undefined,
+    figure: HTMLElement | null | undefined,
+    private readonly dress: (figure: HTMLElement, attrs: Placed) => void,
   ) {
-    const dom = view.dom.ownerDocument;
-    this.dom = picture ? makeFigure(dom, picture, true) : dom.createElement('figure');
-    PictureView.all.set(this.dom, this);
-    dressFigure(this.dom, this.attrs);
+    this.dom = figure ?? view.dom.ownerDocument.createElement('figure');
+    FigureView.all.set(this.dom, this);
+    this.dress(this.dom, this.attrs);
+    // Whoever writes wants to change it, and not to play it.
+    for (const control of this.dom.querySelectorAll<HTMLElement>('a, button')) {
+      control.tabIndex = -1;
+    }
     this.dom.querySelector('.frame')?.append(
       this.grip('resize', (event) => {
         const text = this.view.dom.getBoundingClientRect();
@@ -51,6 +63,7 @@ export class PictureView implements NodeView {
           this.attrs.align,
           this.dom.getBoundingClientRect(),
           text,
+          MIN_WIDTH[this.node.type.name as Figure['type']],
         );
         return { width: width === 100 ? null : width };
       }),
@@ -60,12 +73,12 @@ export class PictureView implements NodeView {
     );
   }
 
-  static of(element: Node): PictureView | undefined {
-    return PictureView.all.get(element);
+  static of(element: Node): FigureView | undefined {
+    return FigureView.all.get(element);
   }
 
-  private get attrs(): PictureAttrs {
-    return this.node.attrs as PictureAttrs;
+  private get attrs(): Placed {
+    return this.node.attrs;
   }
 
   update(node: EditorNode): boolean {
@@ -76,9 +89,9 @@ export class PictureView implements NodeView {
   }
 
   /** Shows a change before it is final. */
-  preview(change: Partial<PictureAttrs>): void {
+  preview(change: Placed): void {
     const isSelected = this.dom.classList.contains(SELECTED);
-    dressFigure(this.dom, { ...this.attrs, ...change });
+    this.dress(this.dom, { ...this.attrs, ...change });
     this.dom.classList.toggle(SELECTED, isSelected);
   }
 
@@ -91,7 +104,7 @@ export class PictureView implements NodeView {
   }
 
   /** The panel can do the same without a pointer, so there is nothing to say about the grips. */
-  private grip(name: string, change: (event: PointerEvent) => Partial<PictureAttrs>): HTMLElement {
+  private grip(name: string, change: (event: PointerEvent) => Placed): HTMLElement {
     const grip = this.dom.ownerDocument.createElement('span');
     grip.className = `grip ${name}`;
     grip.ariaHidden = 'true';
@@ -100,7 +113,7 @@ export class PictureView implements NodeView {
       grip.setPointerCapture(down.pointerId);
       const listening = new AbortController();
       const { signal } = listening;
-      let latest: Partial<PictureAttrs> | undefined;
+      let latest: Placed | undefined;
       const move = (event: PointerEvent) => {
         latest = change(event);
         this.preview(latest);

@@ -1,8 +1,8 @@
 # Pantoum
 
-Pantoum is a blogging service where every story looks the way its author wants: with pictures, emoji and stickers, with
-nine fonts and ten looks, and with falling snow, if that is what the story needs. Every author has a page to arrange
-like a room, too, from notes, photos, music and a guestbook. It is inspired by [Yahoo!
+Pantoum is a blogging service where every story looks the way its author wants: with pictures, music, emoji and stickers,
+with nine fonts and ten looks, and with falling snow, if that is what the story needs. Every author has a page to
+arrange like a room, too, from notes, photos, music and a guestbook. It is inspired by [Yahoo!
 360°](https://en.wikipedia.org/wiki/Yahoo_360%C2%B0), where a blog was a place of one's own, and not one more form to
 fill in.
 
@@ -12,12 +12,14 @@ As one might suggest, writing is the closest form to time-travel we have for hum
 
 ## What you can do
 
-![Writing a story: a smiley becomes an emoji, a photo becomes a polaroid next to the text, it starts to snow, and a snowman is stuck on the photo](docs/editor.webp)
+![Writing a story: a smiley becomes an emoji, a photo becomes a polaroid next to the text, it starts to snow, a snowman is stuck on the photo, and a song is put on a cassette](docs/editor.webp)
 
 - **Format your text** in nine colors, with five kinds of highlights, and with effects such as a rainbow or a glow. A `:)`
   turns into a 🙂, as it should.
 - **Add pictures** by choosing, dragging or pasting them. Turn them into a polaroid or a stamp, tilt them, make them
   smaller, and let the text flow around them.
+- **Play music and videos** on a television, a cassette or a record player, in the color of your story. Paste an address
+  from YouTube or Spotify, and there it is. Nothing is loaded from there before a reader presses play.
 - **Put stickers** wherever you like: every emoji can be one.
 - **Move everything around**, with a mouse, a finger or a keyboard.
 - **Choose a look**, or make your own from colors, patterns, paper, fonts and weather. Whatever you pick, everything can be
@@ -25,6 +27,8 @@ As one might suggest, writing is the closest form to time-travel we have for hum
 - **Hear from your readers**: they like and comment on your stories, and a bell tells you.
 - **Add friends** with one click. From then on, your home page begins with what they have written.
 - **Find something to read** by topic, by author, or by searching while you type.
+
+![A television, a cassette and a record player, each in the color of its story](docs/players.webp)
 
 ![Six stories, and six looks: stars, a notebook, bubblegum, a terminal, winter and the nineties](docs/looks.webp)
 
@@ -37,8 +41,7 @@ are going to see:
 
 - **Sticky notes** for whatever comes to your mind, and **lists** of the best films or the worst jokes.
 - **Photos** on a wall that open large.
-- **Music** on a record player. Songs from YouTube and Spotify play right on your page, but nothing is loaded from there
-  before a visitor wants to hear them.
+- **Music** on a record player, the same one as in your stories.
 - **A guestbook**, as in the old days, and **your friends**, if you want to show them.
 - **A blast**, a short message that everybody hears on the home page.
 
@@ -112,7 +115,8 @@ What makes the difference:
 - The server sends finished pages, together with their data. Guests get them from memory: about 800 home pages per second,
   instead of 35 when each of them is made anew.
 - The text of a story is never built a second time in the browser.
-- Fonts, pictures and the editor are only loaded by those who need them, and pictures in the size in which they are shown.
+- Fonts, pictures, televisions and the editor are only loaded by those who need them, and pictures in the size in which
+  they are shown.
 - A page only names fonts that are there. Before, browsers spent most of the first layout on searching the device for the
   others.
 - Budgets for scripts, requests and layout shifts are part of the build and of the browser tests, so it stays that way.

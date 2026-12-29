@@ -1,8 +1,10 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { answer, logIn, provideApp } from '../../testing/app';
 import { aPost, SANDRA } from '../../testing/data';
+import { Players } from '../document/players';
 import { ReactionsStore } from './reactions';
 import { PostLoader } from './post-loader';
 
@@ -65,6 +67,24 @@ describe('PostLoader', () => {
     const post = load();
     await answer('GET posts/7', aPost());
     expect(await post).toEqual(aPost());
+  });
+
+  it('waits for what plays music, if there is some', async () => {
+    const players = TestBed.inject(Players);
+    TestBed.inject(Router).navigated = true;
+    loader.prefetch(7);
+    await answer('GET posts/7', aPost());
+    await load();
+    expect(players.kit()).toBeUndefined();
+
+    const attrs = { source: 'youtube/dQw4w9WgXcQ', look: 'cassette' } as const;
+    const post = load();
+    await answer(
+      'GET posts/7',
+      aPost({ body: { type: 'doc', content: [{ type: 'player', attrs }] } }),
+    );
+    await post;
+    expect(players.kit()).toBeDefined();
   });
 
   it('does not bring back what the visitor has changed in the meantime', async () => {

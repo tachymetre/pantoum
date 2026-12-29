@@ -23,11 +23,21 @@ import {
 } from 'prosemirror-state';
 import { Decoration, DecorationSet, EditorView } from 'prosemirror-view';
 import type { Picture } from '../api/types';
-import type { PictureAttrs, StoryDocument } from '../document/document';
+import type { Figure, PictureAttrs, PlayerAttrs, StoryDocument } from '../document/document';
+import { dressFigure, makeFigure } from '../document/figure';
+import { dressPlayer, makePlayer } from '../document/player-figure';
 import { gapAt } from '../ui/dragging';
-import { type BlockRange, moveBlocks, moveSelected, positionOf, selectedBlocks } from './blocks';
+import {
+  type BlockRange,
+  insertFigure,
+  moveBlocks,
+  moveSelected,
+  positionOf,
+  selectedBlocks,
+} from './blocks';
+import { FigureView } from './figure-view';
 import { formatsOf, resetBlock, setBlock, toggle } from './formats';
-import { PictureView } from './picture-view';
+import { newPlayer } from './new-player';
 import { shortcuts, smileysAtTheEnd } from './rules';
 import { schema, toDocument, toEditor } from './schema';
 import { PICTURE_TYPES } from './shrink';
@@ -116,7 +126,7 @@ const showLifted = new Plugin<number | null>({
   },
 });
 
-/** Letters would replace a picture that is selected. Nobody wants that, so they go below it. */
+/** Letters would replace a figure that is selected. Nobody wants that, so they go below it. */
 function writeBelow(view: EditorView, _from: number, _to: number, text: string): boolean {
   const { selection, tr } = view.state;
   if (!(selection instanceof NodeSelection)) return false;
@@ -149,8 +159,8 @@ export class Editor {
   /** Changes with every letter and every move of the cursor. */
   readonly formats;
   readonly blocks;
-  /** The looks of the picture that is selected. */
-  readonly picture;
+  /** What is selected, if it is a picture or a player. */
+  readonly figure;
   readonly stickers;
   readonly isUploading;
 
@@ -178,11 +188,12 @@ export class Editor {
       count: this.current().doc.childCount,
       selected: selectedBlocks(this.current()),
     }));
-    this.picture = computed(() => {
+    this.figure = computed(() => {
       const { selection } = this.current();
-      const isPicture =
-        selection instanceof NodeSelection && selection.node.type === schema.nodes.picture;
-      return isPicture ? (selection.node.attrs as PictureAttrs) : null;
+      if (!(selection instanceof NodeSelection)) return null;
+      const { type, attrs } = selection.node;
+      const isFigure = type === schema.nodes.picture || type === schema.nodes.player;
+      return isFigure ? ({ type: type.name, attrs } as Figure) : null;
     });
     this.stickers = computed(() => stickersIn(this.current().doc));
     this.isUploading = computed(() => isUploading(this.current()));
@@ -196,14 +207,25 @@ export class Editor {
           'aria-label': options.label,
         },
         nodeViews: {
-          picture: (node, view, getPosition) =>
-            new PictureView(node, view, getPosition, this.known.get(node.attrs['id'] as number)),
+          picture: (node, view, getPosition) => {
+            const picture = this.known.get((node.attrs as PictureAttrs).id);
+            const figure = picture && makeFigure(element.ownerDocument, picture, true);
+            return new FigureView(node, view, getPosition, figure, (figure, attrs) => {
+              dressFigure(figure, attrs as PictureAttrs);
+            });
+          },
+          player: (node, view, getPosition) => {
+            const figure = makePlayer(element.ownerDocument, node.attrs as PlayerAttrs);
+            return new FigureView(node, view, getPosition, figure, (figure, attrs) => {
+              dressPlayer(figure, attrs as PlayerAttrs);
+            });
+          },
         },
         handleTextInput: writeBelow,
         handlePaste: (_view, { clipboardData }) => {
           const files = picturesIn(clipboardData);
           if (files.length > 0) options.onPictures(files);
-          return files.length > 0;
+          return files.length > 0 || this.play(clipboardData?.getData('text/plain') ?? '');
         },
         handleDOMEvents: {
           // Files are welcome on the whole page, so this is none of the editor's business.
@@ -252,8 +274,14 @@ export class Editor {
     return upload(this.view, file, remember, gap);
   }
 
-  /** Changes the looks of the picture that is selected. */
-  dressPicture(change: Partial<PictureAttrs>): void {
+  /** Puts the song or the video at an address below the cursor. Answers whether there is one. */
+  addPlayer(address: string): boolean {
+    const attrs = newPlayer(address);
+    return attrs !== null && this.run(insertFigure(schema.node('player', attrs)));
+  }
+
+  /** Changes the looks of the figure that is selected. */
+  dress(change: Partial<Figure['attrs']>): void {
     const { selection, tr } = this.view.state;
     for (const [name, value] of Object.entries(change)) {
       tr.setNodeAttribute(selection.from, name, value);
@@ -261,10 +289,10 @@ export class Editor {
     this.view.dispatch(tr);
   }
 
-  /** Shows a change of the picture that is not final yet, such as while a slider moves. */
-  previewPicture(change: Partial<PictureAttrs>): void {
+  /** Shows a change of the figure that is not final yet, such as while a slider moves. */
+  preview(change: Partial<Figure['attrs']>): void {
     const figure = this.view.nodeDOM(this.view.state.selection.from);
-    if (figure) PictureView.of(figure)?.preview(change);
+    if (figure) FigureView.of(figure)?.preview(change);
   }
 
   deleteSelected(): void {
@@ -324,6 +352,15 @@ export class Editor {
 
   destroy(): void {
     this.view.destroy();
+  }
+
+  /** An address on a line of its own becomes a player. In the middle of a text, it stays what it is. */
+  private play(address: string): boolean {
+    const { selection } = this.view.state;
+    const { $from, empty } = selection;
+    const isOnEmptyLine = empty && $from.depth === 1 && $from.parent.content.size === 0;
+    // Below a figure is a line of its own, too. Otherwise, the second song would replace the first one.
+    return (isOnEmptyLine || selection instanceof NodeSelection) && this.addPlayer(address);
   }
 
   private readonly dispatch = (tr: Transaction) => {

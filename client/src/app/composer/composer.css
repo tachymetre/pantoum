@@ -31,9 +31,8 @@
   opacity: 0.25;
 }
 
-.composer .ProseMirror-selectednode:not(.picture),
-.composer .picture.ProseMirror-selectednode .frame {
-  border-radius: 0.25rem;
+.composer .ProseMirror-selectednode:not(figure),
+.composer figure.ProseMirror-selectednode .frame {
   outline: 3px solid var(--accent);
   outline-offset: 4px;
 }
@@ -69,10 +68,15 @@
   background: var(--accent);
 }
 
-/* Pictures */
+/* Figures */
 
-.composer .picture {
+.composer figure {
   cursor: pointer;
+}
+
+/* A click selects it, wherever it lands. Songs and videos only play for readers. */
+.composer .player :is(a, button) {
+  pointer-events: none;
 }
 
 .composer .grip {
@@ -105,7 +109,7 @@
   cursor: nwse-resize;
 }
 
-.composer .picture.right .grip.resize {
+.composer figure.right .grip.resize {
   right: auto;
   left: -0.75rem;
   cursor: nesw-resize;

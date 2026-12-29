@@ -24,6 +24,10 @@ Everybody knows the hit. It is on side A, it is on the radio, it is in the super
 3. The one where you can hear somebody laugh at the end
 @🕺 90 50 120 -8
 
+This one was on the back of “Feel Good Inc.” in 2005, and I am still waiting for somebody else who has turned it over:
+
+%[spotify/track/5UmNptLUFcdaBivagUrTqV] look=cassette width=55 tilt=-3 title="Spitting Out the Demons" artist="Gorillaz"
+
 --- dots
 
 Do you have one, too? {box-yellow bold|Tell me!}

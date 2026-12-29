@@ -1,6 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
+  computed,
   contentChild,
   type ElementRef,
   input,
@@ -21,7 +22,7 @@ import { editorIcons } from './editor-icons';
       type="button"
       class="tool"
       [attr.popovertarget]="'menu-' + name()"
-      [attr.aria-label]="label()"
+      [attr.aria-label]="fullLabel()"
       [title]="label()"
       [class.is-on]="isOn()"
       [disabled]="disabled()"
@@ -62,6 +63,11 @@ export class ToolMenu {
   readonly closed = output();
 
   protected readonly content = contentChild.required(TemplateRef);
+  /** What it is for, and what is chosen now. */
+  protected readonly fullLabel = computed(() => {
+    const [label, text] = [this.label(), this.text()];
+    return text && text !== label ? `${label}: ${text}` : label;
+  });
   protected readonly icons = editorIcons;
   protected readonly isOpen = signal(false);
 

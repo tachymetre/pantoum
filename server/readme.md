@@ -60,7 +60,8 @@ All addresses start with `/api/v1`. Everything is JSON.
 | `GET /highlights`            | The most used tags, the most liked posts and the latest blasts          | everybody        |
 
 The text of a post is a document: a tree of blocks and formatted text, as the editor of the client makes it.
-`app/Support/Document.php` has the list of everything that can be in it, and refuses the rest. In the same way,
+`app/Support/Document.php` has the list of everything that can be in it, and refuses the rest. Songs and videos are in
+there with a service and a name, such as `youtube/dQw4w9WgXcQ`, and never with an address. In the same way,
 `app/Support/Boxes.php` knows what can be on the page of a user: a `side` and a `main` column with up to twelve boxes,
 which are `stories`, a `guestbook`, `friends`, or any number of `note`, `list`, `photos` and `music`.
 

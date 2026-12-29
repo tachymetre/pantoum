@@ -88,3 +88,17 @@ export async function publish(
 export async function hydrated(page: Page) {
   await page.waitForFunction(() => document.querySelector('[jsaction]') === null);
 }
+
+/** Pulls at something with the mouse or a finger. */
+export async function pull(page: Page, selector: string, dx: number, dy: number) {
+  await page.locator(selector).evaluate((grip) => {
+    grip.scrollIntoView({ block: 'center' });
+  });
+  const box = await page.locator(selector).boundingBox();
+  if (!box) throw new Error(`${selector} is not there.`);
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + dx, y + dy, { steps: 5 });
+  await page.mouse.up();
+}

@@ -1,0 +1,456 @@
+/*
+ * A television, a record player and a cassette. All of them are made of the same parts: a frame with a caption, a button,
+ * and two things that turn. Most sizes are in percent of the width of the player (cqi), so small ones look the same.
+ */
+
+.story .player {
+  container-type: inline-size;
+}
+
+.story .player .frame {
+  display: grid;
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--accent) 74%, #fff),
+    var(--accent) 40%,
+    color-mix(in srgb, var(--accent) 74%, #000)
+  );
+  box-shadow:
+    inset 0 0.4cqi 0.6cqi rgb(255 255 255 / 45%),
+    inset 0 -0.8cqi 1.2cqi rgb(0 0 0 / 30%),
+    0 0.5em 1.5em rgb(0 0 0 / 30%);
+  color: #23242f;
+  font-size: clamp(0.75rem, 3.75cqi, 1.25rem);
+  line-height: 1.3;
+}
+
+/* Labels are made of paper, on every paper. */
+.story .player figcaption {
+  padding: 0.6em 0.8em;
+  background-color: #fbf6e6;
+  color: inherit;
+  font-size: 1em;
+  text-align: start;
+}
+
+.story .player figcaption > * {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.story .player a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.story .player .name {
+  font-weight: 700;
+}
+
+.story .player .name:any-link:hover {
+  text-decoration: underline;
+}
+
+.story .player .play {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-height: 2rem;
+  padding: 0.35em 1em;
+  border: 0;
+  border-radius: 2em;
+  background: #fff;
+  box-shadow: 0 0.15em 0.5em rgb(0 0 0 / 40%);
+  color: inherit;
+  font: 600 1em / 1.2 var(--sans);
+  white-space: nowrap;
+}
+
+/* Without scripts, only the name leads to the song. */
+@media (scripting: none) {
+  .story .player button.play {
+    display: none;
+  }
+}
+
+/* A triangle to start it, and a square to stop it */
+.story .player .play::before {
+  flex: none;
+  width: 0.7em;
+  height: 0.8em;
+  background: currentcolor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  content: '';
+}
+
+.story .player.is-on .play::before {
+  height: 0.7em;
+  clip-path: none;
+}
+
+.story .player iframe {
+  display: block;
+  width: 100%;
+  margin-block-start: 0.75rem;
+  border: 0;
+  border-radius: 0.75rem;
+}
+
+.story .player .YouTube {
+  aspect-ratio: 16 / 9;
+}
+
+.story .player .Spotify {
+  height: 9.5rem;
+}
+
+/* The television */
+
+.story .television .frame {
+  grid-template: 'screen' auto 'panel' auto / minmax(0, 1fr);
+  gap: 2.5cqi;
+  /* The antenna needs some room. */
+  margin-block-start: 12cqi;
+  padding: 3.5cqi 3.5cqi 2.5cqi;
+  border-radius: 6cqi;
+}
+
+.story .television .frame::before,
+.story .television .frame::after {
+  position: absolute;
+  bottom: calc(100% - 1cqi);
+  left: 50%;
+  width: 0.9cqi;
+  height: 14cqi;
+  border-radius: 1cqi;
+  background: linear-gradient(90deg, #eee, #8c8c99);
+  content: '';
+  rotate: -38deg;
+  transform-origin: 50% 100%;
+}
+
+.story .television .frame::after {
+  rotate: 32deg;
+}
+
+/* Until somebody turns it on, there is a test card. */
+.story .television figcaption {
+  display: flex;
+  grid-area: screen;
+  flex-direction: column;
+  justify-content: end;
+  overflow: hidden;
+  padding: 0;
+  border-radius: 4cqi;
+  outline: 1.2cqi solid #17171c;
+  /* It ends below the name. Otherwise, its colors would shine through around the corners. */
+  background: #17171c 0 0 / 100% 88% no-repeat;
+  background-image:
+    radial-gradient(130% 90% at 25% 0, rgb(255 255 255 / 40%), transparent 60%),
+    repeating-linear-gradient(rgb(0 0 0 / 14%) 0 1px, transparent 1px 3px),
+    linear-gradient(
+      90deg,
+      #d9d9d9 0 14.3%,
+      #dfd052 0 28.6%,
+      #5cc3cf 0 42.9%,
+      #5dbb63 0 57.2%,
+      #bd62bd 0 71.5%,
+      #cf5450 0 85.8%,
+      #4f59c4 0
+    );
+  aspect-ratio: 16 / 9;
+}
+
+.story .television figcaption > * {
+  -webkit-line-clamp: 1;
+  padding-inline: 4cqi;
+  background: #17171c;
+  color: #fff;
+  text-align: center;
+}
+
+.story .television .name {
+  padding-block-start: 0.4em;
+}
+
+/* The rest of a long name would show up in a padding, but not in a border. And when the screen is tilted, there must not be
+   a gap between the two lines. */
+.story .television .artist {
+  margin-block-start: -1px;
+  border-block-end: 0.5em solid #17171c;
+}
+
+.story .television .play {
+  grid-area: screen;
+  z-index: 1;
+  place-self: center;
+  margin-block-end: 3em;
+}
+
+/* Two knobs next to the loudspeaker */
+.story .television .parts {
+  display: flex;
+  grid-area: panel;
+  align-items: center;
+  gap: 2cqi;
+  min-height: 2rem;
+  padding-inline: 1.5cqi;
+}
+
+.story .television .parts::before {
+  flex: 1;
+  height: 4cqi;
+  margin-inline-end: 4cqi;
+  background: repeating-linear-gradient(90deg, rgb(0 0 0 / 45%) 0 0.8cqi, transparent 0 2cqi);
+  content: '';
+}
+
+.story .television i {
+  width: 5cqi;
+  border-radius: 50%;
+  background:
+    linear-gradient(#23242f, #23242f) 50% 15% / 0.7cqi 45% no-repeat,
+    radial-gradient(circle at 35% 30%, #fff, #b9b9c6 70%);
+  box-shadow: 0 0.3cqi 0.8cqi rgb(0 0 0 / 55%);
+  aspect-ratio: 1;
+  rotate: -40deg;
+}
+
+.story .television i + i {
+  rotate: 65deg;
+}
+
+.story .television iframe {
+  grid-area: screen;
+  z-index: 1;
+  height: 100%;
+  margin: 0;
+  border-radius: 4cqi;
+}
+
+.story .television.is-on figcaption {
+  background: #000;
+}
+
+/* The button moves out of the picture. */
+.story .television.is-on .play {
+  grid-area: panel;
+  justify-self: start;
+  margin: 0;
+}
+
+.story .television.is-on .parts::before {
+  visibility: hidden;
+}
+
+/* The record player */
+
+.story .turntable .frame {
+  grid-template: 'record label' 1fr 'record button' auto / 41cqi minmax(0, 1fr);
+  gap: 2cqi 6cqi;
+  padding: 4cqi;
+  border-radius: 3cqi;
+}
+
+.story .turntable .parts {
+  position: relative;
+  grid-area: record;
+}
+
+.story .turntable i {
+  display: block;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #fbf6e6 0 3%, transparent 3.75%),
+    radial-gradient(circle, color-mix(in srgb, var(--accent) 60%, #fff) 0 21%, transparent 21.75%),
+    conic-gradient(
+      transparent 8%,
+      rgb(255 255 255 / 22%) 14%,
+      transparent 20% 56%,
+      rgb(255 255 255 / 16%) 64%,
+      transparent 72%
+    ),
+    repeating-radial-gradient(circle, #18181d 0 1.5px, #2b2b33 1.5px 3px);
+  box-shadow:
+    0 0 0 1cqi rgb(0 0 0 / 35%),
+    0 0.8cqi 2.5cqi rgb(0 0 0 / 50%);
+  aspect-ratio: 1;
+}
+
+/* The arm */
+.story .turntable i + i {
+  position: absolute;
+  top: -3%;
+  right: -9%;
+  width: 5%;
+  height: 74%;
+  border-radius: 1rem;
+  background: linear-gradient(90deg, #f3f3f7, #a3a3b1);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 50%);
+  aspect-ratio: auto;
+  rotate: 3deg;
+  transform-origin: 50% 5%;
+}
+
+/* The needle goes down on the record. */
+.story .turntable.is-on i + i {
+  rotate: 29deg;
+}
+
+.story .turntable figcaption {
+  grid-area: label;
+  align-self: center;
+  border-radius: 0.3em;
+  box-shadow: 0 0.1em 0.3em rgb(0 0 0 / 35%);
+}
+
+.story .turntable .play {
+  grid-area: button;
+  padding-inline: 0.5em;
+}
+
+@container (width < 22rem) {
+  .story .turntable .frame {
+    grid-template: 'record label' auto 'button button' auto / 36cqi minmax(0, 1fr);
+  }
+}
+
+/* The cassette */
+
+.story .cassette .frame {
+  grid-template: 'label' minmax(0, 1fr) 'window' 13cqi 'button' 15cqi / minmax(0, 1fr);
+  padding: 5cqi 7cqi 0;
+  border-radius: 3.5cqi;
+  aspect-ratio: 1.58;
+}
+
+/* This is where a tape deck gets hold of it. */
+.story .cassette .frame::after {
+  grid-area: button;
+  width: 62cqi;
+  margin: 2.5cqi auto 0;
+  background: rgb(0 0 0 / 28%);
+  clip-path: polygon(5% 0, 95% 0, 100% 100%, 0 100%);
+  content: '';
+}
+
+.story .cassette figcaption {
+  grid-area: 1 / 1 / 3;
+  padding: 1.5cqi 4cqi;
+  border-radius: 1.5cqi;
+  background:
+    repeating-linear-gradient(transparent 0 calc(1lh - 1px), rgb(0 0 0 / 22%) 0 1lh) 0 1.5cqi / 100%
+      calc(3lh + 2px) no-repeat,
+    linear-gradient(#fbf6e6 calc(100% - 10cqi), var(--accent) 0);
+  box-shadow: 0 0.1em 0.3em rgb(0 0 0 / 35%);
+  font-family: 'Patrick Hand', 'Segoe Print', 'Bradley Hand', cursive;
+  font-size: 1.4em;
+  line-height: 1.35;
+}
+
+.story .cassette .artist {
+  -webkit-line-clamp: 1;
+}
+
+/* Two reels behind a window, one of them with more tape on it */
+.story .cassette .parts {
+  z-index: 1;
+  display: flex;
+  grid-area: window;
+  align-items: center;
+  justify-content: space-between;
+  width: 48cqi;
+  margin-inline: auto;
+  padding-inline: 2.5cqi;
+  border: 0.8cqi solid #fbf6e6;
+  border-radius: 7cqi;
+  background:
+    radial-gradient(circle at 7cqi 50%, #5b3a29 0 10cqi, transparent 10.2cqi),
+    radial-gradient(circle at calc(100% - 7cqi) 50%, #5b3a29 0 6.5cqi, transparent 6.7cqi), #17171c;
+}
+
+.story .cassette i {
+  width: 9cqi;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, #17171c 45%, transparent 48% 72%, #fbf6e6 75%),
+    repeating-conic-gradient(#fbf6e6 0 20deg, #17171c 0 60deg);
+  aspect-ratio: 1;
+}
+
+.story .cassette .play {
+  grid-area: button;
+  z-index: 1;
+  place-self: center;
+  min-height: min(2rem, 10.5cqi);
+  margin-block-start: 2.5cqi;
+}
+
+/* On a narrow screen, there is no room for text next to it. */
+@media (width < 30rem) {
+  .story .player {
+    float: none;
+    width: max(var(--width), 70%);
+    margin-inline: auto;
+  }
+}
+
+/* A click anywhere on it starts it. */
+.story .player:not(.is-on):has(button) .frame {
+  cursor: pointer;
+}
+
+/* While it plays, it is straight, and large enough: nobody can watch a video on a stamp. */
+.story .player.is-on {
+  width: max(var(--width), min(100%, 30rem));
+}
+
+.story .player.is-on .frame {
+  rotate: 0deg;
+}
+
+/* And nothing is in front of it, not even a unicorn. */
+.story .player.is-on > .sticker {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .story .player .frame,
+  .story .turntable i + i {
+    transition: rotate 500ms ease-in-out;
+  }
+
+  .story .player > .sticker {
+    transition: opacity 500ms;
+  }
+
+  .story .turntable.is-on i:first-child {
+    animation: player-spin 1.8s linear infinite;
+  }
+
+  .story .cassette.is-on i {
+    animation: player-spin 3s linear infinite;
+  }
+
+  /* As in the old days, the picture grows out of a line. */
+  .story .television iframe {
+    animation: player-warm-up 350ms ease-out;
+  }
+
+  @keyframes player-spin {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+
+  @keyframes player-warm-up {
+    from {
+      opacity: 0;
+      transform: scale(0.6, 0.01);
+    }
+  }
+}

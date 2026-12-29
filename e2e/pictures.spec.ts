@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { expect, signUp, test, unique } from './fixtures';
+import { expect, pull, signUp, test, unique } from './fixtures';
 
 const CAT = 'server/database/seeders/pictures/cat.webp';
 const SEA = 'server/database/seeders/pictures/sea.webp';
@@ -19,20 +19,6 @@ async function publish(page: Page) {
   await page.getByRole('button', { name: 'Publish' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
   return { title, story: page.locator('app-story') };
-}
-
-/** Pulls at something with the mouse or a finger. */
-async function pull(page: Page, selector: string, dx: number, dy: number) {
-  await page.locator(selector).evaluate((grip) => {
-    grip.scrollIntoView({ block: 'center' });
-  });
-  const box = await page.locator(selector).boundingBox();
-  if (!box) throw new Error(`${selector} is not there.`);
-  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x + dx, y + dy, { steps: 5 });
-  await page.mouse.up();
 }
 
 test.describe('pictures', () => {
@@ -133,7 +119,7 @@ test.describe('pictures', () => {
     const { figures } = await open(page);
     await page.getByLabel('Pictures').last().setInputFiles(CAT);
     await figures.click();
-    const panel = page.locator('app-picture-panel');
+    const panel = page.locator('app-figure-panel');
     await panel.getByRole('button', { name: 'On the right' }).click();
     await panel.getByLabel('Size').fill('60');
 

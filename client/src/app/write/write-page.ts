@@ -17,8 +17,8 @@ import { PostsApi } from '../api/posts-api';
 import type { Picture, Post } from '../api/types';
 import { Composer } from '../composer/composer';
 import { editorIcons } from '../composer/editor-icons';
+import { FigurePanel } from '../composer/figure-panel';
 import { LookPanel } from '../composer/look-panel';
-import { PicturePanel } from '../composer/picture-panel';
 import { ToolMenu } from '../composer/tool-menu';
 import { ToolStrip } from '../composer/tool-strip';
 import { Toolbar } from '../composer/toolbar';
@@ -43,11 +43,11 @@ const PAUSE = 800;
     Backdrop,
     Composer,
     FIELD,
+    FigurePanel,
     FormRoot,
     Header,
     LookPanel,
     Paper,
-    PicturePanel,
     TimeAgo,
     Toolbar,
     ToolMenu,
