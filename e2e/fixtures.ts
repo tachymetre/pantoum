@@ -1,4 +1,10 @@
-import { type BrowserContext, test as base, expect, type Page } from '@playwright/test';
+import {
+  type BrowserContext,
+  test as base,
+  expect,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 
 export { expect };
 
@@ -103,4 +109,15 @@ export async function publish(
 /** Resolves when the app has taken over the page that came from the server. */
 export async function hydrated(page: Page) {
   await page.waitForFunction(() => document.querySelector('[jsaction]') === null);
+}
+
+/**
+ * Another window comes to the front while something is being dragged. Without a screen there is no front, so this does
+ * what browsers do then.
+ */
+export async function loseMouse(dragged: Locator) {
+  await dragged.evaluate((element) => {
+    // This is the number of the mouse.
+    element.releasePointerCapture(1);
+  });
 }

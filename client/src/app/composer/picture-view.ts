@@ -120,6 +120,8 @@ export class PictureView implements NodeView {
       grip.addEventListener('pointermove', move, { signal });
       grip.addEventListener('pointerup', end, { signal });
       grip.addEventListener('pointercancel', end, { signal });
+      // Another window has come to the front.
+      grip.addEventListener('lostpointercapture', end, { signal });
     });
     return grip;
   }

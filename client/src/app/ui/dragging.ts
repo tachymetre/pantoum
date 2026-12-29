@@ -78,6 +78,8 @@ export function followPointer(event: PointerEvent, begin: () => Drag): void {
   );
   handle.addEventListener('pointerup', () => end(true), { signal });
   handle.addEventListener('pointercancel', () => end(false), { signal });
+  // If another window comes to the front, nobody hears how the pointer is let go.
+  handle.addEventListener('lostpointercapture', () => end(false), { signal });
   handle.ownerDocument.addEventListener(
     'keydown',
     (event) => {
