@@ -219,6 +219,21 @@ class PostsTest extends TestCase
         $this->assertDatabaseEmpty('posts');
     }
 
+    public function test_a_song_alone_is_a_story_and_can_be_found_by_its_title(): void
+    {
+        $user = User::factory()->create();
+        $song = ['type' => 'player', 'attrs' => [
+            'source' => 'youtube/dQw4w9WgXcQ', 'look' => 'cassette', 'title' => 'Never Gonna Give You Up', 'artist' => 'Rick Astley',
+        ]];
+        $post = ['title' => 'Song of the day', 'body' => ['type' => 'doc', 'content' => [$song]]];
+
+        $this->actingAs($user)->postJson(self::API.'/posts', $post)
+            ->assertCreated()
+            ->assertJsonPath('body.content', [$song])
+            ->assertJsonPath('excerpt', 'Never Gonna Give You Up – Rick Astley');
+        $this->getJson(self::API.'/posts?search=astley+gonna')->assertJsonPath('posts.*.title', ['Song of the day']);
+    }
+
     public function test_posts_from_the_time_before_there_were_formats_are_converted(): void
     {
         $post = Post::factory()->create();

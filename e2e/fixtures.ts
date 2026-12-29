@@ -111,6 +111,25 @@ export async function hydrated(page: Page) {
   await page.waitForFunction(() => document.querySelector('[jsaction]') === null);
 }
 
+/** Scrolls to something, and says where the mouse can take hold of it. */
+export async function scrollToMiddleOf(element: Locator) {
+  await element.evaluate((one) => {
+    one.scrollIntoView({ block: 'center' });
+  });
+  const box = await element.boundingBox();
+  if (!box) throw new Error(`${element.toString()} is not there.`);
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/** Pulls at something with the mouse or a finger. */
+export async function pull(page: Page, selector: string, dx: number, dy: number) {
+  const { x, y } = await scrollToMiddleOf(page.locator(selector));
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + dx, y + dy, { steps: 5 });
+  await page.mouse.up();
+}
+
 /**
  * Another window comes to the front while something is being dragged. Without a screen there is no front, so this does
  * what browsers do then.

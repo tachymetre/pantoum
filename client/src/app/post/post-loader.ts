@@ -4,6 +4,7 @@ import type { ResolveFn } from '@angular/router';
 import { shareReplay, tap, throwError, type Observable } from 'rxjs';
 import { PostsApi } from '../api/posts-api';
 import type { Post } from '../api/types';
+import { hasPlayers, Players } from '../document/players';
 import { FriendsStore } from '../friends/friends-store';
 import { ReactionsStore } from './reactions';
 
@@ -22,6 +23,7 @@ export class PostLoader {
   private readonly api = inject(PostsApi);
   private readonly likes = inject(ReactionsStore);
   private readonly friends = inject(FriendsStore);
+  private readonly players = inject(Players);
   private readonly early = new Map<number, Early>();
 
   prefetch(id: number): void {
@@ -45,6 +47,7 @@ export class PostLoader {
         this.likes.learn([post]);
         this.friends.learn(post.author.handle, post.isByFriend);
       }),
+      this.players.loadFor(({ body }) => hasPlayers(body)),
     );
   }
 

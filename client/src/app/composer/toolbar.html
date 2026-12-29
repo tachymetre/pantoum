@@ -36,6 +36,25 @@
   (change)="choosePictures($event)"
 />
 
+<app-tool-menu
+  #player
+  name="player"
+  label="Music and videos"
+  [icon]="icons.play"
+  [disabled]="isOff()"
+>
+  <ng-template>
+    <app-address-form
+      label="Address of a song or a video"
+      hint="https://www.youtube.com/watch?v=…"
+      problem="Only songs and videos on YouTube or Spotify can play here."
+      action="Add it"
+      [isRight]="isPlayable"
+      (changed)="addPlayer($event); player.close()"
+    />
+  </ng-template>
+</app-tool-menu>
+
 <app-tool-menu name="emoji" label="Emoji" [icon]="icons.emoji" [disabled]="isOff()">
   <ng-template>
     <app-emoji-picker (pick)="insertText($event)" />
@@ -209,7 +228,11 @@
   [disabled]="isOff()"
 >
   <ng-template>
-    <app-link-form [address]="formats().link ?? ''" (changed)="setLink($event); link.close()" />
+    <app-address-form
+      action="Set the link"
+      [address]="formats().link ?? ''"
+      (changed)="setLink($event); link.close()"
+    />
   </ng-template>
 </app-tool-menu>
 

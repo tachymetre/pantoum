@@ -27,3 +27,7 @@ I share my office with somebody who {wavy-red|sleeps eighteen hours a day}, has 
 --- hearts
 
 I asked for a performance review. The answer was {marker-pink|a slow blink}, which I think means “exceeds expectations”.
+
+The performance itself was flawless, by the way:
+
+%[youtube/J---aiyznGQ] look=television width=80 tilt=-2 title="Keyboard Cat" artist="Charlie Schmidt"

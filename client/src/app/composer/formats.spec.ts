@@ -195,6 +195,7 @@ describe('kinds of blocks', () => {
       'orderedList',
       'paragraph',
       'picture',
+      'player',
       'quote',
       'text',
     ]);

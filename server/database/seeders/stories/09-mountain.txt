@@ -16,4 +16,8 @@ The alarm rang at three. I hated everybody. At four I hated only the mountain. A
 
 > Tired legs, full heart, no signal.
 
+On the way down somebody began to hum, and after the third bend all of us did:
+
+%[spotify/track/0q6LuUqGLUiCPP1cbdwFs3] look=turntable width=70 title="On Melancholy Hill" artist="Gorillaz"
+
 {small gray|Bring gloves.}

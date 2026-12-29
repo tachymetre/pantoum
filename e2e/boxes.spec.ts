@@ -196,6 +196,9 @@ test.describe('boxes', () => {
 
     const music = page.getByRole('region', { name: 'Music' });
     await expect(music).toContainText('Rick Astley');
+    // It is not larger in a wide column.
+    const { width = 0 } = (await music.locator('.player').boundingBox()) ?? {};
+    expect(width).toBeLessThanOrEqual(480);
     expect(asked).toEqual([]);
     await music.getByRole('button', { name: 'Play from YouTube' }).click();
     await expect(page.frameLocator('iframe').getByText('Playing')).toBeVisible();

@@ -24,12 +24,12 @@ describe('the schema of the editor', () => {
       host.append(node);
       return host.innerHTML.replaceAll(' rel="nofollow ugc"', '');
     };
-    // Pictures are not in here, because the editor and the page build them with the same function. And stickers are on
-    // a layer of their own while somebody is writing.
+    // Figures are not in here, because the editor and the page build them with the same functions. And stickers are on a
+    // layer of their own while somebody is writing.
     const text = JSON.parse(
       JSON.stringify({
         ...story,
-        content: story.content.filter(({ type }) => type !== 'picture'),
+        content: story.content.filter(({ type }) => type !== 'picture' && type !== 'player'),
       }),
       (key, value: unknown) => (key === 'stickers' ? undefined : value),
     ) as StoryDocument;
@@ -89,6 +89,26 @@ describe('the schema of the editor', () => {
           '<b style="font-weight:normal;"><p><span style="font-weight:400">a </span><span style="font-weight:700">b</span></p></b>',
         ),
       ).toEqual([paragraph(text('a '), text('b', { type: 'bold' }))]);
+    });
+
+    it('from pages with videos', () => {
+      expect(
+        paste(`
+          <p>Look!</p>
+          <iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ?start=42"></iframe>
+          <iframe src="//open.spotify.com/embed/album/4uLU6hMCjMI75M1A2tKUQC"></iframe>
+        `),
+      ).toEqual([
+        paragraph(text('Look!')),
+        {
+          type: 'player',
+          attrs: { source: 'youtube/dQw4w9WgXcQ', start: 42, look: 'television' },
+        },
+        {
+          type: 'player',
+          attrs: { source: 'spotify/album/4uLU6hMCjMI75M1A2tKUQC', look: 'turntable', width: 70 },
+        },
+      ]);
     });
 
     it('and leaves out what is not good for anybody', () => {

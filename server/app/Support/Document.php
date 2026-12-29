@@ -24,7 +24,7 @@ final readonly class Document implements Castable, JsonSerializable
 
     /** What may be inside of what. */
     private const array CHILDREN = [
-        'doc' => ['paragraph', 'heading', 'quote', 'bulletList', 'orderedList', 'divider', 'picture'],
+        'doc' => ['paragraph', 'heading', 'quote', 'bulletList', 'orderedList', 'divider', 'picture', 'player'],
         'paragraph' => ['text', 'break'],
         'heading' => ['text', 'break'],
         'quote' => ['text', 'break'],
@@ -33,6 +33,7 @@ final readonly class Document implements Castable, JsonSerializable
         'listItem' => ['paragraph', 'bulletList', 'orderedList'],
         'divider' => [],
         'picture' => [],
+        'player' => [],
         'text' => [],
         'break' => [],
     ];
@@ -41,6 +42,7 @@ final readonly class Document implements Castable, JsonSerializable
     private const array REQUIRED = [
         'heading' => ['level'],
         'picture' => ['id'],
+        'player' => ['source', 'look'],
         'link' => ['href'],
         'color' => ['color'],
         'highlight' => ['color', 'look'],
@@ -56,12 +58,18 @@ final readonly class Document implements Castable, JsonSerializable
 
     /** Stickers belong to a block, wherever it moves. Dividers have no room for them. */
     private const array CAN_HAVE_STICKERS = [
-        'paragraph', 'heading', 'quote', 'bulletList', 'orderedList', 'picture',
+        'paragraph', 'heading', 'quote', 'bulletList', 'orderedList', 'picture', 'player',
     ];
 
     private const int MAX_STICKERS = 12;
 
     public const string WEB_ADDRESS = '~^(https?://|mailto:)[^\s<>"]+$~i';
+
+    /**
+     * What can be played in a story: a service, and what it is called there. This is not an address, so it cannot lead
+     * anywhere else. The web app knows where these services are.
+     */
+    private const string PLAYABLE = '~^(youtube/[\w-]{11}|spotify/(track|album|playlist|artist|show|episode)/[A-Za-z0-9]{22})\z~';
 
     /**
      * @param  list<Node>  $blocks
@@ -107,31 +115,36 @@ final readonly class Document implements Castable, JsonSerializable
     }
 
     /**
-     * Only the paragraphs, for a preview: headings and lists make no sense without their looks.
+     * Only the paragraphs, for a preview: headings and lists make no sense without their looks. If nothing is written,
+     * at least there is something below the pictures, or on the records.
      */
     public function prose(): string
     {
         $paragraphs = array_filter($this->blocks, fn (array $block) => $block['type'] === 'paragraph');
 
-        return trim(self::textOf(array_values($paragraphs))) ?: $this->text();
+        return trim(self::textOf(array_values($paragraphs))) ?: $this->text() ?: $this->captions();
     }
 
     /**
-     * What is written below the pictures.
+     * What is written below the pictures, and on the records.
      */
     public function captions(): string
     {
-        $captions = array_map(fn (array $block) => $block['attrs']['caption'] ?? null, $this->blocks);
+        $captions = array_map(fn (array $block) => implode(' – ', array_filter([
+            $block['attrs']['caption'] ?? null,
+            $block['attrs']['title'] ?? null,
+            $block['attrs']['artist'] ?? null,
+        ], is_string(...))), $this->blocks);
 
-        return implode("\n", array_filter($captions, is_string(...)));
+        return implode("\n", array_filter($captions));
     }
 
     /**
-     * A picture alone can be a story, too.
+     * A picture or a song alone can be a story, too.
      */
     public function isBlank(): bool
     {
-        return $this->text() === '' && $this->pictures() === [];
+        return $this->text() === '' && array_intersect(['picture', 'player'], array_column($this->blocks, 'type')) === [];
     }
 
     /**
@@ -375,9 +388,16 @@ final readonly class Document implements Castable, JsonSerializable
             'picture.id' => is_int($value) && $value > 0,
             'picture.frame' => in_array($value, ['polaroid', 'tape', 'rounded', 'circle', 'stamp'], true),
             'picture.width' => is_int($value) && $value >= 20 && $value <= 100,
-            'picture.tilt' => is_int($value) && abs($value) <= 15,
-            'picture.align' => in_array($value, ['left', 'right'], true),
+            'picture.tilt', 'player.tilt' => is_int($value) && abs($value) <= 15,
+            'picture.align', 'player.align' => in_array($value, ['left', 'right'], true),
             'picture.caption', 'picture.alt' => is_string($value) && mb_strlen($value) <= 300,
+            'player.source' => preg_match(self::PLAYABLE, (string) $value) === 1,
+            // In seconds. Nothing is as long as a day.
+            'player.start' => is_int($value) && $value > 0 && $value < 86_400,
+            'player.look' => in_array($value, ['television', 'turntable', 'cassette'], true),
+            // Smaller ones would have no room for their buttons.
+            'player.width' => is_int($value) && $value >= 40 && $value <= 100,
+            'player.title', 'player.artist' => is_string($value) && mb_strlen($value) <= 100,
             'divider.look' => in_array($value, ['dots', 'wave', 'stars', 'hearts', 'flowers'], true),
             'link.href' => strlen((string) $value) <= 2000 && preg_match(self::WEB_ADDRESS, (string) $value) === 1,
             'color.color', 'highlight.color' => in_array($value, self::COLORS, true),
