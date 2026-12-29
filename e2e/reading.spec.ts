@@ -1,4 +1,4 @@
-import { expect, hydrated, logIn, publish, signUp, test, unique } from './fixtures';
+import { expect, holdBack, hydrated, logIn, publish, signUp, test, unique } from './fixtures';
 
 test.describe('reading', () => {
   test('shows the latest stories, and more of them while scrolling', async ({ page }) => {
@@ -163,6 +163,28 @@ test.describe('liking', () => {
     await expect(star).toBeEnabled();
     await page.reload();
     await expect(star).toHaveText('1 like');
+  });
+
+  test('is not undone by an answer from before', async ({ page }) => {
+    await signUp(page);
+    const title = unique('Like me soon');
+    const { id } = await publish(page, title);
+    await page.goto(`/?search=${encodeURIComponent(title)}`);
+    await hydrated(page);
+
+    // On its way to the star, the mouse passes the title, and the story is loaded early.
+    const link = page.getByRole('link', { name: title });
+    const release = await holdBack(page, `**/api/v1/posts/${id}`, () => link.hover());
+    const star = page.getByRole('article').getByRole('button', { name: 'like' });
+    await star.click();
+    await expect(star).toHaveText('1 like');
+    await expect(star).toBeEnabled();
+
+    await release();
+    await link.click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+    await expect(star).toHaveText('1 like');
+    await expect(star).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('asks guests to log in, and brings them back', async ({ page }) => {

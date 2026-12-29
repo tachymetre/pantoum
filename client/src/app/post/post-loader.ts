@@ -40,12 +40,12 @@ export class PostLoader {
     return this.isFresh(known) ? known.post : this.request(id);
   }
 
-  /** What the answer says is news at the moment when it arrives. Later, the visitor may have changed it. */
   private request(id: number): Observable<Post> {
+    const asked = performance.now();
     return this.api.get(id).pipe(
       tap((post) => {
-        this.likes.learn([post]);
-        this.friends.learn(post.author.handle, post.isByFriend);
+        this.likes.learn([post], asked);
+        this.friends.learn(post.author.handle, post.isByFriend, asked);
       }),
       this.players.loadFor(({ body }) => hasPlayers(body)),
     );

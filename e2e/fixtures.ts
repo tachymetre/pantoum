@@ -111,6 +111,22 @@ export async function hydrated(page: Page) {
   await page.waitForFunction(() => document.querySelector('[jsaction]') === null);
 }
 
+/** Asks the server something, but holds the answer back. Returns a function that lets it through. */
+export async function holdBack(page: Page, url: string, ask: () => Promise<void>) {
+  let release: (() => Promise<void>) | undefined;
+  await page.route(
+    url,
+    async (route) => {
+      const response = await route.fetch();
+      release = () => route.fulfill({ response });
+    },
+    { times: 1 },
+  );
+  await ask();
+  await expect.poll(() => release, 'the server has answered').toBeDefined();
+  return () => release?.();
+}
+
 /** Scrolls to something, and says where the mouse can take hold of it. */
 export async function scrollToMiddleOf(element: Locator) {
   await element.evaluate((one) => {
