@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test';
-import { expect, signUp, test, unique } from './fixtures';
+import { expect, hydrated, signUp, test, unique } from './fixtures';
 
 const CAT = 'server/database/seeders/pictures/cat.webp';
 
@@ -30,6 +30,15 @@ test('two people share a computer for an evening', async ({ page }) => {
     await type(page.getByLabel('Email address'), email);
     await type(page.getByLabel('Password'), password);
     await page.getByRole('button', { name: 'Log in' }).click();
+    // The menu is there at once, but until then, it is still the one of the page before.
+    await expect(page).toHaveURL('/');
+  };
+  /** Looks at the results before anything else, as people do. */
+  const lookFor = async (text: string) => {
+    await search.click();
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.type(text);
+    await expect(heading).toHaveText(`Stories with “${text}”`);
   };
   const logOut = async (name: string) => {
     await menuOf(name).click();
@@ -45,7 +54,8 @@ test('two people share a computer for an evening', async ({ page }) => {
 
   await test.step('Nora looks for something to read', async () => {
     await page.goto('/');
-    await type(search, 'nobody awake');
+    await hydrated(page);
+    await lookFor('nobody awake');
     await inStory('City lights, and nobody awake').click();
     await expect(heading).toHaveText('City lights, and nobody awake');
   });
@@ -118,18 +128,19 @@ test('two people share a computer for an evening', async ({ page }) => {
     await logOut('Nora Newcomer');
     await logIn(theo);
     await expect(menuOf('Theo Regular')).toBeVisible();
-    await type(search, 'nobody awake');
+    await lookFor('nobody awake');
     await expect(page.getByRole('article')).toHaveCount(1);
     await expect(star).toHaveAttribute('aria-pressed', 'false');
   });
 
   await test.step('He finds her story, and has something to say', async () => {
-    await page.keyboard.press('ControlOrMeta+a');
-    await page.keyboard.type(title);
+    await lookFor(title);
     await inStory(title).click();
     await expect(heading).toHaveText(title);
     await star.click();
     await expect(star).toHaveText('1 like');
+    // It counts at once, but is on its way to the server for a moment.
+    await expect(star).toBeEnabled();
 
     await type(comments.getByLabel('Your comment'), 'Give him a raise! <3');
     await comments.getByRole('button', { name: 'Send' }).click();
