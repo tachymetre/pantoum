@@ -98,6 +98,8 @@ export class Header {
       queryParams: { search: search || null },
       // One search is one step in the history, no matter how many letters it took.
       replaceUrl: this.isHome() && this.query() !== '',
+      // This is why the results do not fade in.
+      info: 'search',
     });
   }
 

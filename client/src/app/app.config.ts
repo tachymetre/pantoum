@@ -8,6 +8,7 @@ import {
 import { provideClientHydration, withHttpTransferCacheOptions } from '@angular/platform-browser';
 import {
   provideRouter,
+  Router,
   withComponentInputBinding,
   withInMemoryScrolling,
   withNavigationErrorHandler,
@@ -35,7 +36,16 @@ export const appConfig: ApplicationConfig = {
       withNavigationErrorHandler(showErrorPage),
       withPreloading(ReadersFirst),
       withRouterConfig({ resolveNavigationPromiseOnError: true }),
-      withViewTransitions({ skipInitialTransition: true }),
+      withViewTransitions({
+        skipInitialTransition: true,
+        // Nobody can click on a page while it fades, and whoever searches is about to click on what they have found.
+        // During development, Angular reports this as an "AbortError", but nothing is wrong.
+        onViewTransitionCreated: ({ transition }) => {
+          if (inject(Router).currentNavigation()?.extras.info === 'search') {
+            transition.skipTransition();
+          }
+        },
+      }),
     ),
     provideAppInitializer(() => inject(Session).restore()),
   ],

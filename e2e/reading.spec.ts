@@ -1,4 +1,14 @@
-import { expect, holdBack, hydrated, logIn, publish, signUp, test, unique } from './fixtures';
+import {
+  expect,
+  holdBack,
+  hydrated,
+  logIn,
+  publish,
+  scrollToMiddleOf,
+  signUp,
+  test,
+  unique,
+} from './fixtures';
 
 test.describe('reading', () => {
   test('shows the latest stories, and more of them while scrolling', async ({ page }) => {
@@ -84,6 +94,38 @@ test.describe('reading', () => {
     await expect(page).toHaveURL('/');
     await expect(page.getByRole('searchbox')).toHaveValue('');
     await expect(page.getByRole('article')).toHaveCount(10);
+  });
+
+  test('lets visitors open a story the moment they have found it', async ({ page }) => {
+    await signUp(page);
+    const word = unique('Timbuktu').replaceAll(' ', '');
+    const title = `A night in ${word}`;
+    await publish(page, title);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    await hydrated(page);
+    // Pages fade into each other, and cannot be clicked in the meantime. Here, there is no way to miss that.
+    await page.addStyleTag({ content: '::view-transition-group(*) { animation-duration: 5s; }' });
+    const animations = () => page.evaluate(() => document.getAnimations().length);
+
+    const search = page.getByRole('searchbox');
+    const heading = page.getByRole('heading', { level: 1 });
+    /** People do not wait until a link is ready for them, so this does not either. */
+    const open = async () => {
+      await expect(heading).toHaveText(`Stories with “${word}”`);
+      const { x, y } = await scrollToMiddleOf(page.getByRole('link', { name: title }));
+      await page.mouse.click(x, y);
+      await expect(heading).toHaveText(title);
+    };
+
+    await search.pressSequentially(word, { delay: 20 });
+    await open();
+    await expect.poll(animations, 'stories still fade in').toBeGreaterThan(0);
+
+    // The page of a story has a search, too.
+    await search.fill(word);
+    await search.press('Enter');
+    await open();
   });
 
   test('says so when there is nothing to find', async ({ page }) => {
