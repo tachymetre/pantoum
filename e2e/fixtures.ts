@@ -1,29 +1,51 @@
-import { test as base, expect, type Page } from '@playwright/test';
+import {
+  type BrowserContext,
+  test as base,
+  expect,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 
 export { expect };
 
-interface Fixtures {
+export interface Options {
   /** Which messages in the console are part of a test. */
   allowedErrors: RegExp;
+  /** The time from one key to the next, in milliseconds. Only those who are watching need it. */
+  keyDelay: number;
 }
 
 /** When Playwright records a trace, it tries to read pictures that were not sent yet. Our security policy forbids that. */
 const FROM_PLAYWRIGHT = "Connecting to 'blob:";
 
-/** A test fails if anything goes wrong on the page, even if nobody would see it. */
-export const test = base.extend<Fixtures>({
+export const test = base.extend<Options & { guard: undefined }>({
   allowedErrors: [/^$/, { option: true }],
+  keyDelay: [0, { option: true }],
 
-  page: async ({ page, allowedErrors }, use) => {
-    const problems: string[] = [];
-    page.on('pageerror', (error) => problems.push(error.message));
-    page.on('console', (message) => {
-      if (message.type() === 'error' || message.type() === 'warning') problems.push(message.text());
-    });
+  /** A test fails if anything goes wrong on a page, even if nobody would see it. That counts for all of its windows. */
+  guard: [
+    async ({ browser, allowedErrors }, use) => {
+      const problems: string[] = [];
+      const listen = (context: BrowserContext) => {
+        context.on('weberror', (event) => problems.push(event.error().message));
+        context.on('console', (message) => {
+          if (['error', 'warning'].includes(message.type())) problems.push(message.text());
+        });
+      };
+      browser.on('context', listen);
+      await use(undefined);
+      browser.off('context', listen);
+      const isExpected = (text: string) =>
+        allowedErrors.test(text) || text.startsWith(FROM_PLAYWRIGHT);
+      expect(problems.filter((problem) => !isExpected(problem))).toEqual([]);
+    },
+    { auto: true },
+  ],
+
+  page: async ({ page, keyDelay }, use) => {
+    const type = page.keyboard.type.bind(page.keyboard);
+    page.keyboard.type = (text, options) => type(text, { delay: keyDelay, ...options });
     await use(page);
-    const isExpected = (text: string) =>
-      allowedErrors.test(text) || text.startsWith(FROM_PLAYWRIGHT);
-    expect(problems.filter((problem) => !isExpected(problem))).toEqual([]);
   },
 });
 
@@ -89,16 +111,48 @@ export async function hydrated(page: Page) {
   await page.waitForFunction(() => document.querySelector('[jsaction]') === null);
 }
 
+/** Asks the server something, but holds the answer back. Returns a function that lets it through. */
+export async function holdBack(page: Page, url: string, ask: () => Promise<void>) {
+  let release: (() => Promise<void>) | undefined;
+  await page.route(
+    url,
+    async (route) => {
+      const response = await route.fetch();
+      release = () => route.fulfill({ response });
+    },
+    { times: 1 },
+  );
+  await ask();
+  await expect.poll(() => release, 'the server has answered').toBeDefined();
+  return () => release?.();
+}
+
+/** Scrolls to something, and says where the mouse can take hold of it. */
+export async function scrollToMiddleOf(element: Locator) {
+  await element.evaluate((one) => {
+    one.scrollIntoView({ block: 'center' });
+  });
+  const box = await element.boundingBox();
+  if (!box) throw new Error(`${element.toString()} is not there.`);
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
 /** Pulls at something with the mouse or a finger. */
 export async function pull(page: Page, selector: string, dx: number, dy: number) {
-  await page.locator(selector).evaluate((grip) => {
-    grip.scrollIntoView({ block: 'center' });
-  });
-  const box = await page.locator(selector).boundingBox();
-  if (!box) throw new Error(`${selector} is not there.`);
-  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  const { x, y } = await scrollToMiddleOf(page.locator(selector));
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x + dx, y + dy, { steps: 5 });
   await page.mouse.up();
+}
+
+/**
+ * Another window comes to the front while something is being dragged. Without a screen there is no front, so this does
+ * what browsers do then.
+ */
+export async function loseMouse(dragged: Locator) {
+  await dragged.evaluate((element) => {
+    // This is the number of the mouse.
+    element.releasePointerCapture(1);
+  });
 }

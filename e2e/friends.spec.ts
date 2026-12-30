@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, hydrated, logIn, publish, send, signUp, test, unique } from './fixtures';
+import { expect, holdBack, hydrated, logIn, publish, send, signUp, test, unique } from './fixtures';
 
 /** The address of the page of whoever is logged in. */
 async function myPage(page: Page): Promise<string> {
@@ -69,6 +69,33 @@ test.describe('friends', () => {
     await page.reload();
     await expect(page.getByRole('button', { name: 'Your friend' })).toBeVisible();
     await context.close();
+  });
+
+  test('do not come back with an answer from before', async ({ page, browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL: baseURL ?? '' });
+    const author = await context.newPage();
+    await signUp(author, 'Wilma Writer');
+    const [older, newer] = [unique('Older'), unique('Newer')];
+    const { id } = await publish(author, older);
+    const { id: next } = await publish(author, newer);
+    const address = await myPage(author);
+    await context.close();
+
+    await signUp(page, 'Rita Reader');
+    await send(page, 'PUT', `friends/${address.slice(2)}`);
+    await page.goto(`/post/${id}`);
+    await hydrated(page);
+    // The mouse passes the next story, so it is loaded early.
+    const link = page.getByRole('link', { name: newer });
+    const release = await holdBack(page, `**/api/v1/posts/${next}`, () => link.hover());
+    await page.getByRole('button', { name: 'Your friend' }).click();
+    await expect(page.getByRole('button', { name: 'Add as friend' })).toBeEnabled();
+
+    await release();
+    // The mouse would pass other stories there, and what they say is new.
+    await link.press('Enter');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(newer);
+    await expect(page.getByRole('button', { name: 'Add as friend' })).toBeVisible();
   });
 
   test('have a box, if somebody wants to show them', async ({ page, browser, baseURL }) => {

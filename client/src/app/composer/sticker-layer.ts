@@ -276,6 +276,8 @@ export class StickerLayer {
     element.addEventListener('pointermove', move, { signal });
     element.addEventListener('pointerup', stop(true), { signal });
     element.addEventListener('pointercancel', stop(false), { signal });
+    // Another window has come to the front.
+    element.addEventListener('lostpointercapture', stop(false), { signal });
   }
 }
 

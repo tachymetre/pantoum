@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, signUp, test, unique } from './fixtures';
+import { expect, loseMouse, signUp, test, unique } from './fixtures';
 
 /** Opens the editor with some paragraphs. */
 async function compose(page: Page, ...paragraphs: string[]) {
@@ -145,6 +145,28 @@ test.describe('composing', () => {
     await expect(page.locator('.ghost')).toHaveCount(0);
     await page.mouse.up();
     await expect(blocks).toHaveText(['one', 'two', 'three']);
+  });
+
+  test('lets go of a block when another window comes to the front', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'Phones show one window at a time.');
+    const { blocks, tool } = await compose(page, 'one', 'two', 'three');
+    await blocks.nth(2).hover();
+    const handle = tool('Move or change this block');
+    await handle.hover();
+    await page.mouse.down();
+    const target = await blocks.first().boundingBox();
+    await page.mouse.move(target?.x ?? 0, target?.y ?? 0, { steps: 5 });
+    await expect(page.locator('.ghost')).toBeVisible();
+    await loseMouse(handle);
+    await page.mouse.move(0, 0);
+    await page.mouse.up();
+    await expect(page.locator('.ghost')).toHaveCount(0);
+    await expect(blocks).toHaveText(['one', 'two', 'three']);
+
+    // The keyboard is there for the text again.
+    await blocks.nth(2).click();
+    await page.keyboard.type('!');
+    await expect(blocks.nth(2)).toContainText('!');
   });
 
   test('moves blocks with the keyboard', async ({ page }) => {

@@ -77,17 +77,21 @@ To see Pantoum as fast as its readers would, run `npm run preview`, and open htt
 
 ## Commands
 
-| Command           | What it does                                                                       |
-| ----------------- | ---------------------------------------------------------------------------------- |
-| `npm start`       | Starts the API and the development server, which reloads the page when you save    |
-| `npm run preview` | Builds the app for production, and starts it together with the API                 |
-| `npm test`        | Runs the unit, component and integration tests of the client, and those of the API |
-| `npm run e2e`     | Builds the app, and tests it in a real browser with the real API                   |
-| `npm run lint`    | Checks the code with ESLint, Prettier, Pint and PHPStan                            |
-| `npm run setup`   | Starts over: installs the packages of the API, and fills the database anew         |
+| Command            | What it does                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------ |
+| `npm start`        | Starts the API and the development server, which reloads the page when you save      |
+| `npm run preview`  | Builds the app for production, and starts it together with the API                   |
+| `npm test`         | Runs the unit, component and integration tests of the client, and those of the API   |
+| `npm run e2e`      | Builds the app, and tests it in a real browser with the real API                     |
+| `npm run e2e:show` | Shows one of these tests in a window, slow enough to watch every click and every key |
+| `npm run lint`     | Checks the code with ESLint, Prettier, Pint and PHPStan                              |
+| `npm run setup`    | Starts over: installs the packages of the API, and fills the database anew           |
 
 The browser tests need a browser: `npx playwright install chromium` downloads one. On GitHub, all of these checks run for
 every pull request.
+
+`npm run e2e:show` is how two people spend an evening on Pantoum. It takes two minutes, and leaves a video in
+`test-results`. The other tests can be watched, too: `npm run e2e:show -- --grep=comments` shows those about comments.
 
 ## How fast it is
 

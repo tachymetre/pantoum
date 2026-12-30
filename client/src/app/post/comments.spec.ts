@@ -13,7 +13,7 @@ describe('Comments', () => {
 
   async function open(comments: readonly Message[], next: number | null = null) {
     const post = aPost({ comments: comments.length, conversation: { comments, next } });
-    TestBed.inject(ReactionsStore).learn([post]);
+    TestBed.inject(ReactionsStore).learn([post], performance.now());
     const fixture = TestBed.createComponent(Comments);
     fixture.componentRef.setInput('post', post);
     await fixture.whenStable();

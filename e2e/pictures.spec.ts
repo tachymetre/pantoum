@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { expect, pull, signUp, test, unique } from './fixtures';
+import { expect, loseMouse, pull, scrollToMiddleOf, signUp, test, unique } from './fixtures';
 
 const CAT = 'server/database/seeders/pictures/cat.webp';
 const SEA = 'server/database/seeders/pictures/sea.webp';
@@ -74,6 +74,31 @@ test.describe('pictures', () => {
     await expect(page.getByRole('slider', { name: 'Tilt' })).toHaveValue('0');
     await page.keyboard.press('Control+z');
     await expect(page.getByRole('slider', { name: 'Size' })).toHaveValue('60');
+  });
+
+  test('do not follow the mouse after another window has come to the front', async ({ page }) => {
+    const { figures } = await open(page);
+    await page.getByLabel('Pictures').last().setInputFiles(SEA);
+    await expect(figures).toHaveCount(1);
+    await page.getByRole('slider', { name: 'Size' }).fill('60');
+    const width = () => page.getByRole('slider', { name: 'Size' }).inputValue().then(Number);
+
+    const grip = page.locator('.grip.resize');
+    const from = await scrollToMiddleOf(grip);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x - 40, from.y, { steps: 5 });
+    await loseMouse(grip);
+    await page.mouse.move(0, 0);
+    await page.mouse.up();
+    await expect.poll(width).toBeLessThan(60);
+
+    // The mouse only passes by.
+    const [size, now] = [await width(), await scrollToMiddleOf(grip)];
+    await page.mouse.move(now.x, now.y);
+    await page.mouse.move(now.x - 40, now.y, { steps: 5 });
+    await page.mouse.move(0, 0);
+    expect(await width()).toBe(size);
   });
 
   test('stand next to the text', async ({ page }) => {

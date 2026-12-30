@@ -12,11 +12,12 @@ const hasMusic = ({ boxes: { side, main } }: Profile) =>
 
 export const loadProfile: ResolveFn<Profile> = ({ paramMap }) => {
   const friends = inject(FriendsStore);
+  const asked = performance.now();
   return inject(ProfilesApi)
     .get(paramMap.get('handle') ?? '')
     .pipe(
       tap(({ handle, isFriend }) => {
-        friends.learn(handle, isFriend);
+        friends.learn(handle, isFriend, asked);
       }),
       inject(Players).loadFor(hasMusic),
     );

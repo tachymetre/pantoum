@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, signUp, test, unique } from './fixtures';
+import { expect, loseMouse, signUp, test, unique } from './fixtures';
 
 async function open(page: Page) {
   await signUp(page);
@@ -54,6 +54,25 @@ test.describe('stickers', () => {
     ];
     expect(place.x - (there?.x ?? 0)).toBeCloseTo(before.x - (text?.x ?? 0), -1);
     expect(place.y - (there?.y ?? 0)).toBeCloseTo(before.y - (text?.y ?? 0), -1);
+  });
+
+  test('go back if another window comes to the front', async ({ page }) => {
+    const sticker = await open(page);
+    const { x, y } = await middleOf(sticker);
+    const place = async () => (await middleOf(sticker)).x;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 60, y, { steps: 4 });
+    await expect.poll(place).toBeCloseTo(x - 60, -1);
+    await loseMouse(sticker);
+    await page.mouse.move(0, 0);
+    await page.mouse.up();
+    await expect.poll(place).toBeCloseTo(x, -1);
+
+    // The mouse only passes by.
+    await page.mouse.move(x, y);
+    await page.mouse.move(x - 60, y, { steps: 4 });
+    expect(await place()).toBeCloseTo(x, -1);
   });
 
   test('can be moved, turned and removed without a mouse', async ({ page }) => {

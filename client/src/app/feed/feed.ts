@@ -49,9 +49,10 @@ export class Feed {
       return of(true);
     }
 
+    const asked = performance.now();
     return this.api.list(filter).pipe(
       tap((page) => {
-        this.reactions.learn([...page.posts, ...page.fromFriends]);
+        this.reactions.learn([...page.posts, ...page.fromFriends], asked);
         this.show(key, filter, page);
       }),
       map(() => true),
@@ -65,11 +66,12 @@ export class Feed {
     const key = this.key;
     const filter = this.shown();
     this.state.set('loading');
+    const asked = performance.now();
     try {
       const page = await firstValueFrom(this.api.list({ ...filter, before: next }));
       // The visitor may have gone elsewhere in the meantime.
       if (key !== this.key) return;
-      this.reactions.learn(page.posts);
+      this.reactions.learn(page.posts, asked);
       this.show(key, filter, { fromFriends, posts: [...posts, ...page.posts], next: page.next });
     } catch {
       if (key === this.key) this.state.set('failed');

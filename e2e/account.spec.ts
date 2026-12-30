@@ -1,4 +1,4 @@
-import { expect, logIn, signUp, test, unique } from './fixtures';
+import { expect, hydrated, logIn, signUp, test, unique } from './fixtures';
 
 test.describe('accounts', () => {
   test('welcomes new people', async ({ page }) => {
@@ -68,6 +68,40 @@ test.describe('accounts', () => {
     await expect(page.getByRole('link', { name: 'Log in' })).toBeVisible();
     await page.reload();
     await expect(page.getByRole('link', { name: 'Log in' })).toBeVisible();
+  });
+
+  test('leaves nothing behind for the next visitor', async ({ page }) => {
+    await logIn(page);
+    await page.goto('/');
+    await hydrated(page);
+    const fromFriends = page.getByRole('region', { name: 'From your friends' });
+    const ownLikes = page.getByRole('article').getByRole('button', { name: 'like', pressed: true });
+    await expect(fromFriends).toBeVisible();
+    await expect(ownLikes).not.toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Menu of Sandra Dang' }).click();
+    await page.getByRole('button', { name: 'Log out' }).click();
+    await expect(fromFriends).toBeHidden();
+    await expect(ownLikes).toHaveCount(0);
+    await expect(page.getByRole('article')).toHaveCount(10);
+  });
+
+  test('remembers only those who want it', async ({ page }) => {
+    for (const isWanted of [false, true]) {
+      await page.goto('/login');
+      await page.getByLabel('Email address').fill('kate@example.com');
+      await page.getByLabel('Password').fill('secret');
+      await page.getByLabel('Remember me on this computer').setChecked(isWanted);
+      await page.getByRole('button', { name: 'Log in' }).click();
+      const menu = page.getByRole('button', { name: 'Menu of Kate Hill' });
+      await expect(menu).toBeVisible();
+
+      // This is what is left when Kate comes back tomorrow.
+      await page.context().clearCookies({ name: /session/ });
+      await page.reload();
+      await expect(menu.or(page.getByRole('link', { name: 'Log in' }))).toBeVisible();
+      expect(await menu.isVisible()).toBe(isWanted);
+    }
   });
 
   test('keeps the session out of reach of scripts', async ({ page }) => {

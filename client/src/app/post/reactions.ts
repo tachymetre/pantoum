@@ -14,10 +14,18 @@ export type Reactions = Pick<PostSummary, 'likes' | 'liked' | 'comments'>;
 export class ReactionsStore {
   private readonly api = inject(PostsApi);
   private readonly known = new Map<number, WritableSignal<Reactions>>();
+  /** How new that is, by the clock of `performance.now()`. */
+  private readonly times = new Map<number, number>();
 
-  /** Fresh from the server. */
-  learn(posts: readonly (Reactions & Pick<PostSummary, 'id'>)[]): void {
-    for (const { id, likes, liked, comments } of posts) this.of(id).set({ likes, liked, comments });
+  /**
+   * Remembers what the server has answered, unless something newer is known.
+   *
+   * @param asked When the server was asked. It did not know yet what the visitor has changed after that.
+   */
+  learn(posts: readonly (Reactions & Pick<PostSummary, 'id'>)[], asked: number): void {
+    for (const { id, likes, liked, comments } of posts) {
+      if (asked >= (this.times.get(id) ?? 0)) this.change(id, { likes, liked, comments }, asked);
+    }
   }
 
   of(id: number): WritableSignal<Reactions> {
@@ -31,25 +39,23 @@ export class ReactionsStore {
 
   /** Shows the result at once, and takes it back if the server does not agree. */
   async toggleLike(id: number): Promise<void> {
-    const state = this.of(id);
-    const { likes, liked } = state();
-    const change = (change: Partial<Reactions>) => {
-      state.update((reactions) => ({ ...reactions, ...change }));
-    };
-    change({ liked: !liked, likes: likes + (liked ? -1 : 1) });
+    const { likes, liked } = this.of(id)();
+    this.change(id, { liked: !liked, likes: likes + (liked ? -1 : 1) });
     try {
-      change(await firstValueFrom(liked ? this.api.unlike(id) : this.api.like(id)));
+      this.change(id, await firstValueFrom(liked ? this.api.unlike(id) : this.api.like(id)));
     } catch (error) {
-      change({ likes, liked });
+      this.change(id, { likes, liked });
       throw error;
     }
   }
 
   /** Somebody has said something, or has taken it back. */
   countComments(id: number, difference: 1 | -1): void {
-    this.of(id).update((reactions) => ({
-      ...reactions,
-      comments: reactions.comments + difference,
-    }));
+    this.change(id, { comments: this.of(id)().comments + difference });
+  }
+
+  private change(id: number, change: Partial<Reactions>, time = performance.now()): void {
+    this.times.set(id, time);
+    this.of(id).update((reactions) => ({ ...reactions, ...change }));
   }
 }

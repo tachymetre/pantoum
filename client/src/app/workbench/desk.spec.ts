@@ -192,6 +192,18 @@ describe('Desk', () => {
         expect(bench.canUndo()).toBe(false);
       });
 
+      it('and back, if another window comes to the front', async () => {
+        const { desk, move, point, settle } = await grab();
+        point('pointerdown', 20, 10);
+        await move(520, 90);
+        expect(desk.querySelector('.ghost')).not.toBeNull();
+        // Nobody is going to hear how the mouse is let go.
+        point('lostpointercapture', 520, 90);
+        await settle();
+        expect(desk.querySelector('.ghost, .line, .is-lifted')).toBeNull();
+        expect(names(desk)).toEqual([['One', 'Two'], ['Stories']]);
+      });
+
       it('and back, if they are dropped where they were', async () => {
         const { bench, desk, move, point, settle } = await grab();
         point('pointerdown', 20, 10);

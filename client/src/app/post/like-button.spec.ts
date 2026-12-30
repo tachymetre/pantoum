@@ -9,7 +9,7 @@ import { ReactionsStore } from './reactions';
 describe('LikeButton', () => {
   async function setUp({ likes = 1, liked = false } = {}) {
     TestBed.configureTestingModule({ providers: provideApp() });
-    TestBed.inject(ReactionsStore).learn([aSummary({ likes, liked })]);
+    TestBed.inject(ReactionsStore).learn([aSummary({ likes, liked })], performance.now());
     const fixture = TestBed.createComponent(LikeButton);
     fixture.componentRef.setInput('post', 7);
     await fixture.whenStable();
@@ -24,7 +24,7 @@ describe('LikeButton', () => {
     expect(text(button)).toBe('2 likes');
     expect(button.getAttribute('aria-pressed')).toBe('true');
 
-    TestBed.inject(ReactionsStore).learn([aSummary({ likes: 1, liked: false })]);
+    TestBed.inject(ReactionsStore).learn([aSummary({ likes: 1, liked: false })], performance.now());
     await settle();
     expect(text(button)).toBe('1 like');
     expect(button.getAttribute('aria-pressed')).toBe('false');

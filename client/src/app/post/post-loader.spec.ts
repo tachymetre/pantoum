@@ -2,9 +2,10 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { answer, logIn, provideApp } from '../../testing/app';
-import { aPost, SANDRA } from '../../testing/data';
+import { answer, logIn, provideApp, request } from '../../testing/app';
+import { aPost, JONAS, SANDRA } from '../../testing/data';
 import { Players } from '../document/players';
+import { FriendsStore } from '../friends/friends-store';
 import { ReactionsStore } from './reactions';
 import { PostLoader } from './post-loader';
 
@@ -96,5 +97,23 @@ describe('PostLoader', () => {
     await done;
     await load();
     expect(store.of(7)()).toMatchObject({ likes: 5, liked: true });
+  });
+
+  it('does not undo what the visitor has done while the answer was on its way', async () => {
+    const [likes, friends] = [TestBed.inject(ReactionsStore), TestBed.inject(FriendsStore)];
+    loader.prefetch(7);
+    const before = await request('GET posts/7');
+    const done = [likes.toggleLike(7), friends.toggle(JONAS.handle)];
+    loader.prefetch(8);
+    const meanwhile = await request('GET posts/8');
+    await answer('PUT posts/7/like', { likes: 5, liked: true });
+    await answer('PUT friends/jonas-berg', null, 204);
+    await Promise.all(done);
+
+    before.flush(aPost({ author: JONAS, likes: 4, liked: false, isByFriend: false }));
+    meanwhile.flush(aPost({ id: 8, author: JONAS, isByFriend: false }));
+    await load();
+    expect(likes.of(7)()).toMatchObject({ likes: 5, liked: true });
+    expect(friends.of(JONAS.handle)()).toBe(true);
   });
 });
