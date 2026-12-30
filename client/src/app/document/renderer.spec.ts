@@ -61,8 +61,8 @@ describe('Renderer', () => {
             tilt: -4,
             width: 60,
             align: 'left',
-            caption: '<Cat>',
-            alt: 'A cat',
+            caption: '<Desk>',
+            alt: 'A desk',
           },
         },
         { type: 'paragraph' },
@@ -82,8 +82,8 @@ describe('Renderer', () => {
     it('with the looks that their author wants', () => {
       expect(first?.className).toBe('picture polaroid left');
       expect(first?.getAttribute('style')).toBe('--width: 60%; --tilt: -4deg');
-      expect(first?.querySelector('figcaption')?.textContent).toBe('<Cat>');
-      expect(first?.querySelector('img')?.alt).toBe('A cat');
+      expect(first?.querySelector('figcaption')?.textContent).toBe('<Desk>');
+      expect(first?.querySelector('img')?.alt).toBe('A desk');
     });
 
     it('in the size that the screen needs, without moving the text when they arrive', () => {

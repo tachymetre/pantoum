@@ -42,7 +42,7 @@ class BoxesTest extends TestCase
             'side' => [
                 ['kind' => 'note', 'text' => '  Hello  ', 'color' => 'pink', 'style' => 'position:fixed', 'onclick' => 'alert(1)'],
                 ['kind' => 'list', 'title' => '   ', 'items' => [['text' => 'One', 'class' => 'x']]],
-                ['kind' => 'photos', 'title' => " My \n cat ", 'pictures' => [4, 4]],
+                ['kind' => 'photos', 'title' => " My \n desk ", 'pictures' => [4, 4]],
             ],
             'main' => [['kind' => 'stories', 'title' => null]],
             'top' => [['kind' => 'note']],
@@ -52,7 +52,7 @@ class BoxesTest extends TestCase
             'side' => [
                 ['kind' => 'note', 'text' => 'Hello', 'color' => 'pink'],
                 ['kind' => 'list', 'items' => [['text' => 'One']]],
-                ['kind' => 'photos', 'title' => 'My cat', 'pictures' => [4]],
+                ['kind' => 'photos', 'title' => 'My desk', 'pictures' => [4]],
             ],
             'main' => [['kind' => 'stories']],
         ], $page);
@@ -131,7 +131,7 @@ class BoxesTest extends TestCase
         yield 'a word as the sign of a list' => $with([...$list, 'marker' => 'film']);
         yield 'photos without photos' => $with(['kind' => 'photos', 'pictures' => []]);
         yield 'an album' => $with(['kind' => 'photos', 'pictures' => range(1, 13)]);
-        yield 'photos from somewhere' => $with(['kind' => 'photos', 'pictures' => ['https://evil.example/cat.png']]);
+        yield 'photos from somewhere' => $with(['kind' => 'photos', 'pictures' => ['https://evil.example/photo.png']]);
         yield 'an endless artist' => $with([...$music, 'artist' => str_repeat('a', 101)]);
         yield 'music without a song' => $with(['kind' => 'music', 'artist' => 'Nobody']);
         yield 'music from a script' => $with([...$music, 'href' => 'javascript:alert(1)']);

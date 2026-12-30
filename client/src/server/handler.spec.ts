@@ -273,7 +273,7 @@ describe('the Node server', () => {
       const pages = await Promise.all([visit(), visit(), visit()]);
       expect(new Set(pages).size).toBe(3);
       expect(render).toHaveBeenCalledTimes(1);
-      await visit('/?tag=cats');
+      await visit('/?tag=books');
       expect(render).toHaveBeenCalledTimes(2);
     });
 

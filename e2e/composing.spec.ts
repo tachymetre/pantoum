@@ -88,12 +88,12 @@ test.describe('composing', () => {
     await address.fill('nonsense');
     await address.press('Enter');
     await expect(address).toHaveAccessibleDescription('This does not look like a web address.');
-    await address.fill('example.com/cats');
+    await address.fill('example.com/stories');
     await address.press('Enter');
     await expect(address).toBeHidden();
     await expect(story.getByRole('link', { name: 'here' })).toHaveAttribute(
       'href',
-      'https://example.com/cats',
+      'https://example.com/stories',
     );
   });
 

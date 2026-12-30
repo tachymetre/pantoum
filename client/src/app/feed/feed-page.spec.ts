@@ -260,7 +260,7 @@ describe('the home page', () => {
   });
 
   it.each([
-    ['/?search=cats', 'GET posts?search=cats', 'Stories with “cats”'],
+    ['/?search=books', 'GET posts?search=books', 'Stories with “books”'],
     ['/?tag=travel', 'GET posts?tag=travel', 'Stories about travel'],
     ['/?before=21', 'GET posts?before=21', 'The latest stories'],
     ['/?before=x', 'GET posts', 'The latest stories'],
@@ -277,19 +277,19 @@ describe('the home page', () => {
 
   it('searches when the visitor stops typing', async () => {
     const { page, router } = await open();
-    fill(page, '[type=search]', 'c');
-    fill(page, '[type=search]', 'cats ');
-    await answer('GET posts?search=cats', aPage(summaries(3, 3)));
-    await vi.waitFor(() => expect(heading(page)).toBe('Stories with “cats”'));
-    expect(router.url).toBe('/?search=cats');
+    fill(page, '[type=search]', 'b');
+    fill(page, '[type=search]', 'books ');
+    await answer('GET posts?search=books', aPage(summaries(3, 3)));
+    await vi.waitFor(() => expect(heading(page)).toBe('Stories with “books”'));
+    expect(router.url).toBe('/?search=books');
     // The answer must not take away what the visitor is typing.
-    expect(find<HTMLInputElement>(page, '[type=search]').value).toBe('cats ');
+    expect(find<HTMLInputElement>(page, '[type=search]').value).toBe('books ');
   });
 
   it('forgets a search when the visitor goes back', async () => {
-    const { page, router, settle } = await open('/?search=cats', 'GET posts?search=cats');
+    const { page, router, settle } = await open('/?search=books', 'GET posts?search=books');
     const field = find<HTMLInputElement>(page, '[type=search]');
-    await vi.waitFor(() => expect(field.value).toBe('cats'));
+    await vi.waitFor(() => expect(field.value).toBe('books'));
     const done = router.navigateByUrl('/');
     (await request('GET posts')).flush(aPage(summaries(30, 21), 21));
     await done;

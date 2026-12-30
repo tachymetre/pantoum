@@ -15,7 +15,7 @@ describe('uploads', () => {
       fail = reject;
     });
   const revoke = vi.fn();
-  const file = new File(['…'], 'cat.jpg', { type: 'image/jpeg' });
+  const file = new File(['…'], 'desk.jpg', { type: 'image/jpeg' });
 
   beforeEach(() => {
     // jsdom has no layout, but the editor wants to scroll to the picture.

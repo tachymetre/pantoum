@@ -37,7 +37,7 @@ class DocumentTest extends TestCase
             'Inside',
             'Two',
         ], $lines);
-        $this->assertSame("My cat\nNever Gonna Give You Up – Rick Astley", $document->captions());
+        $this->assertSame("My desk\nNever Gonna Give You Up – Rick Astley", $document->captions());
         $this->assertSame($lines[1], $document->prose());
     }
 

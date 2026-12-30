@@ -32,13 +32,13 @@ class GuestbookTest extends TestCase
         $this->actingAs($this->guest);
         $entry = [
             'id' => 1,
-            'body' => "Hello!\nNice cat.",
+            'body' => "Hello!\nNice page.",
             'createdAt' => '2026-12-24T18:30:00Z',
             'author' => ['name' => 'Jonas Berg', 'handle' => 'jonas-berg', 'avatar' => ['emoji' => '🐻', 'color' => '#caffbf']],
             'removable' => true,
         ];
 
-        $this->postJson(self::API.'/users/kate-hill/guestbook', ['body' => "Hello!\nNice cat."])->assertCreated()->assertExactJson($entry);
+        $this->postJson(self::API.'/users/kate-hill/guestbook', ['body' => "Hello!\nNice page."])->assertCreated()->assertExactJson($entry);
         $this->getJson(self::API.'/users/kate-hill')->assertJsonPath('guestbook', ['entries' => [$entry], 'next' => null]);
 
         $this->actingAs(User::factory()->create())->getJson(self::API.'/users/kate-hill/guestbook')
