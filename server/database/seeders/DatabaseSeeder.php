@@ -35,8 +35,8 @@ class DatabaseSeeder extends Seeder
         ],
         'Kate Hill' => [
             'avatar' => ['🦋', '#a0c4ff'],
-            'bio' => 'Reads the last page first. Owned by a cat.',
-            'blast' => 'The cat is typing thisssssssssss',
+            'bio' => 'Reads the last page first. Writes it first, too.',
+            'blast' => 'I am writing today. Please disturb me.',
             'theme' => ['page' => '#ffa3cf', 'backdrop' => 'dots', 'paper' => '#fff0f7', 'accent' => '#c2226f', 'font' => 'round', 'titleFont' => 'poster', 'weather' => 'hearts'],
         ],
         'Carla Alonso' => [
@@ -84,14 +84,14 @@ class DatabaseSeeder extends Seeder
         ],
         'Kate Hill' => [
             'side' => [
-                ['kind' => 'photos', 'title' => 'My cat, and other hobbies', 'pictures' => ['cat', 'books']],
+                ['kind' => 'photos', 'title' => 'My desk, and my excuses', 'pictures' => ['desk', 'books']],
                 ['kind' => 'music', 'title' => 'My favourite love song', 'song' => 'Never Gonna Give You Up', 'artist' => 'Rick Astley', 'href' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'],
                 ['kind' => 'list', 'title' => 'The last pages I read first', 'items' => [
                     ['text' => 'Pride and Prejudice', 'href' => 'https://en.wikipedia.org/wiki/Pride_and_Prejudice'],
                     ['text' => 'Dracula', 'href' => 'https://en.wikipedia.org/wiki/Dracula'],
                     ['text' => 'The manual of the washing machine'],
                 ]],
-                ['kind' => 'friends', 'title' => 'They may feed the cat'],
+                ['kind' => 'friends', 'title' => 'They still read my drafts'],
             ],
             'main' => [['kind' => 'guestbook', 'title' => 'Write something in my book'], ['kind' => 'stories']],
         ],
@@ -121,7 +121,7 @@ class DatabaseSeeder extends Seeder
             ['Anna Jansen', 'No complaints. Is there more?'],
         ],
         'Kate Hill' => [
-            ['Jonas Berg', 'Please give my regards to the cat.'],
+            ['Jonas Berg', 'I have made room for your novel on my shelf. No hurry!'],
             ['Carla Alonso', 'I clicked on your favourite song. Never again. 😂'],
             ['Sandra Dang', 'Same, Carla. Same.'],
         ],
@@ -226,12 +226,7 @@ class DatabaseSeeder extends Seeder
     {
         // The first file is the newest story.
         foreach (array_reverse(File::glob(__DIR__.'/stories/[0-9]*.txt')) as $n => $file) {
-            $text = File::get($file);
-            preg_match('/^author: (.+)$/m', $text, $match);
-            $author = $people->get($match[1] ?? '') ?? $people->firstOrFail();
-
-            $parser = new StoryParser(fn (string $name) => $this->picturesOf($author, [$name])[0]);
-            ['meta' => $meta, 'body' => $body] = $parser->parse($text);
+            ['author' => $author, 'meta' => $meta, 'body' => $body] = $this->read(File::get($file), $people);
 
             $post = Post::factory()
                 ->for($author, 'author')
@@ -249,6 +244,19 @@ class DatabaseSeeder extends Seeder
 
         // Nobody has looked since yesterday.
         Notification::query()->where('created_at', '<', now()->subDay())->update(['read_at' => now()->subDay()]);
+    }
+
+    /**
+     * @param  Collection<string, User>  $people
+     * @return array{author: User, meta: array<string, string>, body: Document}
+     */
+    private function read(string $story, Collection $people): array
+    {
+        preg_match('/^author: (.+)$/m', $story, $match);
+        $author = $people->get($match[1] ?? '') ?? $people->firstOrFail();
+        $parser = new StoryParser(fn (string $name) => $this->picturesOf($author, [$name])[0]);
+
+        return ['author' => $author, ...$parser->parse($story)];
     }
 
     /**
@@ -281,26 +289,25 @@ class DatabaseSeeder extends Seeder
     }
 
     /**
-     * Enough to scroll for a while.
+     * Enough to scroll for a while. All of them are in one file, from old to new.
      *
      * @param  Collection<string, User>  $people
      */
     private function writeOldStories(Collection $people): void
     {
-        $titles = explode("\n", trim(File::get(__DIR__.'/stories/titles.txt')));
-        $tags = ['travel', 'food', 'music', 'books', 'photography', 'film', 'javascript', 'angular', 'laravel', 'family', 'writing'];
+        $stories = explode("\n===\n", File::get(__DIR__.'/stories/older.txt'));
 
-        foreach ($titles as $n => $title) {
-            $paragraphs = array_map(fn () => fake()->realTextBetween(200, 600), range(1, mt_rand(2, 6)));
+        foreach ($stories as $n => $story) {
+            ['author' => $author, 'meta' => $meta, 'body' => $body] = $this->read(trim($story), $people);
 
             Post::factory()
-                ->for($this->some($people, 1)->firstOrFail(), 'author')
-                ->tagged(...array_map(fn ($key) => $tags[$key], (array) array_rand($tags, mt_rand(1, 3))))
+                ->for($author, 'author')
+                ->tagged(...explode(', ', $meta['tags']))
                 ->likedBy($this->some($people, mt_rand(0, 3)))
                 ->create([
-                    'title' => $title,
-                    'body' => Document::fromText(implode("\n\n", $paragraphs)),
-                    'created_at' => now()->subDays(count($titles) - $n + 3)->subMinutes(mt_rand(0, 900)),
+                    'title' => $meta['title'],
+                    'body' => $body,
+                    'created_at' => now()->subDays(count($stories) - $n + 3)->subMinutes(mt_rand(0, 900)),
                 ]);
         }
     }

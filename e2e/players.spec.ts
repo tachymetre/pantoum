@@ -166,9 +166,9 @@ test.describe('music and videos', () => {
   test('are there at once when somebody comes from another page', async ({ page }) => {
     await page.goto('/@kate-hill');
     await hydrated(page);
-    await page.getByRole('link', { name: 'The cat who works from home' }).first().click();
+    await page.getByRole('link', { name: 'My novel finally has a last page' }).first().click();
     await expect(page).toHaveURL(/\/post\/\d+$/);
-    await expect(page.getByRole('link', { name: 'Keyboard Cat' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'The Typewriter' })).toBeVisible();
     await expect(page.locator('.television .frame')).toHaveCSS('display', 'grid');
   });
 

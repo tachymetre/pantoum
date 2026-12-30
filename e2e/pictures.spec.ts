@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { expect, loseMouse, pull, scrollToMiddleOf, signUp, test, unique } from './fixtures';
 
-const CAT = 'server/database/seeders/pictures/cat.webp';
+const DESK = 'server/database/seeders/pictures/desk.webp';
 const SEA = 'server/database/seeders/pictures/sea.webp';
 
 async function open(page: Page) {
@@ -24,7 +24,7 @@ async function publish(page: Page) {
 test.describe('pictures', () => {
   test('are sent, dressed up and published', async ({ page }) => {
     const { figures } = await open(page);
-    await page.getByLabel('Pictures').last().setInputFiles(CAT);
+    await page.getByLabel('Pictures').last().setInputFiles(DESK);
     await expect(figures).toHaveCount(1);
 
     // The picture is selected already, so its panel is there.
@@ -33,10 +33,10 @@ test.describe('pictures', () => {
     await page.getByRole('slider', { name: 'Tilt' }).fill('-6');
     await page.getByRole('slider', { name: 'Size' }).fill('70');
     await page.getByLabel('Caption').fill('Do not disturb');
-    await page.getByLabel('Description').fill('A cat sleeps in front of a laptop');
+    await page.getByLabel('Description').fill('A laptop and a cup of coffee on a desk');
     const { title, story } = await publish(page);
 
-    const picture = story.getByRole('img', { name: 'A cat sleeps in front of a laptop' });
+    const picture = story.getByRole('img', { name: 'A laptop and a cup of coffee on a desk' });
     await expect(story.locator('figure')).toHaveClass('picture polaroid');
     await expect(story.locator('figure')).toHaveAttribute('style', '--width: 70%; --tilt: -6deg');
     await expect(story.locator('figcaption')).toHaveText('Do not disturb');
@@ -121,10 +121,10 @@ test.describe('pictures', () => {
   test('can be pasted and dropped', async ({ page }) => {
     const { story, figures } = await open(page);
     await page.keyboard.type('one');
-    const data = [...readFileSync(CAT)];
+    const data = [...readFileSync(DESK)];
     await story.evaluate((element, data) => {
       const clipboardData = new DataTransfer();
-      clipboardData.items.add(new File([new Uint8Array(data)], 'cat', { type: 'image/webp' }));
+      clipboardData.items.add(new File([new Uint8Array(data)], 'desk', { type: 'image/webp' }));
       element.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, clipboardData }));
     }, data);
     await expect(figures).toHaveCount(1);
@@ -132,7 +132,7 @@ test.describe('pictures', () => {
     // The title is not a part of the text, but this must not make the browser leave.
     await page.getByLabel('Title').evaluate((element, data) => {
       const dataTransfer = new DataTransfer();
-      dataTransfer.items.add(new File([new Uint8Array(data)], 'cat', { type: 'image/webp' }));
+      dataTransfer.items.add(new File([new Uint8Array(data)], 'desk', { type: 'image/webp' }));
       const event = { bubbles: true, cancelable: true, clientY: 10, dataTransfer };
       if (element.dispatchEvent(new DragEvent('drop', event))) throw new Error('It leaves!');
     }, data);
@@ -142,7 +142,7 @@ test.describe('pictures', () => {
 
   test('stay in the story, even if there is little text next to them', async ({ page }) => {
     const { figures } = await open(page);
-    await page.getByLabel('Pictures').last().setInputFiles(CAT);
+    await page.getByLabel('Pictures').last().setInputFiles(DESK);
     await figures.click();
     const panel = page.locator('app-figure-panel');
     await panel.getByRole('button', { name: 'On the right' }).click();
@@ -162,7 +162,7 @@ test.describe('pictures', () => {
 
   test('come back with a draft', async ({ page }) => {
     const { story, figures } = await open(page);
-    await page.getByLabel('Pictures').last().setInputFiles(CAT);
+    await page.getByLabel('Pictures').last().setInputFiles(DESK);
     await expect(figures).toHaveCount(1);
     await page.reload();
     await expect(story.locator('figure img')).toBeVisible();

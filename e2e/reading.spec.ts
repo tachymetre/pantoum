@@ -165,13 +165,13 @@ test.describe('reading', () => {
     await expect(page.getByRole('article')).toHaveCount(10);
     await expect(page.getByTestId('post-title').filter({ hasText: last })).toHaveCount(0);
 
-    await page.getByRole('searchbox').fill('Alice');
+    await page.getByRole('searchbox').fill('umbrella');
     await page.getByRole('searchbox').press('Enter');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Stories with “Alice”');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Stories with “umbrella”');
 
     await page.getByTestId('post-title').first().click();
     await expect(page).toHaveURL(/\/post\/\d+$/);
-    await expect(page.locator('app-story')).toContainText('Alice');
+    await expect(page.locator('app-story')).toContainText('umbrella');
     await context.close();
   });
 });
