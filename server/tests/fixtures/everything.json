@@ -65,8 +65,8 @@
         "tilt": -4,
         "width": 60,
         "align": "left",
-        "caption": "My cat",
-        "alt": "A cat is asleep on a keyboard"
+        "caption": "My desk",
+        "alt": "A laptop and a cup of coffee on a desk"
       }
     },
     { "type": "picture", "attrs": { "id": 2 } },

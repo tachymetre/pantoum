@@ -48,7 +48,7 @@ class ProfilesTest extends TestCase
 
         $this->actingAs($user)->patchJson(self::API.'/profile', [
             'name' => 'Kate Dale',
-            'bio' => 'Cats, books, rain.',
+            'bio' => 'Tea, books, rain.',
             'avatar' => ['emoji' => '👩‍🚀', 'color' => '#112233'],
             'theme' => [...self::THEME, 'font' => null],
             'email' => 'new@example.com',
@@ -58,7 +58,7 @@ class ProfilesTest extends TestCase
             ->assertJsonPath('name', 'Kate Dale')
             // Links to the page still work.
             ->assertJsonPath('handle', 'kate-hill')
-            ->assertJsonPath('bio', 'Cats, books, rain.')
+            ->assertJsonPath('bio', 'Tea, books, rain.')
             ->assertJsonPath('avatar', ['emoji' => '👩‍🚀', 'color' => '#112233'])
             ->assertJsonPath('theme', self::THEME)
             ->assertJsonPath('mine', true);

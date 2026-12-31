@@ -148,7 +148,7 @@ test.describe('boxes', () => {
     await done();
 
     await add('Photos');
-    const pictures = ['cat', 'sea'].map((name) => `server/database/seeders/pictures/${name}.webp`);
+    const pictures = ['desk', 'sea'].map((name) => `server/database/seeders/pictures/${name}.webp`);
     await page.getByLabel('Photos', { exact: true }).setInputFiles(pictures);
     await expect(page.getByRole('button', { name: /^Remove photo/ })).toHaveCount(2);
     await done();

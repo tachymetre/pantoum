@@ -66,7 +66,7 @@ describe('Feed', () => {
     await open();
     const done = feed.loadMore();
     const late = await request('GET posts?before=21');
-    await open({ search: 'cats' }, 'GET posts?search=cats');
+    await open({ search: 'books' }, 'GET posts?search=books');
     late.flush(aPage(summaries(20, 11), 11));
     await done;
     expect(ids()).toHaveLength(10);
@@ -84,12 +84,12 @@ describe('Feed', () => {
     const done = feed.loadMore();
     await answer('GET posts?before=21', aPage(summaries(20, 11), 11));
     await done;
-    await open({ search: 'cats' }, 'GET posts?search=cats');
+    await open({ search: 'books' }, 'GET posts?search=books');
     await open({ author: 'kate-hill' }, 'GET posts?author=kate-hill');
 
-    await firstValueFrom(feed.open({ search: 'cats' }, true));
+    await firstValueFrom(feed.open({ search: 'books' }, true));
     expect(ids()).toHaveLength(10);
-    expect(feed.filter()).toEqual({ search: 'cats' });
+    expect(feed.filter()).toEqual({ search: 'books' });
     await firstValueFrom(feed.open({}, true));
     expect(ids()).toHaveLength(20);
     expect(feed.next()).toBe(11);
@@ -154,16 +154,16 @@ describe('Feed', () => {
     await open();
 
     // The old list stays until the new one is there.
-    const opened = firstValueFrom(feed.open({ search: 'cats' }));
-    const cats = await request('GET posts?search=cats');
+    const opened = firstValueFrom(feed.open({ search: 'books' }));
+    const books = await request('GET posts?search=books');
     await like(25);
-    cats.flush(aPage(summaries(30, 21), 21));
+    books.flush(aPage(summaries(30, 21), 21));
     await opened;
     expect(reactions.of(25)()).toMatchObject({ likes: 5, liked: true });
 
     // A story may be known from elsewhere.
     const loaded = feed.loadMore();
-    const more = await request('GET posts?search=cats&before=21');
+    const more = await request('GET posts?search=books&before=21');
     await like(18);
     more.flush(aPage(summaries(20, 11), 11));
     await loaded;

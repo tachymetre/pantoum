@@ -1,0 +1,33 @@
+title: My novel finally has a last page
+author: Kate Hill
+tags: writing, funny
+comments: I would read it. From the back, of course. | Deleting is writing, too. ❤️
+page: #ffa3cf
+backdrop: dots
+paper: #fff0f7
+accent: #c2226f
+font: round
+titleFont: poster
+weather: hearts
+
+![desk] width=70 tilt=-3 frame=polaroid caption="The author at work ☕" alt="A laptop with an almost empty page, and crumpled paper all over the desk"
+
+I have written {wavy-red|the last page}, and it is a very good one. Now I only need the three hundred before it, because nobody knows yet who these people are, and why they are crying.
+@✏️ 97 110 56 18
+
+## A normal day at my desk
+
+1. 9:00 – Write `Chapter one`.
+2. 9:05 – Coffee break.
+3. 9:10 – {large bounce purple|Nap}
+4. 17:00 – Delete `Chapter one`.
+@📚 84 45 110 -12
+@🗑️ 90 94 64 14
+
+--- hearts
+
+I read the last page to my mother. The answer was {marker-pink|a long silence}, which I think means “I could not put it down”.
+
+And this is what a good day sounds like:
+
+%[youtube/g2LJ1i7222c] look=television width=80 tilt=-2 title="The Typewriter" artist="Leroy Anderson"

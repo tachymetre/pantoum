@@ -14,17 +14,17 @@ class BoxesTest extends TestCase
     public function test_authors_arrange_their_page_and_everybody_sees_it(): void
     {
         $user = User::factory()->create(['name' => 'Kate Hill']);
-        $cat = Picture::factory()->for($user)->create();
+        $desk = Picture::factory()->for($user)->create();
         $boxes = [
             'side' => [['kind' => 'note', 'text' => 'Buy milk', 'color' => 'yellow']],
-            'main' => [['kind' => 'photos', 'title' => 'My cat', 'pictures' => [$cat->id]], ['kind' => 'stories']],
+            'main' => [['kind' => 'photos', 'title' => 'My desk', 'pictures' => [$desk->id]], ['kind' => 'stories']],
         ];
 
         $this->actingAs($user)->patchJson(self::API.'/profile', ['boxes' => $boxes])->assertOk()->assertJsonPath('boxes', $boxes);
 
         $this->actingAs(User::factory()->create())->getJson(self::API.'/users/kate-hill')
             ->assertJsonPath('boxes', $boxes)
-            ->assertJsonPath('pictures.*.id', [$cat->id])
+            ->assertJsonPath('pictures.*.id', [$desk->id])
             ->assertJsonPath('mine', false);
 
         // What is not mentioned stays as it is.

@@ -1,7 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { expect, hydrated, signUp, test, unique } from './fixtures';
 
-const CAT = 'server/database/seeders/pictures/cat.webp';
+const SEA = 'server/database/seeders/pictures/sea.webp';
 
 /**
  * Everything that belongs together, in one go. All of it is clicked and typed, and every step needs what the ones before
@@ -50,7 +50,7 @@ test('two people share a computer for an evening', async ({ page }) => {
   const theo = await signUp(page, 'Theo Regular');
   await page.context().clearCookies();
   const nora = { email: `nora-${theo.email}`, password: 'a better password' };
-  const title = unique('The cat has my chair');
+  const title = unique('Three hours on the wrong train');
 
   await test.step('Nora looks for something to read', async () => {
     await page.goto('/');
@@ -77,38 +77,38 @@ test('two people share a computer for an evening', async ({ page }) => {
     await account.getByRole('link', { name: 'Write a story' }).click();
     await type(page.getByLabel('Title'), title);
     await page.keyboard.press('Enter');
-    await page.keyboard.type('I got up for a coffee :) and now I am ');
+    await page.keyboard.type('I wanted to see the mountains :) and now I am ');
     await page.getByRole('button', { name: 'Bold' }).click();
     await page.keyboard.type('standing');
     await page.getByRole('button', { name: 'Bold' }).click();
-    await page.keyboard.type(' at my own desk.');
+    await page.keyboard.type(' at the sea.');
     await page.keyboard.press('Enter');
   });
 
   await test.step('A picture makes it better', async () => {
     const chooser = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: 'Pictures' }).click();
-    await (await chooser).setFiles(CAT);
+    await (await chooser).setFiles(SEA);
     await page.getByRole('button', { name: 'Frame' }).click();
     await page.getByRole('button', { name: 'polaroid' }).click();
-    await type(page.getByLabel('Caption'), 'He is not sorry');
+    await type(page.getByLabel('Caption'), 'Not the mountains');
   });
 
   await test.step('So does a look, and off it goes', async () => {
     await page.getByRole('button', { name: 'Look', exact: true }).click();
     await page.getByRole('button', { name: 'Notebook' }).click();
     await page.keyboard.press('Escape');
-    await type(page.getByLabel('Topics'), 'family, funny');
+    await type(page.getByLabel('Topics'), 'travel, funny');
     await page.getByRole('button', { name: 'Publish' }).click();
 
     const story = page.locator('app-story');
     await expect(heading).toHaveText(title);
     await expect(story.locator('p').first()).toHaveText(
-      'I got up for a coffee 🙂 and now I am standing at my own desk.',
+      'I wanted to see the mountains 🙂 and now I am standing at the sea.',
     );
     await expect(story.locator('strong')).toHaveText('standing');
     await expect(story.locator('figure')).toHaveClass('picture polaroid');
-    await expect(story.locator('figcaption')).toHaveText('He is not sorry');
+    await expect(story.locator('figcaption')).toHaveText('Not the mountains');
     await expect(page.locator('.pattern')).toBeAttached();
     await expect(page.getByRole('link', { name: 'funny' })).toBeVisible();
   });
@@ -142,9 +142,9 @@ test('two people share a computer for an evening', async ({ page }) => {
     // It counts at once, but is on its way to the server for a moment.
     await expect(star).toBeEnabled();
 
-    await type(comments.getByLabel('Your comment'), 'Give him a raise! <3');
+    await type(comments.getByLabel('Your comment'), 'Best mistake of the year! <3');
     await comments.getByRole('button', { name: 'Send' }).click();
-    await expect(comments.getByRole('listitem')).toContainText('Give him a raise! ❤️');
+    await expect(comments.getByRole('listitem')).toContainText('Best mistake of the year! ❤️');
     await expect(comments.getByRole('heading')).toHaveText('One comment');
   });
 
@@ -180,9 +180,9 @@ test('two people share a computer for an evening', async ({ page }) => {
   });
 
   await test.step('She has an answer', async () => {
-    await account.getByRole('link', { name: 'Give him a raise!' }).click();
+    await account.getByRole('link', { name: 'Best mistake of the year!' }).click();
     await expect(heading).toHaveText(title);
-    await type(comments.getByLabel('Your comment'), 'He wants my office, too.');
+    await type(comments.getByLabel('Your comment'), 'Next time, I will read the signs.');
     await comments.getByRole('button', { name: 'Send' }).click();
     await expect(comments.getByRole('listitem')).toHaveCount(2);
     await expect(comments.getByRole('heading')).toHaveText('2 comments');
